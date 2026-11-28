@@ -47,7 +47,7 @@ Follow each symptom back to the first row where the books went wrong. Read the a
 | Cash or bank goes negative | `fcheck.py negative <file> --sheet <sheet> --account <account column> --date <date column> --debit <debit column> --credit <credit column> --accounts <code or prefix*>` |
 | Revenue or cost looks inflated | `fcheck.py dupes <file> --sheet <sheet> --cols <date column>,<amount column>,<description column>` |
 
-Column names with spaces go in quotes, for example `--id "No. Jurnal"`. More examples are in [checks/README.md](../checks/README.md). If a check cannot do what you need, say so in the evidence sheet and use a read-only script.
+Column names with spaces go in quotes, for example `--id "No. Jurnal"`. Every check filters rows with `--where COLUMN=VALUE`, and `VALUE*` matches a prefix, so `--where Tanggal=2026-05*` keeps May only and `--where Akun=41*` keeps revenue accounts. Combine a filter with two key columns in `tie` (`--left-key Tanggal,Cabang`) to compare per day and branch. More examples are in [checks/README.md](../checks/README.md). If a check cannot do what you need, say so in the evidence sheet and use a read-only script.
 
 Label each finding **measured** (a command or cell shows it), **inferred** (follows from measured facts), or **guess** (needs confirming). A conclusion about meaning, such as "new employee" or "entered twice", is inferred even when the numbers behind it are measured; a projection is never measured. Two fixes that fail for the same reason mean the shared assumption is wrong: test the assumption before proposing a third.
 
