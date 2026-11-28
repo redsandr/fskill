@@ -16,7 +16,7 @@ Exit code 0 means nothing found, 1 means findings, 2 means the command could not
 | `mask` | Masked name or number for the evidence sheet | `fcheck.py mask name "Rina Kusuma"` |
 | `simulate` | Applies proposed correcting lines to an in-memory copy of the ledger and shows totals and each affected balance before and after; fails if the ledger still does not balance, a watched cash or bank account goes negative, or an account does not exist | `fcheck.py simulate gl.xlsx --sheet GL --proposal fskill-output/proposal-kas.csv --account Akun --debit Debit --credit Kredit --date Tanggal --branch Cabang --watch 11* --coa gl.xlsx::"Daftar Akun"` (with `--date`, watched accounts are checked at the end of every day; with `--coa`, a code missing from the chart fails, while without it a code with no ledger rows is only a note) |
 | `scale` | An amount in full digits with its scale word, so juta, miliar or billion are never converted by hand | `fcheck.py scale 5760000` gives `5.760.000 = 5,76 juta` |
-| `evidence` | Creates an evidence sheet skeleton with the fixed headings in `<data folder>/fskill-output/`; the only command that writes a file | `fcheck.py evidence data --topic "Selisih kas kecil" --lang id` |
+| `evidence` | Creates an evidence sheet skeleton with the fixed headings in `<data folder>/fskill-output/` (the only command that writes a file); `--check <sheet>` fails while a heading is missing or out of order, a section is empty, or guidance comments remain | `fcheck.py evidence data --topic "Selisih kas kecil" --lang id`, then `fcheck.py evidence --check data/fskill-output/evidence-...md` |
 
 ## Without Python
 

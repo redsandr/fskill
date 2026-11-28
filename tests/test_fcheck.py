@@ -194,6 +194,13 @@ class Checks(unittest.TestCase):
         self.assertEqual(first.parent, data / "fskill-output")
         headings = [l[3:] for l in first.read_text(encoding="utf-8").splitlines() if l.startswith("## ")]
         self.assertEqual(headings, fcheck.EVIDENCE_HEADINGS["id"])
+        problems = fcheck.check_evidence(first)
+        self.assertTrue(any("guidance" in p for p in problems), "a fresh skeleton is not complete")
+        filled = "# Lembar bukti: x\n\n" + "".join(f"## {h}\n\nisi\n\n" for h in fcheck.EVIDENCE_HEADINGS["id"])
+        first.write_text(filled, encoding="utf-8")
+        self.assertEqual(fcheck.check_evidence(first), [])
+        first.write_text(filled.replace("## Catatan pajak\n\nisi", "## Catatan pajak\n\n"), encoding="utf-8")
+        self.assertTrue(any("Catatan pajak" in p for p in fcheck.check_evidence(first)))
 
     def simulate(self, ledger, proposal_rows, *extra):
         prop = write_csv(self.d / "proposal.csv", [["Jurnal", "Tanggal", "Akun", "Cabang", "Debit", "Kredit"]]

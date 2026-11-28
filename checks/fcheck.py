@@ -699,8 +699,34 @@ EVIDENCE_HINTS = {
 }
 
 
+def check_evidence(path):
+    """Problems in a filled evidence sheet: missing or reordered headings, empty sections, leftover guidance."""
+    text = Path(path).read_text(encoding="utf-8")
+    heads = re.findall(r"(?m)^## (.+?)\s*$", text)
+    lang = "id" if heads and heads[0] in EVIDENCE_HEADINGS["id"] else "en"
+    want = EVIDENCE_HEADINGS[lang]
+    problems = []
+    if heads != want:
+        problems.append(f"headings must be exactly, in order: {', '.join(want)}")
+    if "<!--" in text:
+        problems.append("guidance comments are still in the sheet; replace each with real content")
+    sections = re.split(r"(?m)^## .+$", text)[1:]
+    for h, body in zip(heads, sections):
+        if not re.sub(r"<!--.*?-->", "", body, flags=re.S).strip():
+            problems.append(f"section '{h}' is empty; write 'tidak ada' or 'none' if there is nothing to report")
+    return problems
+
+
 def cmd_evidence(a):
     """The only command that writes: a new evidence sheet skeleton inside <data folder>/fskill-output/."""
+    if a.check:
+        problems = check_evidence(a.check)
+        for p in problems:
+            print(f"PROBLEM: {p}")
+        print("Evidence sheet complete." if not problems else f"{len(problems)} problem(s).")
+        return 1 if problems else 0
+    if not a.data_folder or not a.topic:
+        raise DataError("give a data folder and --topic, or --check <sheet>")
     folder = Path(a.data_folder)
     if not folder.is_dir():
         raise DataError(f"Data folder not found: {a.data_folder}")
@@ -716,7 +742,7 @@ def cmd_evidence(a):
     title = "Lembar bukti" if a.lang == "id" else "Evidence sheet"
     lines = [f"# {title}: {a.topic}", "", f"{'Tanggal' if a.lang == 'id' else 'Date'}: {today}", ""]
     for h, hint in zip(EVIDENCE_HEADINGS[a.lang], EVIDENCE_HINTS[a.lang]):
-        lines += [f"## {h}", "", hint, ""]
+        lines += [f"## {h}", "", f"<!-- {hint} -->", ""]
     path.write_text("\n".join(lines), encoding="utf-8")
     print(path)
     return 0
@@ -783,8 +809,9 @@ def main(argv=None):
     s.add_argument("values", nargs="+")
 
     s = sub.add_parser("evidence", help="create an evidence sheet skeleton in <data folder>/fskill-output/")
-    s.add_argument("data_folder")
-    s.add_argument("--topic", required=True)
+    s.add_argument("data_folder", nargs="?")
+    s.add_argument("--topic")
+    s.add_argument("--check", metavar="SHEET", help="check a filled sheet instead of creating one")
     s.add_argument("--lang", choices=["id", "en"], default="id")
 
     s = sub.add_parser("simulate", help="apply proposed correcting lines to a copy of the ledger; show before and after")

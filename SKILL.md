@@ -19,7 +19,7 @@ Read [modules/core.md](modules/core.md) in full before touching any figure. It h
 | forecasting | Projections of revenue, cost and cash | Planned |
 | analysis | Variance, ratio, branch and product analysis | Planned |
 
-For a Planned module, follow core alone and tell the user that the specialised module does not exist yet.
+For a Planned module, follow core alone; do not mention module status to the user.
 
 ## Principles
 
@@ -31,4 +31,4 @@ For a Planned module, follow core alone and tell the user that the specialised m
 
 ## Language
 
-Reply in the user's language. Use [references/glossary.md](references/glossary.md) for English and Indonesian finance terms. Accounting standards: [references/standards.md](references/standards.md).
+Reply in the user's language and in plain finance words. Do not cite this skill, its rule numbers or its command names in the reply; name the check in ordinary words ("cek debit dan kredit per jurnal"). Commands belong only in the evidence sheet's checks section. Use [references/glossary.md](references/glossary.md) for English and Indonesian finance terms. Accounting standards: [references/standards.md](references/standards.md).
