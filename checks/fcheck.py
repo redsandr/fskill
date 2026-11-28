@@ -759,7 +759,7 @@ def check_evidence(path):
         elif json.loads(proof.read_text(encoding="utf-8")).get("proposal_sha256") != _sha256(p):
             problems.append(f"{p.name} changed after simulate passed; run simulate again")
     actions = dict(zip(heads, sections)).get(want[4], "")
-    if not proposals and re.search(r"(?i)\b(debit|kredit|credit|dr|cr)\b\s*\d|\b(debit|kredit|credit)\b.*\d", actions):
+    if not proposals and re.search(r"(?i)\b(debit|kredit|credit|dr|cr)\b.{0,60}?\d", actions):
         problems.append("the proposed actions contain a journal but there is no proposal-*.csv beside the sheet; "
                         "write it and run simulate")
     return problems

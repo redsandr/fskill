@@ -69,7 +69,7 @@ python <skill>/checks/fcheck.py simulate <ledger> --sheet <sheet> --proposal fsk
 
 Pass `--date` so watched accounts are checked on every day, not only at the end, and `--coa` when the proposal uses an account that has no ledger rows yet. Write the `fskill-output` folder next to the data, the same folder the evidence sheet uses.
 
-Show its before and after balances in your reply. If it reports a problem, fix the proposal and run it again; never show a proposal that fails. When the answer depends on a fact the user must confirm, give one complete proposal per case, each proved on its own, and say which case it is for. Do not offer a step, such as a reversal, that is only right in some of the cases. A reversal on its own deletes a real transaction from the books; pair it with the entry that records the transaction correctly. If Python is not available, do the same arithmetic by hand and show it.
+Show its before and after balances in your reply. If it reports a problem, fix the proposal and run it again; never show a proposal that fails. When the answer depends on a fact the user must confirm, give one complete proposal per case, each proved on its own, and say which case it is for. Needing that fact is not a reason to hold the proposal back: write and prove it now, so the user can approve it the moment the fact is confirmed. Do not offer a step, such as a reversal, that is only right in some of the cases. A reversal on its own deletes a real transaction from the books; pair it with the entry that records the transaction correctly. If Python is not available, do the same arithmetic by hand and show it.
 
 Then ask the user to approve, change or reject each journal. Stop.
 
