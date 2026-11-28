@@ -85,7 +85,13 @@ Create the file with the command below, then fill every section. Keep its headin
 python <skill>/checks/fcheck.py evidence <data folder> --topic "<short topic>" --lang id
 ```
 
-Use `--lang en` when the user writes in English. The command prints the path of the new file inside `<data folder>/fskill-output/`. If Python is not available, copy [the template](../references/evidence-sheet.md) by hand. The sheet always says what was **not** checked.
+Use `--lang en` when the user writes in English. The command prints the path of the new file inside `<data folder>/fskill-output/`. Each section starts with a guidance comment; replace it with the real content. When the sheet is filled, prove it is complete:
+
+```
+python <skill>/checks/fcheck.py evidence --check <path of the sheet>
+```
+
+Fix what it reports before you reply. If Python is not available, copy [the template](../references/evidence-sheet.md) by hand. The sheet always says what was **not** checked. Anything in the sheet's tax section also appears in your reply, with the advice to confirm with a tax consultant.
 
 Before sending, reread your reply and the sheet once: remove any half-finished sentence or self-correction, and check that each "too high" or "too low" points the right way.
 
