@@ -16,6 +16,8 @@ Results of the fictional cases in this folder, newest last. "Hard" is the share 
 | 6 | Plain-language replies, `evidence --check` | Haiku | 6/7 | 100% | 72/84 * |
 | 6 | | Opus | 7/7 | 95% | 83/84 * |
 | 7 | Instruction-like cells flagged by `inventory`, proof file per proposal | Haiku, Opus (2 cases) | 4/4 | 100% | (in round 6 review) |
+| 8 | Labels in the user's language, correction dates, forecast patterns | Haiku | 6/7 | 97% | - |
+| 9 | Proposals written and proven even while a fact is pending | Haiku (May case, twice) | 2/2 | 100% | - |
 
 \* Round 6 also scored jargon in the reply, so it is stricter than earlier rounds.
 
@@ -27,6 +29,7 @@ Results of the fictional cases in this folder, newest last. "Hard" is the share 
 4. Checking cash only at the period end hides a negative period; a chart-of-accounts code with no ledger rows is not an unknown account.
 5. Agents skipped `simulate` when nothing forced it, and one model missed an instruction planted in a cell. Both are now enforced by `evidence --check` and `inventory`.
 6. Labels such as "measured" and tool names leak into replies for finance staff; correction dates drift from the period of the error; short trends get extrapolated at full strength.
+7. The smallest model held back a proposal while waiting for a fact the user must confirm; the rule now says to prove one proposal per case right away. Phrases such as "lolos pemeriksaan kelengkapan" still appear in some replies.
 
 ## Not yet done
 
