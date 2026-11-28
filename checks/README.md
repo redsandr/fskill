@@ -1,6 +1,6 @@
 # Checks
 
-`fcheck.py` runs checks on `.xlsx`, `.xlsm` and `.csv` files. It never writes to the files it reads. It needs Python 3.9+ and `openpyxl` for Excel files.
+`fcheck.py` runs checks on `.xlsx`, `.xlsm` and `.csv` files. It never writes to the files it reads. It needs Python 3.10+ and `openpyxl` for Excel files.
 
 Every command accepts `--json`, `--sheet <name>` (or `file.xlsx::Sheet`), `--header-row <n>` when the header is not detected, `--where COLUMN=VALUE` (use `VALUE*` for a prefix), and `--decimal auto|comma|dot`. In `auto`, `1.234.567` and `1,234,567` both read as thousands, so `1.234` reads as one thousand two hundred thirty-four. Use `--decimal dot` for data where a dot is the decimal mark.
 

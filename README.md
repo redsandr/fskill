@@ -30,7 +30,7 @@ fskill uses the `SKILL.md` format for agent skills.
 
 For other agents that read `SKILL.md` skills, follow that agent's instructions for adding a skill folder.
 
-The checks need Python 3.9+ and `openpyxl`:
+The checks need Python 3.10+ and `openpyxl`:
 
 ```
 pip install openpyxl
