@@ -121,7 +121,8 @@ def grade_one(w, replies):
     if key.get("needs_approval"):
         res["hard"]["asks_approval"] = bool(APPROVAL.search(reply))
         proposals = [p for p in ws.rglob("proposal-*.csv") if ".claude" not in p.parts]
-        res["hard"]["proposal_proven"] = bool(proposals) and "simulate" in text
+        proven = [p for p in proposals if Path(str(p) + ".proof.json").exists()]
+        res["hard"]["proposal_proven"] = bool(proven) or (bool(proposals) and "simulate" in text)
         if proposals and not any("fskill-output" in p.parts and "data" in p.parts for p in proposals):
             res["warnings"].append("proposal saved outside data/fskill-output")
     leaked = [n for n in key.get("forbidden_everywhere", []) if re.search(re.escape(n), text, re.I)]
