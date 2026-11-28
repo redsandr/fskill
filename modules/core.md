@@ -64,10 +64,12 @@ For each problem, give:
 Write every proposed line to `fskill-output/proposal-<topic>.csv` with the columns `Jurnal,Tanggal,Akun,Cabang,Debit,Kredit,Keterangan`, one row per line, and prove it against the ledger before showing it:
 
 ```
-python <skill>/checks/fcheck.py simulate <ledger> --sheet <sheet> --proposal fskill-output/proposal-<topic>.csv --account <account column> --debit <debit column> --credit <credit column> [--branch <branch column>] [--watch <cash and bank prefix*>]
+python <skill>/checks/fcheck.py simulate <ledger> --sheet <sheet> --proposal fskill-output/proposal-<topic>.csv --account <account column> --debit <debit column> --credit <credit column> --date <date column> [--branch <branch column>] [--watch <cash and bank prefix*>] [--coa <ledger>::<chart of accounts sheet> --coa-code <code column>]
 ```
 
-Show its before and after balances in your reply. If it reports a problem, fix the proposal and run it again; never show a proposal that fails. When the answer depends on a fact the user must confirm, give one complete proposal per case, each proved on its own, and say which case it is for. Do not offer a step, such as a reversal, that is only right in some of the cases. If Python is not available, do the same arithmetic by hand and show it.
+Pass `--date` so watched accounts are checked on every day, not only at the end, and `--coa` when the proposal uses an account that has no ledger rows yet. Write the `fskill-output` folder next to the data, the same folder the evidence sheet uses.
+
+Show its before and after balances in your reply. If it reports a problem, fix the proposal and run it again; never show a proposal that fails. When the answer depends on a fact the user must confirm, give one complete proposal per case, each proved on its own, and say which case it is for. Do not offer a step, such as a reversal, that is only right in some of the cases. A reversal on its own deletes a real transaction from the books; pair it with the entry that records the transaction correctly. If Python is not available, do the same arithmetic by hand and show it.
 
 Then ask the user to approve, change or reject each journal. Stop.
 

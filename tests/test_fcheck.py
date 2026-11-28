@@ -211,9 +211,32 @@ class Checks(unittest.TestCase):
         code, out = self.simulate(gl, [["K1", "", "5100", "", "0", "150.000"]], "--watch", "11*")
         self.assertEqual(code, 1)
         self.assertEqual(out["watched_negative_after"], ["1102"])
+        new_acct = [["K1", "", "5100", "", "0", "150.000"],
+                    ["K2", "", "1300", "", "10", "0"], ["K2", "", "5100", "", "0", "10"]]
+        code, out = self.simulate(gl, new_acct)
+        self.assertEqual(code, 0, "an account with no ledger rows yet is a note, not a failure")
+        self.assertTrue(any("1300" in n for n in out["notes"]))
+        coa = write_csv(self.d / "coa.csv", [["Kode", "Nama"], ["1101", "Kas"], ["1102", "Bank"], ["1300", "Dimuka"],
+                                             ["3100", "Modal"], ["5100", "Bahan"], ["6100", "Sewa"]])
+        code, out = self.simulate(gl, new_acct, "--coa", coa)
+        self.assertEqual(code, 0, out["problems"])
         code, out = self.simulate(gl, [["K1", "", "5100", "", "0", "150.000"],
-                                       ["K2", "", "1300", "", "10", "0"], ["K2", "", "5100", "", "0", "10"]])
-        self.assertIn("accounts not found in the ledger: 1300", out["problems"])
+                                       ["K2", "", "9999", "", "10", "0"], ["K2", "", "5100", "", "0", "10"]],
+                                  "--coa", coa)
+        self.assertIn("accounts not in the chart of accounts: 9999", out["problems"])
+
+    def test_simulate_checks_every_date_when_given(self):
+        gl = write_csv(self.d / "gl.csv", self.ledger_rows())
+        fix_late = [["K1", "2026-03-31", "1102", "", "400.000", "0"], ["K1", "2026-03-31", "6100", "", "0", "400.000"],
+                    ["K0", "2026-03-31", "5100", "", "0", "150.000"]]
+        code, out = self.simulate(gl, fix_late, "--watch", "11*")
+        self.assertEqual(code, 0, "end balance alone looks fine")
+        code, out = self.simulate(gl, fix_late, "--watch", "11*", "--date", "Date")
+        self.assertEqual(code, 1)
+        self.assertEqual(out["watched_negative_on_date"]["1102"]["date"], "2026-03-03")
+        fix_on_time = [[r[0], "2026-03-03", *r[2:]] for r in fix_late]
+        code, out = self.simulate(gl, fix_on_time, "--watch", "11*", "--date", "Date")
+        self.assertEqual(code, 0, out["problems"])
 
     def test_simulate_by_branch(self):
         rows = [["ID", "Account", "Branch", "Debit", "Credit"],

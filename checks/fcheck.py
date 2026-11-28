@@ -539,7 +539,7 @@ def _proposal_table(path):
 
 def cmd_simulate(a):
     """Apply proposed correcting lines to an in-memory copy of the ledger and report before and after."""
-    led = Table(a.file, a.sheet, a.header_row, _need(a, a.account, a.debit, a.credit, a.branch))
+    led = Table(a.file, a.sheet, a.header_row, _need(a, a.account, a.debit, a.credit, a.branch, a.date))
     ac, dc, cc = led.col(a.account), led.col(a.debit), led.col(a.credit)
     bc = led.col(a.branch) if a.branch else None
     prop, pc = _proposal_table(a.proposal)
@@ -549,19 +549,30 @@ def cmd_simulate(a):
     def key(acct, branch):
         return (acct, branch.strip() if by_branch and branch else "")
 
+    datec = led.col(a.date) if a.date else None
     before, unreadable = defaultdict(lambda: ZERO), []
+    moves = defaultdict(list)
     led_d = led_c = ZERO
     for rownum, r in led.where(a.where):
         d, c = parse_amount(cell(r, dc), a.decimal), parse_amount(cell(r, cc), a.decimal)
         if d is None or c is None:
             unreadable.append(rownum)
             continue
-        before[key(_acct(cell(r, ac)), str(cell(r, bc) or "") if bc is not None else "")] += d - c
+        acct = _acct(cell(r, ac))
+        before[key(acct, str(cell(r, bc) or "") if bc is not None else "")] += d - c
         led_d, led_c = led_d + d, led_c + c
+        if datec is not None:
+            moves[acct].append((parse_date(cell(r, datec)) or dt.date.min, 0, d - c))
 
-    change, journals, bad_rows = defaultdict(lambda: ZERO), OrderedDict(), []
-    known = {k[0] for k in before}
+    if a.coa:
+        cpath, csheet = split_source(a.coa)
+        coa = Table(cpath, csheet, None, (a.coa_code,))
+        ci = coa.col(a.coa_code)
+        known = {_acct(cell(r, ci)) for _, r in coa.rows if cell(r, ci) not in (None, "")}
+    else:
+        known = {k[0] for k in before}
     unknown = set()
+    change, journals, bad_rows, undated = defaultdict(lambda: ZERO), OrderedDict(), [], []
     for rownum, r in prop.rows:
         d = parse_amount(cell(r, pc["debit"]), a.decimal)
         c = parse_amount(cell(r, pc["credit"]), a.decimal)
@@ -573,6 +584,11 @@ def cmd_simulate(a):
             unknown.add(acct)
         branch = str(cell(r, pc["branch"]) or "") if "branch" in pc else ""
         change[key(acct, branch)] += d - c
+        if datec is not None:
+            pdate = parse_date(cell(r, pc["date"])) if "date" in pc else None
+            if pdate is None:
+                undated.append(rownum)
+            moves[acct].append((pdate or dt.date.max, 1, d - c))
         j = journals.setdefault(str(cell(r, pc["journal"]) or f"(row {rownum})").strip(), [ZERO, ZERO])
         j[0] += d
         j[1] += c
@@ -589,17 +605,39 @@ def cmd_simulate(a):
     for k in set(before) | set(change):
         acct_after[k[0]] += before.get(k, ZERO) + change.get(k, ZERO)
     negatives = sorted(k for k, v in acct_after.items() if is_watched(k) and v < -tol)
+    dated_negative = {}
+    if datec is not None:
+        for acct, ms in moves.items():
+            if not is_watched(acct):
+                continue
+            per_day = defaultdict(lambda: ZERO)
+            for day, _, amt in ms:
+                per_day[day] += amt
+            bal = ZERO
+            for day in sorted(per_day):
+                bal += per_day[day]
+                if bal < -tol and acct not in dated_negative:
+                    dated_negative[acct] = (str(day), fmt(bal))
 
     affected = [{"account": k[0], "branch": k[1], "before": fmt(before.get(k, ZERO)),
                  "change": fmt(change[k]), "after": fmt(before.get(k, ZERO) + change[k])}
                 for k in sorted(change)]
-    problems = []
+    problems, notes = [], []
     if abs(diff_after) > tol:
         problems.append("ledger still does not balance after the proposal")
     if negatives:
         problems.append(f"watched accounts negative after the proposal: {', '.join(negatives)}")
-    if unknown:
-        problems.append(f"accounts not found in the ledger: {', '.join(sorted(unknown))}")
+    for acct, (day, bal) in sorted(dated_negative.items()):
+        if acct not in negatives:
+            problems.append(f"watched account {acct} still goes negative on {day} ({bal}) after the proposal; "
+                            "date the correction where the error happened or explain why the period stays wrong")
+    if unknown and a.coa:
+        problems.append(f"accounts not in the chart of accounts: {', '.join(sorted(unknown))}")
+    elif unknown:
+        notes.append(f"accounts with no ledger rows yet: {', '.join(sorted(unknown))}; pass --coa to check them "
+                     "against the chart of accounts")
+    if undated:
+        notes.append(f"proposal rows without a date were placed at the end: {undated}")
     if bad_rows or unreadable:
         problems.append(f"unreadable amounts: proposal rows {bad_rows}, ledger rows {unreadable}")
     out = {"ledger_before": {"debit": fmt(led_d), "credit": fmt(led_c), "difference": fmt(diff_before)},
@@ -607,7 +645,9 @@ def cmd_simulate(a):
                          "one_sided": abs(v[0] - v[1]) > tol} for k, v in journals.items()],
            "ledger_after": {"debit": fmt(led_d + p_d), "credit": fmt(led_c + p_c), "difference": fmt(diff_after),
                             "balanced": abs(diff_after) <= tol},
-           "affected": affected, "watched_negative_after": negatives, "problems": problems}
+           "affected": affected, "watched_negative_after": negatives,
+           "watched_negative_on_date": {k: {"date": v[0], "balance": v[1]} for k, v in dated_negative.items()},
+           "problems": problems, "notes": notes}
     if a.json:
         print(json.dumps(out, indent=2, ensure_ascii=False))
     else:
@@ -624,6 +664,8 @@ def cmd_simulate(a):
             print(f"  {f['account']}{br}: before {f['before']}, change {f['change']}, after {f['after']}")
         for p in problems:
             print(f"  PROBLEM: {p}")
+        for n in notes:
+            print(f"  NOTE: {n}")
         if not problems:
             print("  No problems found.")
     return 1 if problems else 0
@@ -750,6 +792,9 @@ def main(argv=None):
     s.add_argument("--credit", required=True)
     s.add_argument("--branch", help="ledger branch column; compares balances per account and branch")
     s.add_argument("--watch", help="accounts that must not go negative after, e.g. 11*")
+    s.add_argument("--date", help="ledger date column; checks watched accounts on every date, not only at the end")
+    s.add_argument("--coa", help="chart of accounts file or file::Sheet; unknown codes then fail")
+    s.add_argument("--coa-code", default="Kode", help="code column in the chart of accounts (default Kode)")
     s.add_argument("--tolerance", type=float, default=0.5)
     common(s)
 
