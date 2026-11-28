@@ -10,7 +10,7 @@ Exit code 0 means nothing found, 1 means findings, 2 means the command could not
 |---|---|---|
 | `inventory` | Sheets, header row, column types, date range, number of months, column totals | `fcheck.py inventory ledger.xlsx bank.csv` |
 | `balance` | Journal entries whose debits and credits differ, and unreadable amounts | `fcheck.py balance gl.xlsx --sheet GL --id "Journal ID" --debit Debit --credit Credit` |
-| `tie` | Totals per key that differ between two tables, or keys missing on one side | `fcheck.py tie --left sales.xlsx::Recap --left-key Branch --left-value Total --right gl.xlsx::GL --right-key Branch --right-value Credit --right-where Account=4*` |
+| `tie` | Totals per key that differ between two tables, or keys missing on one side. Give several key columns with commas, such as `Tanggal,Cabang`, to compare per day and branch | `fcheck.py tie --left sales.xlsx::Recap --left-key Branch --left-value Total --right gl.xlsx::GL --right-key Branch --right-value Credit --right-where Account=4*` |
 | `negative` | Accounts whose running balance (debit minus credit, in date order) goes below zero | `fcheck.py negative gl.xlsx --account Account --date Date --debit Debit --credit Credit --accounts 11*` |
 | `dupes` | Rows sharing the same values in chosen columns | `fcheck.py dupes gl.xlsx --cols Date,Amount,Description` |
 | `mask` | Masked name or number for the evidence sheet | `fcheck.py mask name "Rina Kusuma"` |

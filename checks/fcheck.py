@@ -335,8 +335,9 @@ def cmd_balance(a):
 
 def _side(spec, key, value, where, header_row, decimal):
     path, sheet = split_source(spec)
-    t = Table(path, sheet, header_row, (key, value))
-    kc, vc = t.col(key), t.col(value)
+    keys = [k.strip() for k in key.split(",") if k.strip()]
+    t = Table(path, sheet, header_row, (*keys, value))
+    kcs, vc = [t.col(k) for k in keys], t.col(value)
     totals, rows, unreadable = defaultdict(lambda: ZERO), defaultdict(list), []
     labels = {}
     for rownum, r in t.where(where):
@@ -344,10 +345,12 @@ def _side(spec, key, value, where, header_row, decimal):
         if v is None:
             unreadable.append(rownum)
             continue
-        raw = cell(r, kc)
-        raw = raw.date() if isinstance(raw, dt.datetime) else raw
-        k = _norm(raw)
-        labels.setdefault(k, str(raw).strip() if raw is not None else "")
+        parts = []
+        for kc in kcs:
+            raw = cell(r, kc)
+            parts.append(raw.date() if isinstance(raw, dt.datetime) else raw)
+        k = " | ".join(_norm(p) for p in parts)
+        labels.setdefault(k, " | ".join(str(p).strip() if p is not None else "" for p in parts))
         totals[k] += v
         rows[k].append(rownum)
     return t, totals, rows, labels, unreadable

@@ -142,6 +142,21 @@ class Checks(unittest.TestCase):
         self.assertEqual(diffs["South"]["difference"], "(750,000)")
         self.assertEqual(diffs["East"]["left"], "missing")
 
+    def test_tie_on_two_key_columns(self):
+        recap = write_csv(self.d / "recap.csv", [["Tanggal", "Cabang", "Penjualan"],
+                                                 ["2026-05-14", "Utara", "100"], ["2026-05-14", "Selatan", "200"],
+                                                 ["2026-05-15", "Selatan", "300"]])
+        gl = write_csv(self.d / "gl.csv", [["Tanggal", "Cabang", "Akun", "Kredit"],
+                                           ["2026-05-14", "Utara", "4100", "100"],
+                                           ["2026-05-14", "Selatan", "4100", "200"],
+                                           ["2026-05-14", "Selatan", "4100", "200"],
+                                           ["2026-05-15", "Selatan", "4100", "300"]])
+        code, out = run("tie", "--left", recap, "--left-key", "Tanggal,Cabang", "--left-value", "Penjualan",
+                        "--right", gl, "--right-key", "Tanggal,Cabang", "--right-value", "Kredit")
+        self.assertEqual(code, 1)
+        self.assertEqual([d["key"] for d in out["differences"]], ["2026-05-14 | Selatan"])
+        self.assertEqual(out["differences"][0]["right_rows"], [3, 4])
+
     def test_dupes(self):
         f = write_csv(self.d / "gl.csv", [
             ["Date", "Amount", "Description"], ["2026-05-02", "1.200.000", "Daily sales"],

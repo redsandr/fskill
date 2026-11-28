@@ -43,7 +43,7 @@ Follow each symptom back to the first row where the books went wrong. Read the a
 | Symptom | Command |
 |---|---|
 | Trial balance does not balance | `fcheck.py balance <file> --sheet <sheet> --id <journal no column> --debit <debit column> --credit <credit column>` |
-| Two reports disagree | `fcheck.py tie --left <file>::<sheet> --left-key <column> --left-value <column> --right <file>::<sheet> --right-key <column> --right-value <column> [--right-where <account column>=4*]` |
+| Two reports disagree | `fcheck.py tie --left <file>::<sheet> --left-key <column[,column]> --left-value <column> --right <file>::<sheet> --right-key <column[,column]> --right-value <column> [--right-where <account column>=4*]` |
 | Cash or bank goes negative | `fcheck.py negative <file> --sheet <sheet> --account <account column> --date <date column> --debit <debit column> --credit <credit column> --accounts <code or prefix*>` |
 | Revenue or cost looks inflated | `fcheck.py dupes <file> --sheet <sheet> --cols <date column>,<amount column>,<description column>` |
 
