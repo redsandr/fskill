@@ -8,6 +8,8 @@ It is written for finance staff, not programmers. You ask in plain language; the
 
 > **Status: early development.** Only the core method is ready. Specialised modules are added one at a time, each from a real problem, and only after it passes its own fictional test cases.
 
+How a job flows, why the checks are scripts, and how it is tested: [docs/how-it-works.md](docs/how-it-works.md).
+
 ## What it does
 
 - **Never touches your source files.** It works on copies and writes its output to `fskill-output/`.

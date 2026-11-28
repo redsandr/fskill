@@ -47,6 +47,17 @@ class LeakCheck(unittest.TestCase):
         code, _ = run(self.repo, self.repo / "nope.txt")
         self.assertEqual(code, 2)
 
+    def test_patterns_only_mode_still_catches_generic_data(self):
+        self.write("a.md", "Prepared for acme sentosa")
+        with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
+            code = leak_check.main(["--root", str(self.repo), "--patterns-only"])
+        self.assertEqual(code, 0)
+        self.assertIn("NOT checked", err.getvalue())
+        self.write("b.md", f"call {PHONE}")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = leak_check.main(["--root", str(self.repo), "--patterns-only"])
+        self.assertEqual(code, 1)
+
     def test_clean_repo_passes(self):
         self.write("a.md", "Fictional shop Lembah Hijau sold 875.000 on 2026-03-02. Contact: owner@example.com")
         code, out = run(self.repo, self.block)

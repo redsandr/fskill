@@ -100,14 +100,22 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--blocklist", default=os.environ.get("FSKILL_BLOCKLIST"))
     p.add_argument("--root", default=str(ROOT))
+    p.add_argument("--patterns-only", action="store_true",
+                   help="CI mode: generic patterns only, for machines that must not hold the private blocklist")
     a = p.parse_args(argv)
-    if not a.blocklist or not Path(a.blocklist).is_file():
-        print("LEAK CHECK FAILED: private blocklist not found. Pass --blocklist or set FSKILL_BLOCKLIST.", file=sys.stderr)
-        return 2
-    terms, nums = load_blocklist(a.blocklist)
-    if not terms and not nums:
-        print("LEAK CHECK FAILED: blocklist is empty.", file=sys.stderr)
-        return 2
+    if a.patterns_only and not a.blocklist:
+        terms, nums = [], set()
+        print("NOTE: patterns-only scan. Private names and amounts were NOT checked; the maintainer's "
+              "pre-commit and pre-push hooks do that.", file=sys.stderr)
+    else:
+        if not a.blocklist or not Path(a.blocklist).is_file():
+            print("LEAK CHECK FAILED: private blocklist not found. Pass --blocklist or set FSKILL_BLOCKLIST.",
+                  file=sys.stderr)
+            return 2
+        terms, nums = load_blocklist(a.blocklist)
+        if not terms and not nums:
+            print("LEAK CHECK FAILED: blocklist is empty.", file=sys.stderr)
+            return 2
     allow = load_allow()
     root = Path(a.root).resolve()
     findings = []

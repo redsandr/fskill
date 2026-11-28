@@ -8,6 +8,8 @@ Skill ini dibuat untuk staf finance, bukan programmer. Kamu cukup bertanya denga
 
 > **Status: tahap awal.** Baru metode inti yang siap. Modul khusus ditambahkan satu per satu, masing-masing dari masalah nyata, dan baru dirilis setelah lulus kasus uji rekaannya sendiri.
 
+Alur satu pekerjaan, alasan cek dibuat sebagai skrip, dan cara skill ini diuji: [docs/cara-kerja.md](docs/cara-kerja.md).
+
 ## Yang dilakukan
 
 - **Tidak pernah mengubah file sumber.** Agent bekerja di salinan dan menyimpan hasil di folder `fskill-output/`.

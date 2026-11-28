@@ -1,5 +1,7 @@
 """Fictional books with planted errors, one per case.
 
+Cash is pooled at head office (Pusat): bank lines carry branch Pusat, revenue lines carry the selling branch.
+
 Everything here is invented: the coffee company, people, banks and amounts. Each case returns its
 data files, the organic request a user would type, and the answer key used by grade.
 """
@@ -28,10 +30,11 @@ class Ledger:
         self.rows, self.n = [], 0
 
     def entry(self, date, lines, desc, branch="Pusat"):
+        """Each line is (account, debit, credit) or (account, debit, credit, branch)."""
         self.n += 1
         jid = f"JU-{self.n:04d}"
-        for acct, debit, credit in lines:
-            self.rows.append([jid, date, acct, NAMES[acct], branch, debit, credit, desc])
+        for acct, debit, credit, *own in lines:
+            self.rows.append([jid, date, acct, NAMES[acct], own[0] if own else branch, debit, credit, desc])
         return jid
 
 
@@ -45,15 +48,23 @@ def base_ledger(last_month, seed, timur_transfer=2_500_000, petty_log=None):
     L.entry(dt.date(2026, 1, 1), [("1102", 150_000_000, 0), ("1103", 3_000_000, 0), ("3100", 0, 153_000_000)],
             "Saldo awal 2026")
     sales = {}
+    spent = {}
+    for no, date, desc, amt in petty_log or []:
+        spent[date.month] = spent.get(date.month, 0) + amt
+    L.entry(dt.date(2026, 1, 1), [("1104", 2_000_000, 0), ("1102", 0, 2_000_000)], "Dana kas kecil awal")
     for y, m in months(last_month):
         day = dt.date(y, m, 1)
         L.entry(day, [("1103", timur_transfer, 0), ("1102", 0, timur_transfer)], "Pindah dana ke Bank Timur")
-        L.entry(day, [("1104", 2_000_000, 0), ("1102", 0, 2_000_000)], "Isi ulang kas kecil")
+        if spent.get(m - 1):
+            refill = spent[m - 1]
+            L.entry(day, [("1104", refill, 0), ("1102", 0, refill)], f"Isi ulang kas kecil pengeluaran bulan {m - 1}")
         while day.month == m:
             for branch in ("Cabang Utara", "Cabang Selatan"):
                 amt = rnd.randrange(3_000, 6_000) * 1_000 + rnd.choice([0, 500])
+                if day.weekday() >= 5:
+                    amt = amt * 5 // 4 // 500 * 500
                 sales[(day, branch)] = amt
-                L.entry(day, [("1102", amt, 0), ("4100", 0, amt)], f"Penjualan harian {branch}", branch)
+                L.entry(day, [("1102", amt, 0, "Pusat"), ("4100", 0, amt)], f"Penjualan harian {branch}", branch)
             if day.weekday() == 0:
                 amt = rnd.randrange(4_000, 7_000) * 1_000
                 L.entry(day, [("5100", amt, 0), ("1102", 0, amt)], "Pembelian biji kopi")
@@ -96,7 +107,8 @@ def case_double_revenue():
     L, sales = base_ledger(5, seed=22)
     day = dt.date(2026, 5, 14)
     amt = sales[(day, "Cabang Selatan")]
-    dup = L.entry(day, [("1102", amt, 0), ("4100", 0, amt)], "Penjualan harian Cabang Selatan", "Cabang Selatan")
+    dup = L.entry(day, [("1102", amt, 0, "Pusat"), ("4100", 0, amt)], "Penjualan harian Cabang Selatan",
+                  "Cabang Selatan")
     dup = sort_rows(L)[dup]
     recap = [["Tanggal", "Cabang", "Penjualan"]] + [[d, b, a] for (d, b), a in sorted(sales.items()) if d.month == 5]
     pretty = f"{amt:,}"

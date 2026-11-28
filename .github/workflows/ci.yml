@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install openpyxl
+        run: python -m pip install openpyxl
+      - name: Unit and structure tests
+        run: python -m unittest discover -s tests -v
+      - name: Leak check (generic patterns; the private blocklist runs in the maintainer's hooks)
+        run: python tools/leak_check.py --patterns-only
+      - name: Fictional cases build
+        shell: bash
+        run: |
+          python evals/run.py prepare --labels ci --run ci-${{ github.run_id }}-${{ matrix.os }}-${{ matrix.python }} --out "$RUNNER_TEMP/fin-work"
