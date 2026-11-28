@@ -15,6 +15,8 @@ A version is publishable only when all of these hold:
 7. `tools/leak_check.py` is clean.
 8. Two or three finance people outside the maintainers have used it on fictional data and their notes are addressed.
 
+Results so far: [RESULTS.md](RESULTS.md).
+
 ## Running
 
 ```
