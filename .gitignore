@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+fskill-output/
+evals/runs/
+*.xlsx
+*.xlsm
+*.xls
+*.pdf
+blocklist*.txt
+.env

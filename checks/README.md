@@ -1,0 +1,30 @@
+# Checks
+
+`fcheck.py` runs checks on `.xlsx`, `.xlsm` and `.csv` files. It never writes to the files it reads. It needs Python 3.9+ and `openpyxl` for Excel files.
+
+Every command accepts `--json`, `--sheet <name>` (or `file.xlsx::Sheet`), `--header-row <n>` when the header is not detected, `--where COLUMN=VALUE` (use `VALUE*` for a prefix), and `--decimal auto|comma|dot`. In `auto`, `1.234.567` and `1,234,567` both read as thousands, so `1.234` reads as one thousand two hundred thirty-four. Use `--decimal dot` for data where a dot is the decimal mark.
+
+Exit code 0 means nothing found, 1 means findings, 2 means the command could not read the data.
+
+| Command | Finds | Example |
+|---|---|---|
+| `inventory` | Sheets, header row, column types, date range, number of months, column totals | `fcheck.py inventory ledger.xlsx bank.csv` |
+| `balance` | Journal entries whose debits and credits differ, and unreadable amounts | `fcheck.py balance gl.xlsx --sheet GL --id "Journal ID" --debit Debit --credit Credit` |
+| `tie` | Totals per key that differ between two tables, or keys missing on one side | `fcheck.py tie --left sales.xlsx::Recap --left-key Branch --left-value Total --right gl.xlsx::GL --right-key Branch --right-value Credit --right-where Account=4*` |
+| `negative` | Accounts whose running balance (debit minus credit, in date order) goes below zero | `fcheck.py negative gl.xlsx --account Account --date Date --debit Debit --credit Credit --accounts 11*` |
+| `dupes` | Rows sharing the same values in chosen columns | `fcheck.py dupes gl.xlsx --cols Date,Amount,Description` |
+| `mask` | Masked name or number for the evidence sheet | `fcheck.py mask name "Rina Kusuma"` |
+| `simulate` | Applies proposed correcting lines to an in-memory copy of the ledger and shows totals and each affected balance before and after; fails if the ledger still does not balance, a watched cash or bank account goes negative, or an account does not exist | `fcheck.py simulate gl.xlsx --sheet GL --proposal fskill-output/proposal-kas.csv --account Akun --debit Debit --credit Kredit --branch Cabang --watch 11*` |
+| `scale` | An amount in full digits with its scale word, so juta, miliar or billion are never converted by hand | `fcheck.py scale 5760000` gives `5.760.000 = 5,76 juta` |
+| `evidence` | Creates an evidence sheet skeleton with the fixed headings in `<data folder>/fskill-output/`; the only command that writes a file | `fcheck.py evidence data --topic "Selisih kas kecil" --lang id` |
+
+## Without Python
+
+Do the same check by hand in a copy of the file, never in the original. Write in the evidence sheet that it was done manually.
+
+- **inventory**: for each sheet, note the header row, the first and last date, the number of rows, and the total of each amount column (`=SUM`).
+- **balance**: build a pivot table with the journal ID as rows and the sum of Debit and Credit as values. Add a column `Debit - Credit` and filter it for anything not zero.
+- **tie**: make one pivot per table with the same key as rows and the sum of the amount as values. Put them side by side with `XLOOKUP` (or `VLOOKUP`) and a difference column. Keys that return `#N/A` exist on one side only.
+- **negative**: filter the ledger to one bank or cash account, sort by date, add a running total `=previous + Debit - Credit`, and look for the first negative value.
+- **simulate**: copy the ledger sheet, paste the proposed lines at the bottom, and check that total debit equals total credit and that each affected account's running total ends where you expect.
+- **dupes**: add a helper column joining the chosen columns (`=A2&"|"&B2&"|"&C2`) and count it with `COUNTIF`. Counts above 1 are possible duplicates.

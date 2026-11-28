@@ -1,0 +1,778 @@
+#!/usr/bin/env python3
+"""fskill checks. No command writes to the files it reads; only `evidence` creates a new file in fskill-output/.
+
+Usage: python fcheck.py <command> --help
+Exit codes: 0 nothing found, 1 findings, 2 usage or data error.
+"""
+import argparse
+import csv
+import datetime as dt
+import json
+import re
+import sys
+from collections import OrderedDict, defaultdict
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+
+ZERO = Decimal("0")
+
+
+class DataError(Exception):
+    pass
+
+
+# ---------- reading ----------
+
+def _open_workbook(path):
+    try:
+        import openpyxl
+    except ImportError:
+        raise DataError("Reading .xlsx needs openpyxl: pip install openpyxl. Or export the sheet to CSV.")
+    return openpyxl.load_workbook(path, read_only=True, data_only=True)
+
+
+def _read_csv(path):
+    raw = Path(path).read_bytes()
+    for enc in ("utf-8-sig", "cp1252", "latin-1"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    sample = text[:4096]
+    try:
+        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+    except csv.Error:
+        dialect = csv.excel
+    return [row for row in csv.reader(text.splitlines(), dialect)]
+
+
+def sheets_of(path):
+    """Yield (sheet_name, rows) where rows is a list of lists."""
+    p = Path(path)
+    if not p.exists():
+        raise DataError(f"File not found: {path}")
+    if p.suffix.lower() in (".xlsx", ".xlsm"):
+        wb = _open_workbook(p)
+        try:
+            sheets = [(ws.title, [list(r) for r in ws.iter_rows(values_only=True)]) for ws in wb.worksheets]
+        finally:
+            wb.close()
+        yield from sheets
+    elif p.suffix.lower() in (".csv", ".tsv", ".txt"):
+        yield p.stem, _read_csv(p)
+    else:
+        raise DataError(f"Unsupported file type: {p.suffix}. Use .xlsx, .xlsm or .csv")
+
+
+def split_source(spec):
+    """'file.xlsx::Sheet' -> (file, sheet). '::' keeps Windows drive letters intact."""
+    if "::" in spec:
+        f, s = spec.rsplit("::", 1)
+        return f, s
+    return spec, None
+
+
+def load_rows(path, sheet=None):
+    found = list(sheets_of(path))
+    if sheet is None:
+        if len(found) > 1:
+            names = ", ".join(n for n, _ in found)
+            raise DataError(f"{path} has several sheets ({names}). Pick one with --sheet or file::Sheet")
+        return found[0]
+    for name, rows in found:
+        if name.strip().lower() == sheet.strip().lower():
+            return name, rows
+    raise DataError(f"Sheet '{sheet}' not in {path}. Sheets: {', '.join(n for n, _ in found)}")
+
+
+def _norm(v):
+    return re.sub(r"\s+", " ", str(v)).strip().lower() if v is not None else ""
+
+
+def _col_letter_index(s):
+    n = 0
+    for ch in s:
+        n = n * 26 + (ord(ch) - 64)
+    return n - 1
+
+
+class Table:
+    def __init__(self, path, sheet=None, header_row=None, need=()):
+        self.path = path
+        self.sheet, rows = load_rows(path, sheet)
+        self.header_idx = self._find_header(rows, header_row, need)
+        self.headers = [("" if h is None else str(h).strip()) for h in rows[self.header_idx]]
+        self.rows = []
+        for i, r in enumerate(rows[self.header_idx + 1:], start=self.header_idx + 2):
+            if any(c not in (None, "") for c in r):
+                self.rows.append((i, r))
+
+    @staticmethod
+    def _find_header(rows, header_row, need):
+        if not rows:
+            raise DataError("Sheet is empty")
+        if header_row:
+            return header_row - 1
+        wanted = [_norm(n) for n in need if not re.fullmatch(r"[A-Z]{1,3}", n or "")]
+        for i, r in enumerate(rows[:40]):
+            cells = {_norm(c) for c in r if c not in (None, "")}
+            if wanted and all(w in cells for w in wanted):
+                return i
+            if not wanted and sum(1 for c in r if isinstance(c, str) and c.strip()) >= 2:
+                return i
+        if wanted:
+            raise DataError(f"No header row with columns {', '.join(need)} in the first 40 rows. Use --header-row")
+        return 0
+
+    def col(self, name):
+        target = _norm(name)
+        for i, h in enumerate(self.headers):
+            if _norm(h) == target:
+                return i
+        if re.fullmatch(r"[A-Z]{1,3}", name):
+            return _col_letter_index(name)
+        raise DataError(f"Column '{name}' not found. Columns: {', '.join(h for h in self.headers if h)}")
+
+    def where(self, filters):
+        parsed = []
+        for f in filters or []:
+            if "=" not in f:
+                raise DataError(f"--where needs COLUMN=VALUE, got '{f}'")
+            k, v = f.split("=", 1)
+            parsed.append((self.col(k.strip()), v.strip()))
+        for rownum, r in self.rows:
+            ok = True
+            for idx, v in parsed:
+                cell = _norm(r[idx] if idx < len(r) else None)
+                pat = v.lower()
+                if pat.endswith("*"):
+                    ok = cell.startswith(pat[:-1])
+                else:
+                    ok = cell == pat
+                if not ok:
+                    break
+            if ok:
+                yield rownum, r
+
+
+def cell(r, idx):
+    return r[idx] if idx < len(r) else None
+
+
+# ---------- parsing ----------
+
+def parse_amount(v, decimal_mark="auto"):
+    """Return Decimal, ZERO for blanks and dashes, or None when unreadable."""
+    if v is None:
+        return ZERO
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float, Decimal)):
+        return Decimal(str(v))
+    s = str(v).strip()
+    if s in ("", "-", "–", "—"):
+        return ZERO
+    neg = False
+    if s.startswith("(") and s.endswith(")"):
+        neg, s = True, s[1:-1]
+    s = re.sub(r"(?i)^(rp\.?|idr)\s*", "", s).replace(" ", "").replace(" ", "")
+    if s.startswith("-"):
+        neg, s = (not neg), s[1:]
+    if s.endswith("-"):
+        neg, s = (not neg), s[:-1]
+    if not re.fullmatch(r"[0-9.,]+", s or "x"):
+        return None
+    if decimal_mark == "comma":
+        s = s.replace(".", "").replace(",", ".")
+    elif decimal_mark == "dot":
+        s = s.replace(",", "")
+    elif "." in s and "," in s:
+        if s.rfind(",") > s.rfind("."):
+            s = s.replace(".", "").replace(",", ".")
+        else:
+            s = s.replace(",", "")
+    elif "," in s:
+        s = s.replace(",", "") if re.fullmatch(r"\d{1,3}(,\d{3})+", s) else s.replace(",", ".")
+    elif "." in s:
+        if re.fullmatch(r"\d{1,3}(\.\d{3})+", s):
+            s = s.replace(".", "")
+    try:
+        d = Decimal(s)
+    except InvalidOperation:
+        return None
+    return -d if neg else d
+
+
+DATE_FORMATS = ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%d/%m/%Y", "%d-%m-%Y", "%d/%m/%y", "%d.%m.%Y", "%Y/%m/%d")
+
+
+def parse_date(v):
+    if isinstance(v, dt.datetime):
+        return v.date()
+    if isinstance(v, dt.date):
+        return v
+    if isinstance(v, (int, float)) and 20000 < v < 80000:
+        return dt.date(1899, 12, 30) + dt.timedelta(days=int(v))
+    if isinstance(v, str):
+        s = v.strip()
+        for fmt in DATE_FORMATS:
+            try:
+                return dt.datetime.strptime(s, fmt).date()
+            except ValueError:
+                continue
+    return None
+
+
+def fmt(d):
+    if d is None:
+        return "?"
+    q = d.quantize(Decimal("0.01"))
+    s = f"{abs(q):,.2f}"
+    if s.endswith(".00"):
+        s = s[:-3]
+    return f"({s})" if q < 0 else s
+
+
+# ---------- commands ----------
+
+def cmd_inventory(a):
+    report = []
+    for path in a.files:
+        for name, rows in sheets_of(path):
+            nonempty = [r for r in rows if any(c not in (None, "") for c in r)]
+            entry = OrderedDict(file=path, sheet=name, rows=len(nonempty), columns=[])
+            if nonempty:
+                t_idx = Table._find_header(rows, None, ())
+                headers = rows[t_idx]
+                body = [r for r in rows[t_idx + 1:] if any(c not in (None, "") for c in r)]
+                entry["header_row"] = t_idx + 1
+                entry["data_rows"] = len(body)
+                for ci, h in enumerate(headers):
+                    vals = [cell(r, ci) for r in body if cell(r, ci) not in (None, "")]
+                    if not vals and h in (None, ""):
+                        continue
+                    dates = [d for d in (parse_date(v) for v in vals) if d]
+                    nums = [n for n in (parse_amount(v, a.decimal) for v in vals if not isinstance(v, (dt.date, dt.datetime)))
+                            if n is not None]
+                    c = OrderedDict(name=("" if h is None else str(h).strip()) or f"(column {ci + 1})", filled=len(vals))
+                    if all(isinstance(v, str) and re.fullmatch(r"\d{1,8}", v.strip()) for v in vals):
+                        c["type"] = "code"
+                        c["distinct"] = len({v.strip() for v in vals})
+                    elif dates and len(dates) >= len(vals) * 0.8:
+                        c["type"] = "date"
+                        c["from"], c["to"] = str(min(dates)), str(max(dates))
+                        c["months"] = len({(d.year, d.month) for d in dates})
+                    elif nums and len(nums) >= len(vals) * 0.8:
+                        c["type"] = "number"
+                        c["sum"] = fmt(sum(nums, ZERO))
+                    else:
+                        c["type"] = "text"
+                        c["distinct"] = len({_norm(v) for v in vals})
+                    entry["columns"].append(c)
+            report.append(entry)
+    if a.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    else:
+        for e in report:
+            print(f"\n{e['file']} :: {e['sheet']}  ({e['rows']} non-empty rows, header row {e.get('header_row', '-')})")
+            for c in e["columns"]:
+                extra = {"date": lambda c: f"{c['from']} to {c['to']}, {c['months']} months",
+                         "number": lambda c: f"sum {c['sum']}",
+                         "text": lambda c: f"{c['distinct']} distinct",
+                         "code": lambda c: f"{c['distinct']} distinct codes"}[c["type"]](c)
+                print(f"  - {c['name']}: {c['type']}, {c['filled']} filled, {extra}")
+    return 0
+
+
+def _need(a, *names):
+    return [n for n in names if n]
+
+
+def cmd_balance(a):
+    t = Table(a.file, a.sheet, a.header_row, _need(a, a.id, a.debit, a.credit, a.amount))
+    idc = t.col(a.id)
+    tol = Decimal(str(a.tolerance))
+    groups = OrderedDict()
+    unreadable = []
+    tot_d = tot_c = ZERO
+    for rownum, r in t.where(a.where):
+        if a.amount:
+            v = parse_amount(cell(r, t.col(a.amount)), a.decimal)
+            d, c = (v, ZERO) if v is not None and v >= 0 else (ZERO, -v if v is not None else None)
+        else:
+            d = parse_amount(cell(r, t.col(a.debit)), a.decimal)
+            c = parse_amount(cell(r, t.col(a.credit)), a.decimal)
+        if d is None or c is None:
+            unreadable.append(rownum)
+            continue
+        key = str(cell(r, idc)).strip() if cell(r, idc) not in (None, "") else f"(no id, row {rownum})"
+        g = groups.setdefault(key, {"debit": ZERO, "credit": ZERO, "rows": []})
+        g["debit"] += d
+        g["credit"] += c
+        g["rows"].append(rownum)
+        tot_d += d
+        tot_c += c
+    bad = [(k, g) for k, g in groups.items() if abs(g["debit"] - g["credit"]) > tol]
+    out = {"file": a.file, "sheet": t.sheet, "entries": len(groups), "total_debit": fmt(tot_d),
+           "total_credit": fmt(tot_c), "difference": fmt(tot_d - tot_c),
+           "unbalanced": [{"id": k, "debit": fmt(g["debit"]), "credit": fmt(g["credit"]),
+                           "difference": fmt(g["debit"] - g["credit"]), "rows": g["rows"]} for k, g in bad],
+           "unreadable_rows": unreadable}
+    if a.json:
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+    else:
+        print(f"{a.file} :: {t.sheet}: {len(groups)} entries, debit {out['total_debit']}, credit {out['total_credit']}, "
+              f"difference {out['difference']}")
+        for u in out["unbalanced"]:
+            print(f"  UNBALANCED {u['id']}: debit {u['debit']}, credit {u['credit']}, difference {u['difference']}, rows {u['rows']}")
+        if unreadable:
+            print(f"  UNREADABLE amounts on rows {unreadable}")
+        if not bad and not unreadable:
+            print("  All entries balance.")
+    return 1 if bad or unreadable else 0
+
+
+def _side(spec, key, value, where, header_row, decimal):
+    path, sheet = split_source(spec)
+    t = Table(path, sheet, header_row, (key, value))
+    kc, vc = t.col(key), t.col(value)
+    totals, rows, unreadable = defaultdict(lambda: ZERO), defaultdict(list), []
+    labels = {}
+    for rownum, r in t.where(where):
+        v = parse_amount(cell(r, vc), decimal)
+        if v is None:
+            unreadable.append(rownum)
+            continue
+        raw = cell(r, kc)
+        raw = raw.date() if isinstance(raw, dt.datetime) else raw
+        k = _norm(raw)
+        labels.setdefault(k, str(raw).strip() if raw is not None else "")
+        totals[k] += v
+        rows[k].append(rownum)
+    return t, totals, rows, labels, unreadable
+
+
+def cmd_tie(a):
+    tol = Decimal(str(a.tolerance))
+    lt, lsum, lrows, llab, lbad = _side(a.left, a.left_key, a.left_value, a.left_where, a.left_header_row, a.decimal)
+    rt, rsum, rrows, rlab, rbad = _side(a.right, a.right_key, a.right_value, a.right_where, a.right_header_row, a.decimal)
+    keys = list(OrderedDict.fromkeys(list(lsum) + list(rsum)))
+    diffs = []
+    for k in keys:
+        lv, rv = lsum.get(k), rsum.get(k)
+        if lv is None or rv is None or abs(lv - rv) > tol:
+            diffs.append({"key": llab.get(k) or rlab.get(k), "left": fmt(lv) if lv is not None else "missing",
+                          "right": fmt(rv) if rv is not None else "missing",
+                          "difference": fmt((lv or ZERO) - (rv or ZERO)),
+                          "left_rows": lrows.get(k, []), "right_rows": rrows.get(k, [])})
+    out = {"left_total": fmt(sum(lsum.values(), ZERO)), "right_total": fmt(sum(rsum.values(), ZERO)),
+           "keys": len(keys), "differences": diffs, "unreadable_left_rows": lbad, "unreadable_right_rows": rbad}
+    if a.json:
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+    else:
+        print(f"left {a.left} total {out['left_total']} | right {a.right} total {out['right_total']} | {len(keys)} keys")
+        for d in diffs:
+            print(f"  DIFF {d['key']}: left {d['left']}, right {d['right']}, difference {d['difference']}")
+        if lbad or rbad:
+            print(f"  UNREADABLE amounts: left rows {lbad}, right rows {rbad}")
+        if not diffs and not lbad and not rbad:
+            print("  Both sides agree.")
+    return 1 if diffs or lbad or rbad else 0
+
+
+def cmd_negative(a):
+    t = Table(a.file, a.sheet, a.header_row, _need(a, a.account, a.date, a.debit, a.credit, a.amount))
+    ac, dc = t.col(a.account), t.col(a.date)
+    wanted = [w.strip().lower() for w in (a.accounts or "").split(",") if w.strip()]
+    tol = Decimal(str(a.tolerance))
+    lines, unreadable = defaultdict(list), []
+    for rownum, r in t.where(a.where):
+        acct = str(cell(r, ac)).strip() if cell(r, ac) is not None else ""
+        if wanted and not any(acct.lower() == w or (w.endswith("*") and acct.lower().startswith(w[:-1])) for w in wanted):
+            continue
+        d = parse_date(cell(r, dc))
+        if a.amount:
+            v = parse_amount(cell(r, t.col(a.amount)), a.decimal)
+        else:
+            dv = parse_amount(cell(r, t.col(a.debit)), a.decimal)
+            cv = parse_amount(cell(r, t.col(a.credit)), a.decimal)
+            v = None if dv is None or cv is None else dv - cv
+        if v is None or d is None:
+            unreadable.append(rownum)
+            continue
+        lines[acct].append((d, rownum, v))
+    found = []
+    for acct, ls in lines.items():
+        ls.sort(key=lambda x: (x[0], x[1]))
+        bal, first, low = ZERO, None, None
+        for d, rownum, v in ls:
+            bal += v
+            if bal < -tol and first is None:
+                first = (d, rownum, bal)
+            if low is None or bal < low[2]:
+                low = (d, rownum, bal)
+        if first:
+            found.append({"account": acct, "first_negative_date": str(first[0]), "first_negative_row": first[1],
+                          "balance_then": fmt(first[2]), "lowest": fmt(low[2]), "lowest_date": str(low[0]),
+                          "ending": fmt(bal), "lines": len(ls)})
+    out = {"accounts_checked": len(lines), "negative": found, "unreadable_rows": unreadable}
+    if a.json:
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+    else:
+        print(f"{a.file} :: {t.sheet}: {len(lines)} accounts checked (balance = debit minus credit, in date order)")
+        for f in found:
+            print(f"  NEGATIVE {f['account']}: first on {f['first_negative_date']} (row {f['first_negative_row']}, "
+                  f"balance {f['balance_then']}), lowest {f['lowest']} on {f['lowest_date']}, ending {f['ending']}")
+        if unreadable:
+            print(f"  UNREADABLE date or amount on rows {unreadable}")
+        if not found and not unreadable:
+            print("  No account goes negative.")
+    return 1 if found or unreadable else 0
+
+
+def cmd_dupes(a):
+    cols = [c.strip() for c in a.cols.split(",") if c.strip()]
+    t = Table(a.file, a.sheet, a.header_row, cols)
+    idx = [t.col(c) for c in cols]
+    groups = defaultdict(list)
+    for rownum, r in t.where(a.where):
+        key = []
+        for i in idx:
+            v = cell(r, i)
+            d = parse_date(v) if isinstance(v, (dt.date, dt.datetime)) else None
+            n = parse_amount(v, a.decimal) if d is None and not isinstance(v, str) else None
+            key.append(str(d) if d else (str(n.normalize()) if n is not None else _norm(v)))
+        groups[tuple(key)].append(rownum)
+    found = [{"values": dict(zip(cols, k)), "rows": rows} for k, rows in groups.items() if len(rows) > 1]
+    if a.json:
+        print(json.dumps({"groups": found}, indent=2, ensure_ascii=False))
+    else:
+        print(f"{a.file} :: {t.sheet}: rows sharing the same {', '.join(cols)}")
+        for f in found:
+            print(f"  POSSIBLE DUPLICATE rows {f['rows']}: {f['values']}")
+        if not found:
+            print("  None.")
+    return 1 if found else 0
+
+
+def mask_name(name):
+    parts = str(name).split()
+    if not parts:
+        return ""
+    if len(parts) == 1:
+        return parts[0][0] + "***"
+    return f"{parts[0]} {parts[1][0]}***"
+
+
+def mask_number(num):
+    digits = re.sub(r"\D", "", str(num))
+    return "*" * max(len(digits) - 4, 2) + digits[-4:] if len(digits) > 4 else "****"
+
+
+def cmd_mask(a):
+    for v in a.values:
+        print(mask_name(v) if a.kind == "name" else mask_number(v))
+    return 0
+
+
+SCALES = {"id": [(10 ** 12, "triliun"), (10 ** 9, "miliar"), (10 ** 6, "juta"), (10 ** 3, "ribu")],
+          "en": [(10 ** 12, "trillion"), (10 ** 9, "billion"), (10 ** 6, "million"), (10 ** 3, "thousand")]}
+
+
+def scale_words(amount, lang="id"):
+    """5760000 -> '5.760.000 = 5,76 juta' (id) or '5,760,000 = 5.76 million' (en)."""
+    d = Decimal(amount)
+    full = f"{abs(d):,.0f}"
+    sign = "-" if d < 0 else ""
+    for size, word in SCALES[lang]:
+        if abs(d) >= size:
+            short = f"{abs(d) / size:,.2f}".rstrip("0").rstrip(".")
+            break
+    else:
+        short, word = None, None
+    if lang == "id":
+        swap = str.maketrans(",.", ".,")
+        full, short = full.translate(swap), (short.translate(swap) if short else None)
+    return f"{sign}{full}" + (f" = {sign}{short} {word}" if short else "")
+
+
+def cmd_scale(a):
+    for v in a.values:
+        d = parse_amount(v, a.decimal)
+        if d is None:
+            raise DataError(f"Not an amount: {v}")
+        print(scale_words(d, a.lang))
+    return 0
+
+
+PROPOSAL_COLUMNS = {
+    "journal": ("journal", "jurnal", "no. jurnal", "no jurnal"),
+    "date": ("date", "tanggal"),
+    "account": ("account", "akun", "kode", "kode akun"),
+    "branch": ("branch", "cabang"),
+    "debit": ("debit",),
+    "credit": ("credit", "kredit"),
+    "description": ("description", "keterangan", "uraian"),
+}
+
+
+def _acct(v):
+    s = str(v).strip() if v is not None else ""
+    return s[:-2] if re.fullmatch(r"\d+\.0", s) else s
+
+
+def _proposal_table(path):
+    t = Table(path, need=("debit",))
+    found = {}
+    for key, names in PROPOSAL_COLUMNS.items():
+        for i, h in enumerate(t.headers):
+            if _norm(h) in names:
+                found[key] = i
+                break
+    missing = [k for k in ("journal", "account", "debit", "credit") if k not in found]
+    if missing:
+        raise DataError(f"Proposal file needs columns {', '.join(missing)} "
+                        f"(Jurnal, Akun, Debit, Kredit; optional Tanggal, Cabang, Keterangan)")
+    return t, found
+
+
+def cmd_simulate(a):
+    """Apply proposed correcting lines to an in-memory copy of the ledger and report before and after."""
+    led = Table(a.file, a.sheet, a.header_row, _need(a, a.account, a.debit, a.credit, a.branch))
+    ac, dc, cc = led.col(a.account), led.col(a.debit), led.col(a.credit)
+    bc = led.col(a.branch) if a.branch else None
+    prop, pc = _proposal_table(a.proposal)
+    by_branch = bc is not None and "branch" in pc
+    tol = Decimal(str(a.tolerance))
+
+    def key(acct, branch):
+        return (acct, branch.strip() if by_branch and branch else "")
+
+    before, unreadable = defaultdict(lambda: ZERO), []
+    led_d = led_c = ZERO
+    for rownum, r in led.where(a.where):
+        d, c = parse_amount(cell(r, dc), a.decimal), parse_amount(cell(r, cc), a.decimal)
+        if d is None or c is None:
+            unreadable.append(rownum)
+            continue
+        before[key(_acct(cell(r, ac)), str(cell(r, bc) or "") if bc is not None else "")] += d - c
+        led_d, led_c = led_d + d, led_c + c
+
+    change, journals, bad_rows = defaultdict(lambda: ZERO), OrderedDict(), []
+    known = {k[0] for k in before}
+    unknown = set()
+    for rownum, r in prop.rows:
+        d = parse_amount(cell(r, pc["debit"]), a.decimal)
+        c = parse_amount(cell(r, pc["credit"]), a.decimal)
+        if d is None or c is None:
+            bad_rows.append(rownum)
+            continue
+        acct = _acct(cell(r, pc["account"]))
+        if acct not in known:
+            unknown.add(acct)
+        branch = str(cell(r, pc["branch"]) or "") if "branch" in pc else ""
+        change[key(acct, branch)] += d - c
+        j = journals.setdefault(str(cell(r, pc["journal"]) or f"(row {rownum})").strip(), [ZERO, ZERO])
+        j[0] += d
+        j[1] += c
+    p_d = sum((j[0] for j in journals.values()), ZERO)
+    p_c = sum((j[1] for j in journals.values()), ZERO)
+    diff_before, diff_after = led_d - led_c, (led_d + p_d) - (led_c + p_c)
+
+    watched = [w.strip().lower() for w in (a.watch or "").split(",") if w.strip()]
+
+    def is_watched(acct):
+        return any(acct.lower() == w or (w.endswith("*") and acct.lower().startswith(w[:-1])) for w in watched)
+
+    acct_after = defaultdict(lambda: ZERO)
+    for k in set(before) | set(change):
+        acct_after[k[0]] += before.get(k, ZERO) + change.get(k, ZERO)
+    negatives = sorted(k for k, v in acct_after.items() if is_watched(k) and v < -tol)
+
+    affected = [{"account": k[0], "branch": k[1], "before": fmt(before.get(k, ZERO)),
+                 "change": fmt(change[k]), "after": fmt(before.get(k, ZERO) + change[k])}
+                for k in sorted(change)]
+    problems = []
+    if abs(diff_after) > tol:
+        problems.append("ledger still does not balance after the proposal")
+    if negatives:
+        problems.append(f"watched accounts negative after the proposal: {', '.join(negatives)}")
+    if unknown:
+        problems.append(f"accounts not found in the ledger: {', '.join(sorted(unknown))}")
+    if bad_rows or unreadable:
+        problems.append(f"unreadable amounts: proposal rows {bad_rows}, ledger rows {unreadable}")
+    out = {"ledger_before": {"debit": fmt(led_d), "credit": fmt(led_c), "difference": fmt(diff_before)},
+           "proposal": [{"journal": k, "debit": fmt(v[0]), "credit": fmt(v[1]), "difference": fmt(v[0] - v[1]),
+                         "one_sided": abs(v[0] - v[1]) > tol} for k, v in journals.items()],
+           "ledger_after": {"debit": fmt(led_d + p_d), "credit": fmt(led_c + p_c), "difference": fmt(diff_after),
+                            "balanced": abs(diff_after) <= tol},
+           "affected": affected, "watched_negative_after": negatives, "problems": problems}
+    if a.json:
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+    else:
+        lb, la = out["ledger_before"], out["ledger_after"]
+        print(f"Ledger before:  debit {lb['debit']}, credit {lb['credit']}, difference {lb['difference']}")
+        for j in out["proposal"]:
+            tag = "  ONE-SIDED" if j["one_sided"] else ""
+            print(f"  proposal {j['journal']}: debit {j['debit']}, credit {j['credit']}, difference {j['difference']}{tag}")
+        print(f"Ledger after:   debit {la['debit']}, credit {la['credit']}, difference {la['difference']}"
+              f" -> {'balanced' if la['balanced'] else 'NOT BALANCED'}")
+        print("Affected balances (debit minus credit):")
+        for f in affected:
+            br = f" [{f['branch']}]" if f["branch"] else ""
+            print(f"  {f['account']}{br}: before {f['before']}, change {f['change']}, after {f['after']}")
+        for p in problems:
+            print(f"  PROBLEM: {p}")
+        if not problems:
+            print("  No problems found.")
+    return 1 if problems else 0
+
+
+EVIDENCE_HEADINGS = {
+    "id": ["Pertanyaan", "Sumber data", "Cek yang dijalankan", "Temuan", "Usulan tindakan", "Catatan pajak",
+           "Yang belum dicek"],
+    "en": ["Question", "Data sources", "Checks run", "Findings", "Proposed actions", "Tax flags", "Not checked"],
+}
+EVIDENCE_HINTS = {
+    "id": ["Satu kalimat: apa yang ditanyakan, entitas, periode.",
+           "| File | Sheet | Isi | Periode | Baris |\n|---|---|---|---|---|\n\nYang tidak ada:",
+           "| Cek | Perintah atau cara | Hasil |\n|---|---|---|",
+           "1. Temuan (measured / inferred / guess). Sumber: file, sheet, baris.",
+           "| No | Jurnal atau tindakan | Debit | Kredit | Status |\n|---|---|---|---|---|\n\n"
+           "Status: menunggu persetujuan, disetujui, atau ditolak.",
+           "Tidak ada, atau apa yang mungkin kena pajak dan saran konfirmasi ke konsultan pajak.",
+           "Apa yang belum dicek dan alasannya."],
+    "en": ["One sentence: what was asked, entity, period.",
+           "| File | Sheet | Holds | Period | Rows |\n|---|---|---|---|---|\n\nMissing:",
+           "| Check | Command or method | Result |\n|---|---|---|",
+           "1. Finding (measured / inferred / guess). Source: file, sheet, row.",
+           "| No | Journal or action | Debit | Credit | Status |\n|---|---|---|---|---|\n\n"
+           "Status: awaiting approval, approved, or rejected.",
+           "None, or what may carry tax and the advice to confirm with a tax consultant.",
+           "What was not checked and why."],
+}
+
+
+def cmd_evidence(a):
+    """The only command that writes: a new evidence sheet skeleton inside <data folder>/fskill-output/."""
+    folder = Path(a.data_folder)
+    if not folder.is_dir():
+        raise DataError(f"Data folder not found: {a.data_folder}")
+    out = folder / "fskill-output"
+    out.mkdir(exist_ok=True)
+    slug = re.sub(r"[^a-z0-9]+", "-", a.topic.lower()).strip("-")[:60] or "topic"
+    today = dt.date.today().isoformat()
+    path = out / f"evidence-{today}-{slug}.md"
+    n = 2
+    while path.exists():
+        path = out / f"evidence-{today}-{slug}-{n}.md"
+        n += 1
+    title = "Lembar bukti" if a.lang == "id" else "Evidence sheet"
+    lines = [f"# {title}: {a.topic}", "", f"{'Tanggal' if a.lang == 'id' else 'Date'}: {today}", ""]
+    for h, hint in zip(EVIDENCE_HEADINGS[a.lang], EVIDENCE_HINTS[a.lang]):
+        lines += [f"## {h}", "", hint, ""]
+    path.write_text("\n".join(lines), encoding="utf-8")
+    print(path)
+    return 0
+
+
+# ---------- cli ----------
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="fcheck", description="Read-only finance checks for fskill.")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.add_argument("--decimal", choices=["auto", "comma", "dot"], default="auto",
+                   help="decimal mark in text amounts; auto reads 1.234.567 and 1,234,567 as thousands")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    def common(sp, header=True):
+        sp.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+        sp.add_argument("--decimal", choices=["auto", "comma", "dot"], default=argparse.SUPPRESS)
+        if header:
+            sp.add_argument("--sheet")
+            sp.add_argument("--header-row", type=int, help="1-based header row if auto-detect picks the wrong one")
+            sp.add_argument("--where", action="append", help="COLUMN=VALUE filter, VALUE* for prefix; repeatable")
+
+    s = sub.add_parser("inventory", help="list sheets, columns, periods and totals")
+    s.add_argument("files", nargs="+")
+    common(s, header=False)
+
+    s = sub.add_parser("balance", help="journal entries whose debits and credits differ")
+    s.add_argument("file")
+    s.add_argument("--id", required=True, help="journal ID column")
+    s.add_argument("--debit")
+    s.add_argument("--credit")
+    s.add_argument("--amount", help="single signed amount column instead of debit/credit")
+    s.add_argument("--tolerance", type=float, default=0.5)
+    common(s)
+
+    s = sub.add_parser("tie", help="compare totals per key between two tables")
+    for side in ("left", "right"):
+        s.add_argument(f"--{side}", required=True, help="file or file::Sheet")
+        s.add_argument(f"--{side}-key", required=True)
+        s.add_argument(f"--{side}-value", required=True)
+        s.add_argument(f"--{side}-where", action="append")
+        s.add_argument(f"--{side}-header-row", type=int)
+    s.add_argument("--tolerance", type=float, default=0.5)
+    common(s, header=False)
+
+    s = sub.add_parser("negative", help="accounts whose running balance goes below zero")
+    s.add_argument("file")
+    s.add_argument("--account", required=True)
+    s.add_argument("--date", required=True)
+    s.add_argument("--debit")
+    s.add_argument("--credit")
+    s.add_argument("--amount")
+    s.add_argument("--accounts", help="comma list of account codes, code* for prefix")
+    s.add_argument("--tolerance", type=float, default=0.5)
+    common(s)
+
+    s = sub.add_parser("dupes", help="rows that share the same values in chosen columns")
+    s.add_argument("file")
+    s.add_argument("--cols", required=True, help="comma list, e.g. Date,Amount,Description")
+    common(s)
+
+    s = sub.add_parser("mask", help="mask a name or number for the evidence sheet")
+    s.add_argument("kind", choices=["name", "number"])
+    s.add_argument("values", nargs="+")
+
+    s = sub.add_parser("evidence", help="create an evidence sheet skeleton in <data folder>/fskill-output/")
+    s.add_argument("data_folder")
+    s.add_argument("--topic", required=True)
+    s.add_argument("--lang", choices=["id", "en"], default="id")
+
+    s = sub.add_parser("simulate", help="apply proposed correcting lines to a copy of the ledger; show before and after")
+    s.add_argument("file", help="ledger file")
+    s.add_argument("--proposal", required=True, help="CSV or xlsx with Jurnal, Akun, Debit, Kredit [, Tanggal, Cabang]")
+    s.add_argument("--account", required=True)
+    s.add_argument("--debit", required=True)
+    s.add_argument("--credit", required=True)
+    s.add_argument("--branch", help="ledger branch column; compares balances per account and branch")
+    s.add_argument("--watch", help="accounts that must not go negative after, e.g. 11*")
+    s.add_argument("--tolerance", type=float, default=0.5)
+    common(s)
+
+    s = sub.add_parser("scale", help="write an amount with its scale word (juta, miliar; million, billion)")
+    s.add_argument("values", nargs="+")
+    s.add_argument("--lang", choices=["id", "en"], default="id")
+    common(s, header=False)
+
+    a = p.parse_args(argv)
+    for name in ("json", "decimal"):
+        if not hasattr(a, name):
+            setattr(a, name, p.get_default(name))
+    if a.cmd in ("balance", "negative") and not a.amount and not (a.debit and a.credit):
+        p.error("give --debit and --credit, or --amount")
+    handler = {"inventory": cmd_inventory, "balance": cmd_balance, "tie": cmd_tie,
+               "negative": cmd_negative, "dupes": cmd_dupes, "mask": cmd_mask, "evidence": cmd_evidence,
+               "scale": cmd_scale, "simulate": cmd_simulate}[a.cmd]
+    try:
+        return handler(a)
+    except DataError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
