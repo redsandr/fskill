@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a short Excel migration demo in English and Indonesian and a command to try the fictional case.
+
 ## 0.7.0 (2026-11-29)
 
 - The command that reads workbook code is now `macros`, named for what it does rather than for one case; `vba` still works as another name.

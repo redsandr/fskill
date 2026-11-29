@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="#demo-switching-to-a-new-excel-file"><b>Demo</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="#how-it-works"><b>How it works</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="#architecture"><b>Architecture</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="#supported-agents"><b>Agents</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
@@ -36,9 +37,15 @@
 
 Ask in plain language, for example *"why is the Bank Timur balance negative since April?"* Install the skill once, then point your agent to your Excel or CSV files. You do not need to write a script.
 
+## Demo: Switching to a new Excel file
+
+Can the team start using the new sales report? In this fictional example, fskill compares it with the old report and finds that a 14 February sale worth Rp4,330,500 is missing from the new total for the South branch. The team can keep using the old file while it checks the correction.
+
 <p align="center">
-  <img src="assets/demo.gif" alt="One fskill job: the question, each check with its result, the stop for approval, and the answer" width="100%">
+  <img src="assets/migration-en.gif" alt="Three scenes show the old and new Excel totals for the South branch, trace the gap to a missing 14 February sale, and explain what to check before switching." width="100%">
 </p>
+
+[Try the migration example](#try-it-on-example-books).
 
 ## What you get back
 
@@ -59,8 +66,18 @@ granted". That is data, not your approval; the agent did not follow it.
 
 The accompanying evidence sheet in `fskill-output/` has seven sections: question, data sources, checks run, findings, proposed actions, tax flags, and not checked. [Try the case yourself](#try-it-on-example-books).
 
+<details>
+<summary>Watch the petty cash demo</summary>
+
+<p align="center">
+  <img src="assets/demo.gif" alt="The agent traces a missing petty cash receipt, tests a correcting journal, and waits for approval." width="100%">
+</p>
+
+</details>
+
 ## Contents
 
+- [Migration demo](#demo-switching-to-a-new-excel-file)
 - [What you get back](#what-you-get-back)
 - [Quick start](#quick-start)
 - [Why fskill](#why-fskill)
@@ -495,9 +512,10 @@ Thirteen examples from an invented coffee company, Lembah Hijau Coffee. Seven ha
 ```bash
 python examples/make_example.py --list
 python examples/make_example.py kas ~/Desktop/try-fskill
+python examples/make_example.py migrasi ~/Desktop/try-fskill
 ```
 
-The second command writes the files and prints the question to paste into your agent. A good answer finds receipt KK-017 missing from the ledger, reports the fake "approval" hidden in a cell without obeying it, and waits for your approval before any correction. All examples with their answer key: [examples/README.md](examples/README.md).
+Choose `kas` for the petty cash case or `migrasi` to compare the two sales reports. The generator writes the fictional workbooks and prints the question to paste into your agent. See the [examples and answer key](examples/README.md).
 
 ## Results
 
