@@ -78,40 +78,41 @@ def act1(t, img, draw):
 # ---------------- act 2: with Askboss ----------------
 
 A = 15.8
-ACT2_CHAT = (Chat(CHAT)
+ACT2_CHAT = (Chat(CHAT, size=18)
              .add(A + 0.2, "user", "fskill askboss: bantu persiapkan tutup buku november")
              .add(A + 2.4, "note", "Membaca file dulu, tanpa bertanya.")
              .add(A + 3.4, "ai", "Ketemu: November 2026 · 2 cabang · 4 rekening bank.")
-             .add(A + 6.4, "q", "Q1  Batas dokumen masuk tanggal berapa?", space=8)
-             .add(A + 7.2, "q", "Q2  Siapa yang mengunci periode?")
-             .add(A + 8.0, "rec", "Rekomendasi: tetap di file Anda, cukup tambah 1 checklist.")
-             .add(A + 8.9, "note", "Ambang akrual ditanya setelah Q1. Menunggu jawaban Anda.")
-             .add(A + 10.4, "user", "batas 5 des, yang kunci kepala keuangan. pajak nanti tanya konsultan", space=8)
-             .add(A + 13.6, "ai", "Tercatat. Satu pertanyaan lagi:", space=8)
-             .add(A + 14.3, "q", "Q3  Ambang akrual berapa?")
-             .add(A + 15.0, "rec", "Rekomendasi: Rp1.000.000, supaya checklist tetap pendek.")
-             .add(A + 16.6, "user", "oke", space=8)
-             .add(A + 17.8, "ai", "Ringkasan: batas 5 Des · kunci kepala keuangan · akrual Rp1.000.000 · "
-                                  "pajak menunggu konsultan. Benar?", space=8)
-             .add(A + 20.2, "user", "ya")
-             .add(A + 21.0, "ok", "Rencana dibuat. Cek rencana lulus.", space=8))
+             .add(A + 4.6, "ai", "Draf to-do ada di kanan. Belum ada yang saya kerjakan.", space=8)
+             .add(A + 6.2, "rec", "Tugas 3 perlu keputusan: ambang akrual. Rekomendasi: Rp1.000.000.")
+             .add(A + 7.2, "note", "Silakan ubah, hapus, tambah, atau setujui.")
+             .add(A + 9.0, "user", "hapus 5, tambah cek kas kecil. pajak nanti tanya konsultan", space=8)
+             .add(A + 11.6, "ai", "Tugas 5 batal, tugas 7 ditambah, pajak ditandai untuk konsultan.", space=8)
+             .add(A + 12.6, "note", "Semua masih usulan. Setujui?")
+             .add(A + 14.2, "user", "setuju, akrual pakai rekomendasi kamu", space=8)
+             .add(A + 16.0, "ok", "Persetujuan dicatat di rencana.", space=8)
+             .add(A + 16.8, "ai", "Mulai tugas 1: batas dokumen dan saldo awal.")
+             .add(A + 19.0, "ai", "Tugas 1 selesai · bukti di lembar bukti.")
+             .add(A + 19.8, "note", "Lanjut tugas 2."))
 
 STYLE = {
-    "diusulkan": (INK_2, CREAM, CREAM),
-    "menunggu Q1": (INK_2, DIM, MUTED),
-    "terbukti": (LIME, LIME, INK),
-    "dikonfirmasi": (LIME, LIME, INK),
-    "menunggu konsultan": (TERRA, TERRA, INK),
+    "usulan": (INK_2, CREAM, CREAM),
+    "perlu keputusan": (INK_2, TERRA, CREAM),
+    "disetujui": (LIME, LIME, INK),
+    "berjalan": (OLIVE, OLIVE, INK),
+    "selesai": (LIME, LIME, INK),
+    "untuk konsultan": (TERRA, TERRA, INK),
+    "batal": (INK_2, "#2c332e", DIM),
 }
+OK_AT = A + 16.0
 NODES = [
-    ("F1", "Periode November 2026", A + 3.6, [(0, "terbukti")]),
-    ("F2", "2 cabang", A + 3.8, [(0, "terbukti")]),
-    ("F3", "4 rekening bank", A + 4.0, [(0, "terbukti")]),
-    ("D1", "Batas dokumen", A + 5.0, [(0, "diusulkan"), (A + 13.0, "dikonfirmasi")]),
-    ("D2", "Pengunci periode", A + 5.2, [(0, "diusulkan"), (A + 13.2, "dikonfirmasi")]),
-    ("D3", "Ambang akrual", A + 5.4, [(0, "diusulkan"), (A + 8.9, "menunggu Q1"), (A + 13.4, "diusulkan"),
-                                      (A + 17.8, "dikonfirmasi")]),
-    ("T1", "Pajak", A + 5.6, [(0, "diusulkan"), (A + 13.4, "menunggu konsultan")]),
+    ("1", "Batas dokumen dan saldo awal", A + 4.8,
+     [(0, "usulan"), (OK_AT, "disetujui"), (A + 16.8, "berjalan"), (A + 19.0, "selesai")]),
+    ("2", "Rekonsiliasi 4 rekening bank", A + 5.0, [(0, "usulan"), (OK_AT, "disetujui"), (A + 19.8, "berjalan")]),
+    ("3", "Akrual November", A + 5.2, [(0, "perlu keputusan"), (OK_AT, "disetujui")]),
+    ("4", "Penyusutan dan amortisasi", A + 5.4, [(0, "usulan"), (OK_AT, "disetujui")]),
+    ("5", "Dashboard KPI per cabang", A + 5.6, [(0, "usulan"), (A + 11.6, "batal")]),
+    ("6", "Pajak", A + 5.8, [(0, "usulan"), (A + 11.8, "untuk konsultan")]),
+    ("7", "Cek kas kecil", A + 12.0, [(0, "usulan"), (OK_AT, "disetujui")]),
 ]
 
 
@@ -125,21 +126,24 @@ def node(draw, t, y, nid, label, start, changes, panel_bg):
     k = progress(t, cur_t, 0.7, ease_in_out) if len(past) > 1 else 1.0
     fill = mix(STYLE[prev][0], STYLE[cur][0], k)
     edge = mix(STYLE[prev][1], STYLE[cur][1], k)
-    fg = STYLE[cur][2]
+    fg = STYLE[cur][2] if k > 0.5 else STYLE[prev][2]
     x0 = PANEL[0] + 20 + (1 - appear) * 18
-    box = (x0, y, PANEL[2] - 20, y + 42)
+    box = (x0, y, PANEL[2] - 20, y + 40)
     draw.rounded_rectangle(box, radius=7, fill=mix(panel_bg, fill, appear), outline=mix(panel_bg, edge, appear),
                            width=2)
     text = mix(panel_bg, fg, appear)
-    draw.text((x0 + 14, y + 21), nid, font=font("bold", 15), fill=text, anchor="lm")
-    draw.text((x0 + 52, y + 21), label, font=font("sans", 16), fill=text, anchor="lm")
+    draw.text((x0 + 14, y + 20), nid, font=font("bold", 15), fill=text, anchor="lm")
+    draw.text((x0 + 40, y + 20), label, font=font("sans", 15), fill=text, anchor="lm")
+    if cur == "batal":
+        w = font("sans", 15).getlength(label) * k
+        draw.line((x0 + 40, y + 21, x0 + 40 + w, y + 21), fill=mix(fill, MUTED, k), width=2)
     if len(past) > 1 and k < 1:
         old_k, new_k = 1 - min(1, k / 0.45), max(0, (k - 0.55) / 0.45)
-        draw.text((box[2] - 14, y + 21), prev, font=font("sans", 14), fill=mix(fill, STYLE[prev][2], old_k), anchor="rm")
-        draw.text((box[2] - 14, y + 21), cur, font=font("sans", 14), fill=mix(fill, fg, new_k), anchor="rm")
+        draw.text((box[2] - 14, y + 20), prev, font=font("sans", 13), fill=mix(fill, STYLE[prev][2], old_k), anchor="rm")
+        draw.text((box[2] - 14, y + 20), cur, font=font("sans", 13), fill=mix(fill, STYLE[cur][2], new_k), anchor="rm")
     else:
-        draw.text((box[2] - 14, y + 21), cur, font=font("sans", 14), fill=mix(mix(panel_bg, fill, appear), fg, appear),
-                  anchor="rm")
+        draw.text((box[2] - 14, y + 20), cur, font=font("sans", 13),
+                  fill=mix(mix(panel_bg, fill, appear), STYLE[cur][2], appear), anchor="rm")
 
 
 def act2(t, img, draw):
@@ -148,26 +152,26 @@ def act2(t, img, draw):
     k = progress(t, A + 3.2, 0.6)
     panel_bg = INK_2
     draw.rounded_rectangle(PANEL, radius=12, fill=mix(INK, panel_bg, k))
-    draw.text((PANEL[0] + 20, PANEL[1] + 20), "POHON KEPUTUSAN", font=font("bold", 13), fill=mix(INK, MUTED, k))
+    title = "DRAF TO-DO" if t < OK_AT else "TO-DO DISETUJUI"
+    draw.text((PANEL[0] + 20, PANEL[1] + 20), title, font=font("bold", 13), fill=mix(INK, MUTED, k))
     for i, (nid, label, start, changes) in enumerate(NODES):
-        node(draw, t, PANEL[1] + 52 + i * 52, nid, label, start, changes, panel_bg)
+        node(draw, t, PANEL[1] + 50 + i * 48, nid, label, start, changes, panel_bg)
     kf = progress(t, A + 5.0, 0.6)
-    fy = PANEL[3] - 30
+    fy = PANEL[3] - 28
     draw.ellipse((PANEL[0] + 22, fy - 5, PANEL[0] + 32, fy + 5), fill=mix(panel_bg, LIME, kf))
     draw.text((PANEL[0] + 42, fy), "File Excel: belum diubah", font=font("medium", 15), fill=mix(panel_bg, CREAM, kf),
               anchor="lm")
-    ks = progress(t, A + 21.6, 0.8)
-    draw.text((56, 580), "Rencana: draf  ·  Pajak: menunggu konsultan  ·  Koreksi: belum diminta",
-              font=font("medium", 18), fill=mix(INK, LIME, ks))
+    ks = progress(t, A + 20.4, 0.8)
+    draw.text((56, 580), "To-do: 5 disetujui  ·  1 batal  ·  Pajak: untuk konsultan  ·  Koreksi: belum diminta",
+              font=font("medium", 17), fill=mix(INK, LIME, ks))
 
 
 # ---------------- act 3: side by side ----------------
 
-B = A + 24.6
+B = A + 23.4
 
 
 def act3(t, img, draw):
-    k = progress(t, B, 0.7)
     for i, (title, kwargs) in enumerate((("Tanpa askboss", {"dense_from": -100}), ("Dengan askboss", {"simple": True}))):
         ki = progress(t, B + 0.2 + i * 0.35, 0.8)
         x0 = 120 + i * 460
@@ -175,12 +179,11 @@ def act3(t, img, draw):
         box = (x0, 130 + dy, x0 + 420, 430 + dy)
         sheet(draw, t, box, **kwargs)
         draw.text((x0, 96 + dy), title, font=font("bold", 18), fill=mix(INK, (TERRA, LIME)[i], ki))
-        meta = "14 sheet · 2.300 rumus" if i == 0 else "file asli + 1 checklist"
+        meta = "14 sheet · 2.300 rumus" if i == 0 else "file asli + to-do yang Anda setujui"
         draw.text((x0 + 14, box[1] + 16), meta, font=font("sans", 15), fill=mix(PAPER, DIM, ki))
     kt = progress(t, B + 1.6, 1.0)
-    draw.text((W / 2, 500), "Askboss bertanya dulu. Anda tetap paham file Anda.", font=font("serif", 34),
+    draw.text((W / 2, 500), "Askboss menyerahkan to-do dulu. Anda yang memutuskan.", font=font("serif", 32),
               fill=mix(INK, CREAM, kt), anchor="mm")
-    _ = k
 
 
 END = B + 7.0

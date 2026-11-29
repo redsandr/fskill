@@ -27,9 +27,9 @@ The examples use fictional workbooks. The screen text is in Indonesian, with Eng
 
 ### Askboss: ask before changing anything
 
-“Help me prepare the November close.” Without Askboss, every AI recommendation gets an OK, the file grows to 14 sheets and 2,300 formulas, and its owner no longer understands it. With Askboss, the agent reads the files first, then asks in short rounds with one recommendation per question. The decision tree changes colour as answers come in, tax waits for the consultant without holding up the rest, and the Excel file stays unchanged until the plan is approved. Since 1.1.0 the question rounds are replaced by a to-do list you edit and approve; this animation still shows the earlier rounds.
+“Help me prepare the November close.” Without Askboss, every AI recommendation gets an OK, the file grows to 14 sheets and 2,300 formulas, and its owner no longer understands it. With Askboss, the agent reads the files first and hands over a draft to-do list; nothing is worked on yet. The user removes one task, adds a petty cash check and leaves tax for the consultant, then approves. Only the approved tasks run, one at a time, and the Excel file stays unchanged.
 
-![Two acts: without Askboss the workbook becomes dense and confusing; with Askboss the agent asks in rounds, the decision tree fills in, and the file stays unchanged.](assets/demo-askboss.gif)
+![Two acts: without Askboss the workbook becomes dense and confusing; with Askboss the agent hands over a to-do list, the user edits and approves it, and only approved tasks run while the file stays unchanged.](assets/demo-askboss.gif)
 
 ### Find a missing petty cash receipt
 

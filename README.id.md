@@ -27,9 +27,9 @@ Kelima demo memakai data fiktif. Semua bisa dirender ulang dengan `python tools/
 
 ### Askboss: tanya dulu sebelum mengubah
 
-“Bantu persiapkan tutup buku November.” Tanpa Askboss, setiap rekomendasi AI di-OK-kan, file membengkak jadi 14 sheet dan 2.300 rumus, dan pemiliknya tidak lagi paham filenya sendiri. Dengan Askboss, agent membaca file dulu, lalu bertanya dalam ronde singkat dengan satu rekomendasi per pertanyaan. Pohon keputusan berubah warna sesuai jawaban, pajak menunggu konsultan tanpa menghambat yang lain, dan file Excel tetap belum diubah sampai rencana disetujui. Sejak 1.1.0, ronde pertanyaan diganti daftar tugas yang kamu edit dan setujui; animasi ini masih menampilkan ronde versi sebelumnya.
+“Bantu persiapkan tutup buku November.” Tanpa Askboss, setiap rekomendasi AI di-OK-kan, file membengkak jadi 14 sheet dan 2.300 rumus, dan pemiliknya tidak lagi paham filenya sendiri. Dengan Askboss, agent membaca file dulu lalu menyerahkan draf daftar tugas; belum ada yang dikerjakan. Pengguna menghapus satu tugas, menambah cek kas kecil, dan menyerahkan pajak ke konsultan, lalu menyetujui. Hanya tugas yang disetujui yang dijalankan, satu per satu, dan file Excel tetap belum diubah.
 
-![Dua babak: tanpa Askboss file Excel jadi padat dan membingungkan; dengan Askboss agent bertanya bertahap, pohon keputusan terisi, dan file tetap belum diubah.](assets/demo-askboss.gif)
+![Dua babak: tanpa Askboss file Excel jadi padat dan membingungkan; dengan Askboss agent menyerahkan daftar tugas, pengguna mengedit dan menyetujuinya, dan hanya tugas yang disetujui yang dijalankan sementara file tetap belum diubah.](assets/demo-askboss.gif)
 
 ### Menelusuri bukti kas kecil
 
