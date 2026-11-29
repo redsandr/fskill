@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 (2026-11-29)
+
+- New visual identity for the README and diagrams: near-black and paper tones, a lime accent, olive and terracotta cards, editorial headings with a serif italic accent.
+- Key figures strip, author section, and themed badges in both READMEs.
+
 ## 0.1.2 (2026-11-29)
 
 - `tools/install.py` installs the skill for Claude Code, Codex, Antigravity, Gemini CLI, Cursor, GitHub Copilot or any agent that reads `.agents/skills/`, builds the upload zip for ChatGPT and the Claude apps, and can write the Claude Code safety settings. It replaces only a folder it installed itself.

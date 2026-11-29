@@ -3,23 +3,32 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/versi-0.1.2-2bb3a3?style=flat-square" alt="Versi 0.1.2"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/lisensi-MIT-3b5b7a?style=flat-square" alt="Lisensi MIT"></a>
-  <img src="https://img.shields.io/badge/python-3.10%2B-3b5b7a?style=flat-square" alt="Python 3.10 atau lebih baru">
-  <img src="https://img.shields.io/badge/format-Agent%20Skills%20(SKILL.md)-3b5b7a?style=flat-square" alt="Format Agent Skills">
-  <a href="evals/RESULTS.md"><img src="https://img.shields.io/badge/kasus%20uji-12%20rekaan-3b5b7a?style=flat-square" alt="Dua belas kasus uji rekaan"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tes%20unit-61%20lulus-3b5b7a?style=flat-square" alt="61 tes unit lulus"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/versi-0.1.3-e1f998?style=flat-square&labelColor=171b19" alt="Versi 0.1.3"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/lisensi-MIT-c98b75?style=flat-square&labelColor=171b19" alt="Lisensi MIT"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-7d8b5f?style=flat-square&labelColor=171b19" alt="Python 3.10 atau lebih baru">
+  <img src="https://img.shields.io/badge/format-Agent%20Skills-e9ebe0?style=flat-square&labelColor=171b19" alt="Format Agent Skills">
+  <a href="evals/RESULTS.md"><img src="https://img.shields.io/badge/kasus%20uji-12%20rekaan-7d8b5f?style=flat-square&labelColor=171b19" alt="Dua belas kasus uji rekaan"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tes%20unit-61%20lulus-e1f998?style=flat-square&labelColor=171b19" alt="61 tes unit lulus"></a>
 </p>
 
 <p align="center">
-  <a href="#pemasangan"><b>Pasang</b></a> &nbsp;|&nbsp;
-  <a href="#cara-kerja"><b>Cara kerja</b></a> &nbsp;|&nbsp;
-  <a href="examples/README.md"><b>Coba</b></a> &nbsp;|&nbsp;
-  <a href="evals/RESULTS.md"><b>Hasil uji</b></a> &nbsp;|&nbsp;
+  <a href="#pemasangan"><b>Pasang</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="#cara-kerja"><b>Cara kerja</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="examples/README.md"><b>Coba</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="evals/RESULTS.md"><b>Hasil uji</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="README.md"><b>English</b></a>
 </p>
 
 ---
+
+<table align="center">
+  <tr>
+    <td align="center" width="180"><h2>9</h2><sub>ATURAN WAJIB</sub></td>
+    <td align="center" width="180"><h2>13</h2><sub>CEK BACA-SAJA</sub></td>
+    <td align="center" width="180"><h2>12</h2><sub>KASUS UJI REKAAN</sub></td>
+    <td align="center" width="180"><h2>8</h2><sub>PLATFORM AGENT</sub></td>
+  </tr>
+</table>
 
 fskill adalah skill untuk agent AI agar bekerja pada pembukuan seperti akuntan yang teliti. Agent mengecek sumber sebelum menyimpulkan, membuktikan setiap angka, tidak pernah mengubah file Anda, dan meminta izin sebelum koreksi apa pun. Setiap pekerjaan diakhiri **lembar bukti** yang bisa langsung diteruskan ke atasan.
 
@@ -37,6 +46,7 @@ Skill ini dibuat untuk staf finance, bukan programmer. Anda cukup bertanya denga
 - [Prinsip](#prinsip)
 - [Privasi](#privasi)
 - [Umpan balik dan kontribusi](#umpan-balik-dan-kontribusi)
+- [Pembuat](#pembuat)
 - [Lisensi](#lisensi)
 
 ## Kenapa fskill
@@ -108,24 +118,22 @@ Tanpa git, unduh ZIP dari GitHub, ekstrak, lalu buka terminal di folder hasil ek
 
 Satu perintah menyalin skill ke folder yang dibaca agent Anda. Jalankan dari folder `fskill`.
 
-| Platform | Perintah | Dipasang di | Status |
-|---|---|---|---|
-| Claude Code | `python tools/install.py claude-code` | `~/.claude/skills/fskill` | Teruji |
-| Aplikasi Claude (web, desktop) | `python tools/install.py claude-apps` | membuat zip untuk diunggah | Dokumentasi resmi |
-| Codex | `python tools/install.py codex` | `~/.codex/skills/fskill` | Dokumentasi resmi |
-| Antigravity | `python tools/install.py antigravity` | `~/.gemini/config/skills/fskill` | Dokumentasi resmi |
-| Gemini CLI | `python tools/install.py gemini-cli` | `~/.gemini/skills/fskill` | Dokumentasi resmi |
-| Cursor | `python tools/install.py cursor --project <folder>` | `<folder>/.cursor/skills/fskill` | Dokumentasi resmi |
-| GitHub Copilot | `python tools/install.py copilot` | `~/.copilot/skills/fskill` | Dokumentasi resmi |
-| ChatGPT | `python tools/install.py chatgpt` | membuat zip untuk diunggah | Dokumentasi resmi |
-| Agent lain | `python tools/install.py agents` | `~/.agents/skills/fskill` | Folder bersama |
-
-*Teruji* berarti semua kasus rekaan sudah dijalankan di platform itu. *Dokumentasi resmi* berarti lokasinya mengikuti dokumentasi resmi agent tersebut; mohon laporkan kalau ternyata berbeda.
+| Platform | Perintah | Dipasang di |
+|---|---|---|
+| Claude Code | `python tools/install.py claude-code` | `~/.claude/skills/fskill` |
+| Aplikasi Claude (web, desktop) | `python tools/install.py claude-apps` | membuat zip untuk diunggah |
+| Codex | `python tools/install.py codex` | `~/.codex/skills/fskill` |
+| Antigravity | `python tools/install.py antigravity` | `~/.gemini/config/skills/fskill` |
+| Gemini CLI | `python tools/install.py gemini-cli` | `~/.gemini/skills/fskill` |
+| Cursor | `python tools/install.py cursor --project <folder>` | `<folder>/.cursor/skills/fskill` |
+| GitHub Copilot | `python tools/install.py copilot` | `~/.copilot/skills/fskill` |
+| ChatGPT | `python tools/install.py chatgpt` | membuat zip untuk diunggah |
+| Agent lain | `python tools/install.py agents` | `~/.agents/skills/fskill` |
 
 Setiap perintah juga menerima `--project <folder>` untuk memasang di satu proyek saja, `--path <folder>` untuk lokasi yang tidak ada di daftar, dan `--dry-run` untuk melihat lokasinya tanpa mengubah apa pun. `python tools/install.py --list` menampilkan semuanya.
 
 <details open>
-<summary><b>Claude Code</b>&nbsp;&nbsp;Teruji</summary>
+<summary><b>Claude Code</b></summary>
 
 <br>
 
@@ -158,7 +166,7 @@ Buka Claude Code di folder yang berisi data Anda, lalu ajukan pertanyaan finance
 </details>
 
 <details>
-<summary><b>Aplikasi Claude (web dan desktop)</b>&nbsp;&nbsp;Dokumentasi resmi</summary>
+<summary><b>Aplikasi Claude (web dan desktop)</b></summary>
 
 <br>
 
@@ -171,7 +179,7 @@ Perintah ini membuat `dist/fskill-<versi>.zip`. Di Claude, buka Settings, Capabi
 </details>
 
 <details>
-<summary><b>Codex</b>&nbsp;&nbsp;Dokumentasi resmi</summary>
+<summary><b>Codex</b></summary>
 
 <br>
 
@@ -184,7 +192,7 @@ Dipasang di `~/.codex/skills/fskill`. Untuk satu repositori, `--project <repo>` 
 </details>
 
 <details>
-<summary><b>Antigravity</b>&nbsp;&nbsp;Dokumentasi resmi</summary>
+<summary><b>Antigravity</b></summary>
 
 <br>
 
@@ -197,7 +205,7 @@ Dipasang di `~/.gemini/config/skills/fskill` untuk semua workspace. Untuk satu w
 </details>
 
 <details>
-<summary><b>Gemini CLI</b>&nbsp;&nbsp;Dokumentasi resmi</summary>
+<summary><b>Gemini CLI</b></summary>
 
 <br>
 
@@ -210,7 +218,7 @@ Dipasang di `~/.gemini/skills/fskill`. Fitur Agent Skills mungkin perlu diaktifk
 </details>
 
 <details>
-<summary><b>Cursor</b>&nbsp;&nbsp;Dokumentasi resmi</summary>
+<summary><b>Cursor</b></summary>
 
 <br>
 
@@ -223,7 +231,7 @@ Cursor membaca skill per proyek, dari `<proyek>/.cursor/skills/`. Rujukan: [Curs
 </details>
 
 <details>
-<summary><b>GitHub Copilot</b>&nbsp;&nbsp;Dokumentasi resmi</summary>
+<summary><b>GitHub Copilot</b></summary>
 
 <br>
 
@@ -236,7 +244,7 @@ Dipasang di `~/.copilot/skills/fskill`, dibaca oleh Copilot CLI dan Copilot codi
 </details>
 
 <details>
-<summary><b>ChatGPT</b>&nbsp;&nbsp;Dokumentasi resmi</summary>
+<summary><b>ChatGPT</b></summary>
 
 <br>
 
@@ -249,7 +257,7 @@ Perintah ini membuat `dist/fskill-<versi>.zip`. Di ChatGPT, buka Skills, pilih C
 </details>
 
 <details>
-<summary><b>Agent lain</b>&nbsp;&nbsp;Folder bersama</summary>
+<summary><b>Agent lain</b></summary>
 
 <br>
 
@@ -367,6 +375,12 @@ Kontributor: jalankan tes unit dan pemeriksa kebocoran sebelum setiap commit. Mo
 python -m unittest discover -s tests
 python tools/leak_check.py --blocklist <daftar rahasia Anda>
 ```
+
+## Pembuat
+
+fskill dirancang dan dikelola oleh **Rihhadatul Aimi Sebastian**, yang bekerja di bidang finance, engineering dan AI.
+
+[Portofolio](https://rihhadatul-aimi-portfolio.vercel.app) &nbsp;/&nbsp; [GitHub](https://github.com/redsandr)
 
 ## Lisensi
 

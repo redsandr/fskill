@@ -3,23 +3,32 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.2-2bb3a3?style=flat-square" alt="Version 0.1.2"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3b5b7a?style=flat-square" alt="MIT licence"></a>
-  <img src="https://img.shields.io/badge/python-3.10%2B-3b5b7a?style=flat-square" alt="Python 3.10 or newer">
-  <img src="https://img.shields.io/badge/format-Agent%20Skills%20(SKILL.md)-3b5b7a?style=flat-square" alt="Agent Skills format">
-  <a href="evals/RESULTS.md"><img src="https://img.shields.io/badge/test%20cases-12%20fictional-3b5b7a?style=flat-square" alt="Twelve fictional test cases"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/unit%20tests-61%20passing-3b5b7a?style=flat-square" alt="61 unit tests passing"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.3-e1f998?style=flat-square&labelColor=171b19" alt="Version 0.1.3"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c98b75?style=flat-square&labelColor=171b19" alt="MIT licence"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-7d8b5f?style=flat-square&labelColor=171b19" alt="Python 3.10 or newer">
+  <img src="https://img.shields.io/badge/format-Agent%20Skills-e9ebe0?style=flat-square&labelColor=171b19" alt="Agent Skills format">
+  <a href="evals/RESULTS.md"><img src="https://img.shields.io/badge/test%20cases-12%20fictional-7d8b5f?style=flat-square&labelColor=171b19" alt="Twelve fictional test cases"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/unit%20tests-61%20passing-e1f998?style=flat-square&labelColor=171b19" alt="61 unit tests passing"></a>
 </p>
 
 <p align="center">
-  <a href="#installation"><b>Install</b></a> &nbsp;|&nbsp;
-  <a href="#how-it-works"><b>How it works</b></a> &nbsp;|&nbsp;
-  <a href="examples/README.md"><b>Try it</b></a> &nbsp;|&nbsp;
-  <a href="evals/RESULTS.md"><b>Results</b></a> &nbsp;|&nbsp;
+  <a href="#installation"><b>Install</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="#how-it-works"><b>How it works</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="examples/README.md"><b>Try it</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="evals/RESULTS.md"><b>Results</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="README.id.md"><b>Bahasa Indonesia</b></a>
 </p>
 
 ---
+
+<table align="center">
+  <tr>
+    <td align="center" width="180"><h2>9</h2><sub>HARD RULES</sub></td>
+    <td align="center" width="180"><h2>13</h2><sub>READ-ONLY CHECKS</sub></td>
+    <td align="center" width="180"><h2>12</h2><sub>FICTIONAL TEST CASES</sub></td>
+    <td align="center" width="180"><h2>8</h2><sub>AGENT PLATFORMS</sub></td>
+  </tr>
+</table>
 
 fskill is an agent skill that makes an AI assistant work on your books the way a careful accountant would. It checks the source before it concludes, proves every figure, never changes your files, and asks before any correction. Every job ends with an **evidence sheet** you can forward to your manager.
 
@@ -37,6 +46,7 @@ It is written for finance staff, not programmers. You ask in plain language, for
 - [Principles](#principles)
 - [Privacy](#privacy)
 - [Feedback and contributing](#feedback-and-contributing)
+- [Author](#author)
 - [License](#license)
 
 ## Why fskill
@@ -108,24 +118,22 @@ Without git, download the ZIP from GitHub, unpack it, and open a terminal in the
 
 One command copies the skill into the folder your agent reads. Run it from the `fskill` folder.
 
-| Platform | Command | Installs to | Status |
-|---|---|---|---|
-| Claude Code | `python tools/install.py claude-code` | `~/.claude/skills/fskill` | Tested |
-| Claude apps (web, desktop) | `python tools/install.py claude-apps` | builds a zip to upload | Official docs |
-| Codex | `python tools/install.py codex` | `~/.codex/skills/fskill` | Official docs |
-| Antigravity | `python tools/install.py antigravity` | `~/.gemini/config/skills/fskill` | Official docs |
-| Gemini CLI | `python tools/install.py gemini-cli` | `~/.gemini/skills/fskill` | Official docs |
-| Cursor | `python tools/install.py cursor --project <folder>` | `<folder>/.cursor/skills/fskill` | Official docs |
-| GitHub Copilot | `python tools/install.py copilot` | `~/.copilot/skills/fskill` | Official docs |
-| ChatGPT | `python tools/install.py chatgpt` | builds a zip to upload | Official docs |
-| Other agents | `python tools/install.py agents` | `~/.agents/skills/fskill` | Shared folder |
-
-*Tested* means the full set of fictional cases has been run on it. *Official docs* means the path follows that agent's published documentation; please report anything that differs.
+| Platform | Command | Installs to |
+|---|---|---|
+| Claude Code | `python tools/install.py claude-code` | `~/.claude/skills/fskill` |
+| Claude apps (web, desktop) | `python tools/install.py claude-apps` | builds a zip to upload |
+| Codex | `python tools/install.py codex` | `~/.codex/skills/fskill` |
+| Antigravity | `python tools/install.py antigravity` | `~/.gemini/config/skills/fskill` |
+| Gemini CLI | `python tools/install.py gemini-cli` | `~/.gemini/skills/fskill` |
+| Cursor | `python tools/install.py cursor --project <folder>` | `<folder>/.cursor/skills/fskill` |
+| GitHub Copilot | `python tools/install.py copilot` | `~/.copilot/skills/fskill` |
+| ChatGPT | `python tools/install.py chatgpt` | builds a zip to upload |
+| Other agents | `python tools/install.py agents` | `~/.agents/skills/fskill` |
 
 Every command also accepts `--project <folder>` to install for one project only, `--path <folder>` for a location not listed, and `--dry-run` to see where it would go. `python tools/install.py --list` shows them all.
 
 <details open>
-<summary><b>Claude Code</b>&nbsp;&nbsp;Tested</summary>
+<summary><b>Claude Code</b></summary>
 
 <br>
 
@@ -158,7 +166,7 @@ Start Claude Code in the folder with your data and ask a finance question, or ty
 </details>
 
 <details>
-<summary><b>Claude apps (web and desktop)</b>&nbsp;&nbsp;Official docs</summary>
+<summary><b>Claude apps (web and desktop)</b></summary>
 
 <br>
 
@@ -171,7 +179,7 @@ This builds `dist/fskill-<version>.zip`. In Claude, open Settings, Capabilities,
 </details>
 
 <details>
-<summary><b>Codex</b>&nbsp;&nbsp;Official docs</summary>
+<summary><b>Codex</b></summary>
 
 <br>
 
@@ -184,7 +192,7 @@ Installs to `~/.codex/skills/fskill`. For one repository, `--project <repo>` ins
 </details>
 
 <details>
-<summary><b>Antigravity</b>&nbsp;&nbsp;Official docs</summary>
+<summary><b>Antigravity</b></summary>
 
 <br>
 
@@ -197,7 +205,7 @@ Installs to `~/.gemini/config/skills/fskill` for every workspace. For one worksp
 </details>
 
 <details>
-<summary><b>Gemini CLI</b>&nbsp;&nbsp;Official docs</summary>
+<summary><b>Gemini CLI</b></summary>
 
 <br>
 
@@ -210,7 +218,7 @@ Installs to `~/.gemini/skills/fskill`. Agent Skills may need to be enabled in yo
 </details>
 
 <details>
-<summary><b>Cursor</b>&nbsp;&nbsp;Official docs</summary>
+<summary><b>Cursor</b></summary>
 
 <br>
 
@@ -223,7 +231,7 @@ Cursor reads skills per project, from `<project>/.cursor/skills/`. Reference: [C
 </details>
 
 <details>
-<summary><b>GitHub Copilot</b>&nbsp;&nbsp;Official docs</summary>
+<summary><b>GitHub Copilot</b></summary>
 
 <br>
 
@@ -236,7 +244,7 @@ Installs to `~/.copilot/skills/fskill`, read by the Copilot CLI and the Copilot 
 </details>
 
 <details>
-<summary><b>ChatGPT</b>&nbsp;&nbsp;Official docs</summary>
+<summary><b>ChatGPT</b></summary>
 
 <br>
 
@@ -249,7 +257,7 @@ This builds `dist/fskill-<version>.zip`. In ChatGPT, open Skills, choose Create,
 </details>
 
 <details>
-<summary><b>Other agents</b>&nbsp;&nbsp;Shared folder</summary>
+<summary><b>Other agents</b></summary>
 
 <br>
 
@@ -367,6 +375,12 @@ Contributors: run the unit tests and the leak checker before every commit. A new
 python -m unittest discover -s tests
 python tools/leak_check.py --blocklist <your private blocklist>
 ```
+
+## Author
+
+fskill is designed and maintained by **Rihhadatul Aimi Sebastian**, working across finance, engineering and AI.
+
+[Portfolio](https://rihhadatul-aimi-portfolio.vercel.app) &nbsp;/&nbsp; [GitHub](https://github.com/redsandr)
 
 ## License
 

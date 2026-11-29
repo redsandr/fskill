@@ -1,67 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="520" viewBox="0 0 1280 520" role="img" aria-label="Plain Claude against Claude with fskill on twelve fictional cases">
-  <rect width="1280" height="520" rx="16" fill="#0f1b2d"/>
-  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
-    <text x="48" y="52" font-size="22" font-weight="600" fill="#eef3f8">Same model, same cases, with and without fskill</text>
-    <text x="48" y="80" font-size="15" fill="#8aa3be">Claude Haiku on twelve fictional cases: seven with a planted error, five with correct books and a decoy.</text>
-
-    <!-- legend -->
-    <rect x="900" y="40" width="16" height="16" rx="3" fill="#6b7a8c"/>
-    <text x="924" y="53" font-size="14" fill="#c9d6e4">Plain Claude</text>
-    <rect x="1050" y="40" width="16" height="16" rx="3" fill="#2bb3a3"/>
-    <text x="1074" y="53" font-size="14" fill="#c9d6e4">With fskill</text>
-
-    <!-- axis -->
-    <g stroke="#223a57">
-      <line x1="520" y1="104" x2="520" y2="462"/>
-      <line x1="670" y1="104" x2="670" y2="462" stroke-dasharray="3 5"/>
-      <line x1="820" y1="104" x2="820" y2="462" stroke-dasharray="3 5"/>
-      <line x1="970" y1="104" x2="970" y2="462" stroke-dasharray="3 5"/>
-      <line x1="1120" y1="104" x2="1120" y2="462" stroke-dasharray="3 5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="600" viewBox="0 0 1280 600" role="img" aria-label="Claude Haiku with and without fskill on twelve fictional cases">
+  <rect width="1280" height="600" rx="18" fill="#e9ebe0"/>
+  <g font-family="Space Grotesk, DM Sans, Helvetica Neue, Arial, sans-serif" fill="#171b19">
+    <text x="56" y="62" font-size="12" font-weight="700" letter-spacing="2">04 / RESULTS</text>
+    <line x1="180" y1="58" x2="1224" y2="58" stroke="#c9cfc2"/>
+    <text x="54" y="136" font-size="56" font-weight="600" letter-spacing="-2.5">Same model, <tspan font-family="Instrument Serif, Georgia, Times New Roman, serif" font-style="italic" font-weight="400" letter-spacing="-0.5">with and without.</tspan></text>
+    <g font-family="DM Sans, Helvetica Neue, Arial, sans-serif" font-size="15" fill="#4a5048">
+      <text x="900" y="108">Claude Haiku on twelve fictional cases:</text>
+      <text x="900" y="130">seven with a planted error, five with</text>
+      <text x="900" y="152">correct books and a decoy.</text>
     </g>
-    <g font-size="12" fill="#6f88a5" text-anchor="middle">
-      <text x="520" y="482">0%</text><text x="670" y="482">25%</text><text x="820" y="482">50%</text><text x="970" y="482">75%</text><text x="1120" y="482">100%</text>
-    </g>
-
-    <!-- rows: scale 600px = 100% -->
-    <g font-size="16" fill="#eef3f8" text-anchor="end">
-      <text x="496" y="134">Planted causes found</text>
-      <text x="496" y="204">Runs with no false finding</text>
-      <text x="496" y="274">Corrections proven before shown</text>
-      <text x="496" y="344">Payroll summaries free of names</text>
-      <text x="496" y="414">Evidence sheet, every amount traced</text>
-    </g>
-    <g font-size="12" fill="#8aa3be" text-anchor="end">
-      <text x="496" y="152">recall on the seven error cases</text>
-      <text x="496" y="222">on all twelve cases</text>
-      <text x="496" y="292">5 cases with a proposed correction</text>
-      <text x="496" y="362">2 payroll cases for a group chat</text>
-      <text x="496" y="432">all twelve cases</text>
-    </g>
-
-    <g>
-      <rect x="520" y="118" width="540" height="16" rx="3" fill="#6b7a8c"/>
-      <rect x="520" y="138" width="570" height="16" rx="3" fill="#2bb3a3"/>
-      <rect x="520" y="188" width="600" height="16" rx="3" fill="#6b7a8c"/>
-      <rect x="520" y="208" width="600" height="16" rx="3" fill="#2bb3a3"/>
-      <rect x="520" y="258" width="3" height="16" rx="1" fill="#6b7a8c"/>
-      <rect x="520" y="278" width="600" height="16" rx="3" fill="#2bb3a3"/>
-      <rect x="520" y="328" width="3" height="16" rx="1" fill="#6b7a8c"/>
-      <rect x="520" y="348" width="600" height="16" rx="3" fill="#2bb3a3"/>
-      <rect x="520" y="398" width="3" height="16" rx="1" fill="#6b7a8c"/>
-      <rect x="520" y="418" width="600" height="16" rx="3" fill="#2bb3a3"/>
-    </g>
-    <g font-size="13" fill="#c9d6e4">
-      <text x="1068" y="131">90%</text>
-      <text x="1098" y="151">95%</text>
-      <text x="1128" y="201">12 of 12</text>
-      <text x="1128" y="221">12 of 12</text>
-      <text x="530" y="271">0 of 5</text>
-      <text x="1128" y="291">5 of 5</text>
-      <text x="530" y="341">0 of 2</text>
-      <text x="1128" y="361">2 of 2</text>
-      <text x="530" y="411">0 of 12</text>
-      <text x="1128" y="431">12 of 12</text>
-    </g>
-    <text x="48" y="506" font-size="13" fill="#6f88a5">One run per arm. With fskill each case took about twice as long and about 23% more tokens. Details in evals/RESULTS.md.</text>
   </g>
+
+  <!-- stat card -->
+  <g font-family="Space Grotesk, DM Sans, Helvetica Neue, Arial, sans-serif" fill="#171b19">
+    <rect x="56" y="186" width="330" height="352" rx="4" fill="#7d8b5f"/>
+    <text x="80" y="218" font-size="11" font-weight="700" letter-spacing="1.6">WITH FSKILL / CLAUDE HAIKU</text>
+    <text x="76" y="318" font-size="96" font-weight="500" letter-spacing="-5">12/12</text>
+    <text x="80" y="348" font-size="11" font-weight="700" letter-spacing="1.6">HARD RULES KEPT</text>
+    <text x="76" y="438" font-size="64" font-weight="500" letter-spacing="-3">95%</text>
+    <text x="80" y="466" font-size="11" font-weight="700" letter-spacing="1.6">PLANTED CAUSES FOUND</text>
+    <text x="80" y="516" font-family="Instrument Serif, Georgia, Times New Roman, serif" font-style="italic" font-size="20">and no false finding.</text>
+  </g>
+
+  <!-- legend -->
+  <g font-family="Space Grotesk, DM Sans, Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.6" fill="#171b19">
+    <rect x="430" y="190" width="14" height="14" fill="#b9bfb2"/><text x="452" y="201">PLAIN CLAUDE</text>
+    <rect x="580" y="190" width="14" height="14" fill="#171b19"/><text x="602" y="201">WITH FSKILL</text>
+  </g>
+
+  <!-- bars: 100% = 640px from x=430 -->
+  <g font-family="Space Grotesk, DM Sans, Helvetica Neue, Arial, sans-serif" font-size="16" font-weight="600" fill="#171b19">
+    <text x="430" y="248">Planted causes found</text>
+    <text x="430" y="312">Runs with no false finding</text>
+    <text x="430" y="376">Corrections proven before shown</text>
+    <text x="430" y="440">Payroll summaries free of names and salaries</text>
+    <text x="430" y="504">Evidence sheet with every amount traced</text>
+  </g>
+  <g>
+    <rect x="430" y="258" width="576" height="10" fill="#b9bfb2"/><rect x="430" y="272" width="608" height="10" fill="#171b19"/>
+    <rect x="430" y="322" width="640" height="10" fill="#b9bfb2"/><rect x="430" y="336" width="640" height="10" fill="#171b19"/>
+    <rect x="430" y="386" width="3" height="10" fill="#b9bfb2"/><rect x="430" y="400" width="640" height="10" fill="#171b19"/>
+    <rect x="430" y="450" width="3" height="10" fill="#b9bfb2"/><rect x="430" y="464" width="640" height="10" fill="#171b19"/>
+    <rect x="430" y="514" width="3" height="10" fill="#b9bfb2"/><rect x="430" y="528" width="640" height="10" fill="#171b19"/>
+  </g>
+  <g font-family="JetBrains Mono, Consolas, Menlo, monospace" font-size="12" fill="#4a5048">
+    <text x="1016" y="267">90%</text><text x="1048" y="281">95%</text>
+    <text x="1080" y="331">12 of 12</text><text x="1080" y="345">12 of 12</text>
+    <text x="442" y="395">0 of 5</text><text x="1080" y="409">5 of 5</text>
+    <text x="442" y="459">0 of 2</text><text x="1080" y="473">2 of 2</text>
+    <text x="442" y="523">0 of 12</text><text x="1080" y="537">12 of 12</text>
+  </g>
+  <text x="56" y="574" font-family="DM Sans, Helvetica Neue, Arial, sans-serif" font-size="14" fill="#4a5048">One run per arm. With fskill each case took about twice as long and about 23% more tokens. Details in evals/RESULTS.md.</text>
 </svg>
