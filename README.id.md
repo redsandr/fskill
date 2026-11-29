@@ -17,7 +17,13 @@ Pakai fskill saat saldo terlihat janggal, dua laporan berbeda, atau timmu mau pi
 
 ## Demo
 
-Keempat demo memakai data fiktif.
+Kelima demo memakai data fiktif. Semua bisa dirender ulang dengan `python tools/demos/render_all.py`.
+
+### Askboss: tanya dulu sebelum mengubah
+
+“Bantu persiapkan tutup buku November.” Tanpa Askboss, setiap rekomendasi AI di-OK-kan, file membengkak jadi 14 sheet dan 2.300 rumus, dan pemiliknya tidak lagi paham filenya sendiri. Dengan Askboss, agent membaca file dulu, lalu bertanya dalam ronde singkat dengan satu rekomendasi per pertanyaan. Pohon keputusan berubah warna sesuai jawaban, pajak menunggu konsultan tanpa menghambat yang lain, dan file Excel tetap belum diubah sampai rencana disetujui.
+
+![Dua babak: tanpa Askboss file Excel jadi padat dan membingungkan; dengan Askboss agent bertanya bertahap, pohon keputusan terisi, dan file tetap belum diubah.](assets/demo-askboss.gif)
 
 ### Menelusuri bukti kas kecil
 
@@ -27,17 +33,17 @@ Bukti KK-017 senilai Rp250.000 ada di baris 18 log kas kecil dan belum masuk buk
 
 ### Menyiapkan bahan rapat
 
-“Tolong beresin file Excel ini, sebentar lagi ada rapat.” Demo mengikuti pemeriksaan manual di buku besar dan rekap kasir, lalu menampilkan tiga contoh jawaban chat. Dengan fskill, agent membandingkan kedua file dan menyiapkan ringkasan yang menunjuk penjualan ganda beserta jurnal sumbernya. Usulan koreksi menunggu persetujuan.
+“Tolong beresin file Excel ini, sebentar lagi ada rapat.” Demo membandingkan saran umum dari chat AI biasa dengan fskill, yang mencocokkan buku besar dan rekap kasir lalu menunjuk penjualan 14 Mei yang tercatat dua kali beserta kedua jurnalnya. Usulan pembalikan menunggu persetujuan.
 
-![Kursor membuka dua spreadsheet dan menyorot angka. Terminal fskill menemukan penjualan ganda senilai Rp5.760.000 dan menunggu persetujuan.](assets/demo-meeting.gif)
+![Spreadsheet menyorot dua baris penjualan yang sama. Chat AI biasa memberi saran umum, sedangkan terminal fskill menunjuk jurnal JU-0302 dan JU-0303 senilai Rp5.760.000 dan menunggu persetujuan.](assets/demo-meeting.gif)
 
 ### Membatasi isi workbook yang masuk ke chat
 
 Sheet penjualan harian berisi 180 baris. fskill menampilkan ringkasan tiap sheet, melaporkan lima total yang cocok dan satu selisih, lalu membuka baris sumber yang menjelaskan selisih itu. Meter **16% ke 20%** menggambarkan sisa ruang konteks dalam simulasi. Untuk pemakaian yang diukur, lihat [hasil uji](#hasil-uji).
 
-![Data diringkas menjadi beberapa temuan dan satu baris sumber. Meter simulasi menunjukkan sisa ruang konteks naik dari 16% menjadi 20%.](assets/demo-context.gif)
+![Saat semua baris masuk ke chat, meter simulasi turun ke 16%. Dengan ringkasan per sheet dan satu baris sumber, sisa ruang konteks 20%.](assets/demo-context.gif)
 
-### Demo: Pindah ke file Excel baru
+### Pindah ke file Excel baru
 
 “File Excel lama berat. Bisa bantu tim pindah ke file baru tanpa bikin angka laporan berubah?” fskill mengusulkan ukuran selesai dan memecah pekerjaan jadi beberapa tugas. Setelah staf setuju dengan rencananya, agent menemukan penjualan 14 Februari senilai Rp4.330.500 yang belum masuk. Pratinjau hasil perbaikan cocok untuk keenam total per bulan dan cabang. Di akhir contoh, staf mencatat keputusan untuk pindah.
 
@@ -47,7 +53,7 @@ Sheet penjualan harian berisi 180 baris. fskill menampilkan ringkasan tiap sheet
 
 ## Cara kerja
 
-Agent memeriksa file dan periode yang tersedia, mencocokkan angka, lalu menelusuri selisih sampai ke baris sumber. Untuk pekerjaan besar, agent menyimpan rencana dan mencatat rujukan bukti untuk langkah yang selesai. Hasil, pratinjau, dan rencana masuk ke `fskill-output/` di samping data.
+Agent memeriksa file dan periode yang tersedia, mencocokkan angka, lalu menelusuri selisih sampai ke baris sumber. Untuk pekerjaan besar, agent menyimpan rencana dan mencatat rujukan bukti untuk langkah yang selesai. Hasil, pratinjau, dan rencana masuk ke `fskill-output/` di samping data. Untuk target luas yang keputusannya belum jelas, minta Askboss: agent menyepakati keputusan, sumber, dan penyetuju bersamamu sebelum menyusun rencana. [Cara kerja Askboss](docs/cara-kerja.md#askboss-sepakati-keputusan-sebelum-rencana).
 
 ![Alur dari pertanyaan awal dan pemeriksaan sumber sampai pratinjau, persetujuan, dan lembar bukti.](assets/flow.svg)
 
@@ -76,9 +82,11 @@ python examples/make_example.py migrasi ./fskill-example
 
 Ganti `migrasi` dengan `kas` untuk kasus kas kecil atau `mei` untuk demo bahan rapat. Lihat [13 contoh fiktif dan kunci jawabannya](examples/README.md).
 
+**Coba Askboss.** Di folder `fskill-example/migrasi` yang sama, ketik `fskill askboss: tim mau pindah ke file baru bulan depan`. Agent akan bertanya dalam ronde singkat sebelum menyusun rencana.
+
 ## Hasil uji
 
-Dalam perbandingan 12 kasus fiktif pada Claude Haiku, fskill menguji kelima usulan koreksi terhadap buku besar dan membuat lembar bukti untuk semua kasus. Penggunaan token total sekitar 23% lebih tinggi dalam perbandingan tersebut. Cara pengujian dan batas hasilnya ada di [catatan evaluasi](evals/RESULTS.md).
+Dalam perbandingan 12 kasus fiktif pada Claude Haiku, fskill menguji kelima usulan koreksi terhadap buku besar dan membuat lembar bukti untuk semua kasus. Penggunaan token total sekitar 23% lebih tinggi dalam perbandingan tersebut. Cara pengujian dan batas hasilnya ada di [catatan evaluasi](evals/RESULTS.md). Askboss punya enam skenario uji percakapan beberapa giliran di `evals/askboss.py`; skenario itu belum dijalankan dengan agent, jadi belum ada hasilnya.
 
 ![Hasil evaluasi 12 kasus fiktif dengan dan tanpa fskill.](assets/results.svg)
 
