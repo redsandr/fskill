@@ -892,7 +892,7 @@ def _inputs_of(a):
     if a.cmd == "simulate":
         return [a.file, a.proposal] + ([split_source(a.coa)[0]] if a.coa else [])
     if a.cmd == "plan":
-        src = a.check or a.status or a.data_folder
+        src = a.check or a.status or a.todo or a.data_folder
         return [src] if src else []
     if a.cmd == "evidence":
         return [a.check or a.data_folder] if (a.check or a.data_folder) else []
@@ -1535,25 +1535,33 @@ PLAN_HINTS = {
            "untuk 3 bulan data, dicek dengan tie.",
            "Paling banyak 7 bagian kerja besar, berurutan.",
            "Orang sungguhan dan tugasnya: pengguna, staf, penyetuju, agent.",
-           "Langkah kecil. Status: belum, berjalan, selesai, terhambat. Langkah selesai wajib mencantumkan bukti.",
+           "Langkah kecil. Status: usulan (belum disetujui), belum, berjalan, selesai, terhambat, batal. "
+           "Langkah selesai wajib mencantumkan bukti.",
            "Keputusan yang sudah diambil, dan yang masih menunggu pengguna."],
     "en": ["One sentence: what is to be achieved, for whom, and why.",
            "A measure that can fail: a number, a comparison, or a check that must pass. For example: 0 differences on "
            "every sheet for 3 months of data, checked with tie.",
            "At most 7 workstreams, in order.",
            "Real people and what each does: the user, staff, the approver, the agent.",
-           "Small steps. Status: todo, doing, done, blocked. A done step must name its evidence.",
+           "Small steps. Status: proposed (not yet approved), todo, doing, done, blocked, dropped. "
+           "A done step must name its evidence.",
            "Decisions taken, and those still waiting for the user."],
 }
 STATUSES = {"todo": "todo", "doing": "doing", "done": "done", "blocked": "blocked",
-            "belum": "todo", "berjalan": "doing", "selesai": "done", "terhambat": "blocked"}
+            "proposed": "proposed", "dropped": "dropped",
+            "belum": "todo", "berjalan": "doing", "selesai": "done", "terhambat": "blocked",
+            "usulan": "proposed", "batal": "dropped"}
+STATUS_WORD = {"id": {"proposed": "usulan", "todo": "belum", "doing": "berjalan", "done": "selesai",
+                      "blocked": "terhambat", "dropped": "batal"},
+               "en": {k: k for k in ("proposed", "todo", "doing", "done", "blocked", "dropped")}}
+STATUS_ORDER = ("proposed", "todo", "doing", "done", "blocked", "dropped")
 CHECK_WORDS = re.compile(r"(?i)\b(tie|balance|negative|dupes|simulate|integrity|verify-report|find|inventory|"
                          r"selisih|difference|sama|equal|match|cocok|lulus|pass)\b")
 
 
 def check_plan(path):
     """Problems in a plan, and a count of steps per status."""
-    text = Path(path).read_text(encoding="utf-8")
+    text = Path(path).read_text(encoding="utf-8-sig")
     heads = re.findall(r"(?m)^## (.+?)\s*$", text)
     lang = "id" if heads and heads[1:2] == ["Selesai jika"] else "en"
     want = PLAN_HEADINGS[lang]
@@ -1595,12 +1603,50 @@ def check_plan(path):
             problems.append(f"step {no}: nobody is responsible")
         if st == "done" and not evidence:
             problems.append(f"step {no} is done but names no evidence")
+        if st in ("proposed", "dropped") and evidence:
+            problems.append(f"step {no} is {st} but names evidence; only approved steps are worked on")
     return problems, dict(counts)
+
+
+def plan_steps(path):
+    """The plan's language, title and step rows as (no, step, who, check, done_when, status, evidence)."""
+    text = Path(path).read_text(encoding="utf-8-sig")
+    heads = re.findall(r"(?m)^## (.+?)\s*$", text)
+    lang = "id" if heads[1:2] == ["Selesai jika"] else "en"
+    sections = dict(zip(heads, re.split(r"(?m)^## .+$", text)[1:]))
+    rows = [l for l in sections.get(PLAN_HEADINGS[lang][4], "").splitlines() if l.strip().startswith("|")][2:]
+    steps = []
+    for r in rows:
+        c = [x.strip() for x in r.strip().strip("|").split("|")]
+        if len(c) >= 6 and r.strip("| -"):
+            c += [""] * (7 - len(c))
+            steps.append(tuple(c[:5]) + (STATUSES.get(c[5].lower(), c[5]), c[6]))
+    title = text.splitlines()[0].lstrip("# ").strip() if text else Path(path).name
+    return lang, title, steps
+
+
+def plan_todo(path):
+    """The steps as a short to-do list the user can edit: one line each, proposed ones marked."""
+    lang, title, steps = plan_steps(path)
+    word = STATUS_WORD[lang]
+    print(f"To-do: {title}")
+    for no, step, who, check, _, st, _ in steps:
+        mark = {"done": "x", "dropped": "-", "doing": ">", "blocked": "!"}.get(st, " ")
+        tail = f" · {check}" if check else ""
+        print(f"[{mark}] {no}. {step[:100]} ({who}{tail}) · {word.get(st, st)}")
+    counts = defaultdict(int)
+    for s in steps:
+        counts[s[5]] += 1
+    print(", ".join(f"{word[k]} {counts[k]}" for k in STATUS_ORDER if counts.get(k)))
+    if counts.get("proposed"):
+        print("Menunggu persetujuan pengguna: ubah, hapus, tambah, atau setujui." if lang == "id"
+              else "Waiting for the user's approval: change, remove, add, or approve.")
+    return 0
 
 
 def plan_status(path):
     """About fifteen lines that let a new session continue a plan without rereading everything."""
-    text = Path(path).read_text(encoding="utf-8")
+    text = Path(path).read_text(encoding="utf-8-sig")
     heads = re.findall(r"(?m)^## (.+?)\s*$", text)
     lang = "id" if heads[1:2] == ["Selesai jika"] else "en"
     want = PLAN_HEADINGS[lang]
@@ -1611,17 +1657,13 @@ def plan_status(path):
     print(title)
     print(f"{want[0]}: {first(body[want[0]], 220)}")
     print(f"{want[1]}: {first(body[want[1]], 220)}")
-    rows = [l for l in body[want[4]].splitlines() if l.strip().startswith("|")][2:]
-    steps = []
-    for r in rows:
-        c = [x.strip() for x in r.strip().strip("|").split("|")]
-        if len(c) >= 6:
-            steps.append((c[0], c[1], c[2], STATUSES.get(c[5].lower(), c[5])))
+    steps = [(s[0], s[1], s[2], s[5]) for s in plan_steps(path)[2]]
     counts = defaultdict(int)
     for st in steps:
         counts[st[3]] += 1
-    print("Steps: " + ", ".join(f"{k} {counts.get(k, 0)}" for k in ("done", "doing", "todo", "blocked")))
-    for label, st in (("Doing", "doing"), ("Blocked", "blocked")):
+    print("Steps: " + ", ".join(f"{k} {counts.get(k, 0)}" for k in ("done", "doing", "todo", "blocked")
+                                + tuple(k for k in ("proposed", "dropped") if counts.get(k))))
+    for label, st in (("Doing", "doing"), ("Blocked", "blocked"), ("Proposed, waiting for approval", "proposed")):
         for no, step, who, _ in [x for x in steps if x[3] == st][:3]:
             print(f"{label}: {no}. {step[:110]} ({who})")
     nxt = next((x for x in steps if x[3] == "todo"), None)
@@ -1640,13 +1682,18 @@ def cmd_plan(a):
     """Create a plan skeleton for a target, or check a filled plan."""
     if a.status:
         return plan_status(a.status)
+    if a.todo:
+        return plan_todo(a.todo)
     if a.check:
         problems, counts = check_plan(a.check)
         total = sum(counts.values())
         for p in problems:
             print(f"PROBLEM: {p}")
         if total:
-            print(f"Steps: {total}; " + ", ".join(f"{k} {counts.get(k, 0)}" for k in ("done", "doing", "todo", "blocked")))
+            print(f"Steps: {total}; " + ", ".join(f"{k} {counts.get(k, 0)}" for k in STATUS_ORDER if counts.get(k)
+                                                    or k in ("done", "doing", "todo", "blocked")))
+        if counts.get("proposed"):
+            print(f"DRAFT: {counts['proposed']} step(s) proposed; work on them only after the user approves them.")
         print("Plan complete." if not problems else f"{len(problems)} problem(s).")
         return 1 if problems else 0
     if not a.data_folder or not a.target:
@@ -2060,6 +2107,7 @@ def main(argv=None):
     s.add_argument("--target", help="the target in one sentence")
     s.add_argument("--check", metavar="PLAN", help="check a filled plan instead of creating one")
     s.add_argument("--status", metavar="PLAN", help="print a short card to resume work: target, progress, next step")
+    s.add_argument("--todo", metavar="PLAN", help="print the steps as a short to-do list for the user to edit and approve")
     s.add_argument("--lang", choices=["id", "en"], default="id")
 
     s = sub.add_parser("macros", aliases=["vba"],

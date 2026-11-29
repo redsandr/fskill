@@ -10,16 +10,16 @@ Use fskill when a balance looks wrong, two reports disagree, or your team wants 
 
 ## What's new
 
-In **1.0.0**, Askboss carries the agreed scope and approver into a revised close period and reopens the checks that depend on the month. The reconciliation check flags groups with unreadable amounts as unresolved, including when the readable totals agree.
+In **1.1.0**, Askboss hands you a draft to-do list after it reads the files, instead of starting work or asking round after round. Change, remove or add tasks in your own words, then approve; only the approved tasks run. In **1.0.0**, Askboss kept the agreed scope when a close period changed, and the reconciliation check began flagging unreadable amounts.
 
-Each correction preview now has its own approval code. If you have a preview from an earlier version, create a fresh preview and approve it again before applying the correction. [Changelog](CHANGELOG.md#100-2026-11-29) · [Release and installable zip](https://github.com/redsandr/fskill/releases/tag/v1.0.0)
+Each correction preview now has its own approval code. If you have a preview from an earlier version, create a fresh preview and approve it again before applying the correction. [Changelog](CHANGELOG.md#110-2026-11-29) · [Release and installable zip](https://github.com/redsandr/fskill/releases/tag/v1.1.0)
 
 ## What you get back
 
 - **A finding you can check.** See the file, sheet, or row behind the answer.
 - **A preview when a correction is needed.** The agent shows the proposed journal and its effect on the balance. In fskill’s correction workflow, the agent asks you to approve the preview before applying it.
 - **An evidence sheet.** It records the files, checks, findings and open questions so someone else can review the work.
-- **Askboss for broad targets.** Say `fskill askboss: …` and the agent settles the decisions, sources and approvers with you in short question rounds before it plans. [How it works](docs/how-it-works.md#askboss-settle-the-decisions-before-the-plan).
+- **Askboss for broad targets.** Say `fskill askboss: …` and the agent reads the files, then gives you a to-do list to change and approve before any work starts. [How it works](docs/how-it-works.md#askboss-a-to-do-list-to-approve-first).
 
 ## Demos
 
@@ -27,7 +27,7 @@ The examples use fictional workbooks. The screen text is in Indonesian, with Eng
 
 ### Askboss: ask before changing anything
 
-“Help me prepare the November close.” Without Askboss, every AI recommendation gets an OK, the file grows to 14 sheets and 2,300 formulas, and its owner no longer understands it. With Askboss, the agent reads the files first, then asks in short rounds with one recommendation per question. The decision tree changes colour as answers come in, tax waits for the consultant without holding up the rest, and the Excel file stays unchanged until the plan is approved.
+“Help me prepare the November close.” Without Askboss, every AI recommendation gets an OK, the file grows to 14 sheets and 2,300 formulas, and its owner no longer understands it. With Askboss, the agent reads the files first, then asks in short rounds with one recommendation per question. The decision tree changes colour as answers come in, tax waits for the consultant without holding up the rest, and the Excel file stays unchanged until the plan is approved. Since 1.1.0 the question rounds are replaced by a to-do list you edit and approve; this animation still shows the earlier rounds.
 
 ![Two acts: without Askboss the workbook becomes dense and confusing; with Askboss the agent asks in rounds, the decision tree fills in, and the file stays unchanged.](assets/demo-askboss.gif)
 
@@ -59,7 +59,7 @@ The daily sales sheet has 180 rows. fskill shows a summary for each sheet, repor
 
 ## How it works
 
-The agent checks which files and periods are available, compares figures, then follows any difference back to the source rows. For larger jobs, it saves a plan and links completed steps to evidence. Results, previews and plans go in `fskill-output/` next to the data. For a broad target whose decisions are not settled yet, ask for Askboss: the agent agrees the decisions, sources and approvers with you before it plans. [How Askboss works](docs/how-it-works.md#askboss-settle-the-decisions-before-the-plan).
+The agent checks which files and periods are available, compares figures, then follows any difference back to the source rows. For larger jobs, it saves a plan and links completed steps to evidence. Results, previews and plans go in `fskill-output/` next to the data. For a broad target whose decisions are not settled yet, ask for Askboss: the agent gives you a to-do list to edit and approve, and runs only the approved tasks. [How Askboss works](docs/how-it-works.md#askboss-a-to-do-list-to-approve-first).
 
 ![Workflow from the initial question and source checks to preview, approval, and evidence.](assets/flow.svg)
 
@@ -90,7 +90,7 @@ python examples/make_example.py migrasi ./fskill-example
 
 Use `kas` for the petty cash case, `mei` for the meeting demo, or `rekap-rusak` for an incomplete reconciliation. See [all 14 fictional examples and their answer key](examples/README.md).
 
-**Try Askboss.** In the same `fskill-example/migrasi` folder, type `fskill askboss: the team wants to move to the new file next month`. The agent asks in short rounds before it writes a plan.
+**Try Askboss.** In the same `fskill-example/migrasi` folder, type `fskill askboss: the team wants to move to the new file next month`. The agent shows a to-do list; reply with changes, such as "remove 5, add a per-branch check", then approve.
 
 ## Keep up to date
 

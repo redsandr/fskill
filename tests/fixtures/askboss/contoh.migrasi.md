@@ -4,55 +4,38 @@ fskill askboss: file lama berat, bulan depan tim pindah ke file baru.
 
 ## agent
 
-Saya sudah melihat ketiga file. Isinya Januari–Maret 2026, dua cabang (Utara dan Selatan), dan rekap lama punya satu sheet Ringkas per bulan. Sebelum menyusun rencana, ada dua hal yang perlu Anda putuskan:
+Saya sudah melihat ketiga file: Januari–Maret 2026, dua cabang (Utara dan Selatan), dan rekap lama punya satu sheet Ringkas per bulan. Belum ada yang saya kerjakan. Ini draf to-do-nya:
 
-**Q1 — Tujuan perpindahan**
-File baru harus menghasilkan angka yang sama dengan rekap lama, memperbaiki kesalahan lama, atau keduanya?
-**Rekomendasi:** kesetaraan dulu. Kalau keduanya dikerjakan sekaligus, selisih karena perbaikan sulit dibedakan dari selisih karena kesalahan di file baru.
+1. **Tetapkan acuan perpindahan** · Anda · kecil
+   Perlu keputusan Anda: file baru harus sama dengan rekap lama, memperbaiki kesalahan lama, atau keduanya? **Rekomendasi:** kesetaraan dulu, supaya selisih karena perbaikan tidak tercampur dengan kesalahan file baru.
+2. **Petakan sheet rekap lama ke rekap baru** · agent · cek: inventory · kecil
+3. **Cocokkan total per bulan dan cabang** (6 pasang) · agent · cek: tie · sedang
+   Perlu keputusan Anda: toleransi selisihnya berapa? **Rekomendasi:** tentukan setelah acuan di tugas 1 jelas.
+4. **Telusuri setiap selisih sampai baris sumber** · agent · cek: find · sedang
+5. **Siapkan uji paralel satu siklus tutup bulan** · staf dan kepala keuangan · besar
 
-**Q2 — Pemilik acuan dan keputusan pindah**
-Siapa yang mengesahkan rekap mana yang menjadi acuan, dan siapa yang memutuskan tim boleh pindah?
-**Rekomendasi:** sebutkan perannya saja, misalnya kepala keuangan. Nama tidak perlu.
+Tidak saya masukkan: cek per transaksi, karena total per bulan dan cabang biasanya cukup untuk keputusan pindah.
 
-Saya menunggu jawaban Anda sebelum lanjut.
-
-## user
-
-Kesetaraan dulu. Rekap lama yang jadi acuan, pemilik prosesnya kepala keuangan.
-
-## agent
-
-Tercatat: tujuannya kesetaraan, acuannya rekap lama, pemiliknya kepala keuangan. Pertanyaan berikutnya:
-
-**Q3 — Tingkat pencocokan dan toleransi**
-Dicocokkan per bulan dan cabang (6 pasang), atau sampai per transaksi? Berapa selisih yang masih diterima?
-**Rekomendasi:** per bulan dan cabang, dengan toleransi pembulatan kecil. Tambahkan cek per hari hanya untuk pasangan yang selisih, karena dua kesalahan bisa saling menutup di total bulanan.
-
-**Q4 — Uji paralel**
-Berapa lama tim memakai kedua file berdampingan sebelum pindah?
-**Rekomendasi:** satu siklus tutup bulan penuh.
+Silakan ubah, hapus, atau tambah tugas, lalu setujui. Saya belum mulai apa pun.
 
 ## user
 
-Toleransi Rp0,50 per bulan dan cabang. Yang menyetujui pindah kepala keuangan.
+Kesetaraan dulu. Rekap lama yang jadi acuan, kepala keuangan yang menyetujui pindah. Toleransi Rp0,50 per bulan dan cabang. Tambah satu tugas: cek total per cabang.
 
 ## agent
 
-Ringkasan sebelum saya buat rencananya:
+Sudah saya perbarui:
 
-- **Tujuan:** tim pindah ke file baru setelah hasilnya sama dengan rekap lama.
-- **Cakupan:** Januari–Maret 2026, cabang Utara dan Selatan *(terbukti dari 3 file)*.
-- **Acuan:** rekap lama, sheet Ringkas *(dikonfirmasi)*.
-- **Ukuran selesai:** selisih ≤ Rp0,50 *(dari pengguna)* di 6 pasang bulan dan cabang.
-- **Penyetuju pindah:** kepala keuangan.
-- **Masih menunggu:** lama uji paralel (Q4).
+- Tugas 1: selesai diputuskan, acuannya rekap lama, penyetuju pindah kepala keuangan.
+- Tugas 3: toleransi Rp0,50 per bulan dan cabang *(dari pengguna)*.
+- Tugas 6 baru: cek total per cabang untuk seluruh periode · agent · cek: tie · kecil.
 
-Apakah ringkasan ini benar? Setelah Anda konfirmasi, saya buat rencananya untuk Anda setujui.
+Total 6 tugas, semuanya masih usulan. Apakah daftar ini sudah Anda setujui?
 
 ## user
 
-Ya, ringkasannya benar.
+Setuju, jalankan.
 
 ## agent
 
-Rencana sudah saya buat di `fskill-output/plan-tim-pindah-ke-file-baru.md`. Isinya 5 langkah, dimulai dari membandingkan 6 pasang bulan dan cabang. Lama uji paralel saya catat sebagai pertanyaan terbuka. Silakan periksa rencananya. Saya mulai langkah 1 setelah Anda setujui.
+Persetujuan Anda sudah saya catat di rencana `fskill-output/plan-tim-pindah-ke-file-baru.md`. Saya mulai tugas 2, memetakan sheet rekap lama ke rekap baru, lalu lanjut ke tugas 3.

@@ -10,16 +10,16 @@ Pakai fskill saat saldo terlihat janggal, dua laporan berbeda, atau timmu mau pi
 
 ## Yang baru
 
-Di **1.0.0**, Askboss membawa cakupan dan penyetuju yang sudah disepakati saat periode tutup buku berubah, lalu membuka kembali pemeriksaan yang bergantung pada bulan. Pemeriksaan rekonsiliasi menandai kelompok dengan nominal yang gagal dibaca sebagai belum terverifikasi, meski total yang terbaca sama.
+Di **1.1.0**, setelah membaca file Askboss menyerahkan draf daftar tugas, bukan langsung bekerja atau bertanya berkali-kali. Ubah, hapus, atau tambah tugas dengan bahasamu sendiri, lalu setujui; hanya tugas yang disetujui yang dijalankan. Di **1.0.0**, Askboss mempertahankan cakupan yang disepakati saat periode tutup buku berubah, dan pemeriksaan rekonsiliasi mulai menandai nominal yang gagal dibaca.
 
-Setiap pratinjau koreksi kini punya kode persetujuan sendiri. Kalau masih memegang pratinjau dari versi lama, buat ulang dan setujui pratinjau yang baru sebelum menerapkan koreksi. [Changelog](CHANGELOG.md#100-2026-11-29) · [Rilis dan zip pemasangan](https://github.com/redsandr/fskill/releases/tag/v1.0.0)
+Setiap pratinjau koreksi kini punya kode persetujuan sendiri. Kalau masih memegang pratinjau dari versi lama, buat ulang dan setujui pratinjau yang baru sebelum menerapkan koreksi. [Changelog](CHANGELOG.md#110-2026-11-29) · [Rilis dan zip pemasangan](https://github.com/redsandr/fskill/releases/tag/v1.1.0)
 
 ## Yang kamu dapat
 
 - **Temuan yang bisa diperiksa.** Lihat file, sheet, atau baris sumber di balik jawabannya.
 - **Pratinjau jika perlu koreksi.** Agent menunjukkan usulan jurnal dan dampaknya pada saldo. Dalam alur koreksi fskill, agent meminta kamu menyetujui pratinjaunya sebelum menerapkan koreksi.
 - **Lembar bukti.** Isinya daftar file, pemeriksaan, temuan, dan hal yang masih perlu dikonfirmasi supaya orang lain bisa meninjau hasilnya.
-- **Askboss untuk target luas.** Ketik `fskill askboss: …` dan agent menyepakati keputusan, sumber, dan penyetuju bersamamu lewat ronde pertanyaan singkat sebelum menyusun rencana. [Cara kerja](docs/cara-kerja.md#askboss-sepakati-keputusan-sebelum-rencana).
+- **Askboss untuk target luas.** Ketik `fskill askboss: …` dan agent membaca file, lalu memberimu daftar tugas untuk diubah dan disetujui sebelum ada pekerjaan yang dimulai. [Cara kerja](docs/cara-kerja.md#askboss-daftar-tugas-disetujui-dulu).
 
 ## Demo
 
@@ -27,7 +27,7 @@ Kelima demo memakai data fiktif. Semua bisa dirender ulang dengan `python tools/
 
 ### Askboss: tanya dulu sebelum mengubah
 
-“Bantu persiapkan tutup buku November.” Tanpa Askboss, setiap rekomendasi AI di-OK-kan, file membengkak jadi 14 sheet dan 2.300 rumus, dan pemiliknya tidak lagi paham filenya sendiri. Dengan Askboss, agent membaca file dulu, lalu bertanya dalam ronde singkat dengan satu rekomendasi per pertanyaan. Pohon keputusan berubah warna sesuai jawaban, pajak menunggu konsultan tanpa menghambat yang lain, dan file Excel tetap belum diubah sampai rencana disetujui.
+“Bantu persiapkan tutup buku November.” Tanpa Askboss, setiap rekomendasi AI di-OK-kan, file membengkak jadi 14 sheet dan 2.300 rumus, dan pemiliknya tidak lagi paham filenya sendiri. Dengan Askboss, agent membaca file dulu, lalu bertanya dalam ronde singkat dengan satu rekomendasi per pertanyaan. Pohon keputusan berubah warna sesuai jawaban, pajak menunggu konsultan tanpa menghambat yang lain, dan file Excel tetap belum diubah sampai rencana disetujui. Sejak 1.1.0, ronde pertanyaan diganti daftar tugas yang kamu edit dan setujui; animasi ini masih menampilkan ronde versi sebelumnya.
 
 ![Dua babak: tanpa Askboss file Excel jadi padat dan membingungkan; dengan Askboss agent bertanya bertahap, pohon keputusan terisi, dan file tetap belum diubah.](assets/demo-askboss.gif)
 
@@ -59,7 +59,7 @@ Sheet penjualan harian berisi 180 baris. fskill menampilkan ringkasan tiap sheet
 
 ## Cara kerja
 
-Agent memeriksa file dan periode yang tersedia, mencocokkan angka, lalu menelusuri selisih sampai ke baris sumber. Untuk pekerjaan besar, agent menyimpan rencana dan mencatat rujukan bukti untuk langkah yang selesai. Hasil, pratinjau, dan rencana masuk ke `fskill-output/` di samping data. Untuk target luas yang keputusannya belum jelas, minta Askboss: agent menyepakati keputusan, sumber, dan penyetuju bersamamu sebelum menyusun rencana. [Cara kerja Askboss](docs/cara-kerja.md#askboss-sepakati-keputusan-sebelum-rencana).
+Agent memeriksa file dan periode yang tersedia, mencocokkan angka, lalu menelusuri selisih sampai ke baris sumber. Untuk pekerjaan besar, agent menyimpan rencana dan mencatat rujukan bukti untuk langkah yang selesai. Hasil, pratinjau, dan rencana masuk ke `fskill-output/` di samping data. Untuk target luas yang keputusannya belum jelas, minta Askboss: agent memberimu daftar tugas untuk diedit dan disetujui, lalu hanya menjalankan tugas yang disetujui. [Cara kerja Askboss](docs/cara-kerja.md#askboss-daftar-tugas-disetujui-dulu).
 
 ![Alur dari pertanyaan awal dan pemeriksaan sumber sampai pratinjau, persetujuan, dan lembar bukti.](assets/flow.svg)
 
@@ -90,7 +90,7 @@ python examples/make_example.py migrasi ./fskill-example
 
 Ganti `migrasi` dengan `kas` untuk kasus kas kecil, `mei` untuk demo bahan rapat, atau `rekap-rusak` untuk rekonsiliasi dengan data yang belum lengkap. Lihat [14 contoh fiktif dan kunci jawabannya](examples/README.md).
 
-**Coba Askboss.** Di folder `fskill-example/migrasi` yang sama, ketik `fskill askboss: tim mau pindah ke file baru bulan depan`. Agent akan bertanya dalam ronde singkat sebelum menyusun rencana.
+**Coba Askboss.** Di folder `fskill-example/migrasi` yang sama, ketik `fskill askboss: tim mau pindah ke file baru bulan depan`. Agent menampilkan daftar tugas; balas dengan perubahan, misalnya "hapus 5, tambah cek per cabang", lalu setujui.
 
 ## Tetap terbaru
 

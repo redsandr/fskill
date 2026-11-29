@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-11-29)
+
+Askboss hands over a to-do list first.
+
+- After reading the files, Askboss no longer starts working or holds several question rounds. It gives a draft to-do list: each task with what is done, why, who, the check, its size, and any decision it needs with one recommendation on that task. The user changes, removes or adds tasks and approves; only approved tasks run, one at a time. At most one short round of questions remains, for a goal too unclear to list any task.
+- Plans take two new step statuses: `usulan` / `proposed` (on the draft list, not approved) and `batal` / `dropped` (removed by the user, kept visible). `plan --check` rejects a proposed or dropped step that names evidence. `plan --todo` prints the list in one line per task for the user to edit. The approval is recorded in the plan under `### Persetujuan to-do`.
+- Approving the to-do list approves that work only; corrections still need their own preview and approval.
+- Askboss scenarios follow the new flow: a draft list on the first turn, an edit that asks for approval again, no evidence or apply before approval, and a recorded approval in the migration plan. A new `edit-todo` scenario removes and adds tasks.
+
 ## 1.0.0 (2026-11-29)
 
 - Continue Askboss discovery when a close period changes. Carry forward the decisions that still apply and reopen checks that depend on the new period.

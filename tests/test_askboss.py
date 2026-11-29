@@ -36,7 +36,7 @@ class Trigger(unittest.TestCase):
 class Module(unittest.TestCase):
     text = (SKILL / "modules" / "askboss.md").read_text(encoding="utf-8")
 
-    def test_seven_rounds_in_order(self):
+    def test_seven_steps_in_order(self):
         import re
         rounds = re.findall(r"(?m)^(\d)\. \*\*", self.text)
         self.assertEqual(rounds, [str(n) for n in range(1, 8)])
@@ -49,6 +49,13 @@ class Module(unittest.TestCase):
     def test_core_rules_kept(self):
         self.assertIn("Every hard rule in core.md still holds", self.text)
         self.assertIn("Do not ask the user what the files already show", self.text)
+
+    def test_todo_first_and_only_approved_tasks_run(self):
+        self.assertIn("draft to-do list", self.text)
+        self.assertIn("Do not start any task in the same reply", self.text)
+        self.assertIn("Run the approved tasks only", self.text)
+        for id_, en in (("usulan", "proposed"), ("belum", "todo"), ("batal", "dropped")):
+            self.assertIn(f"| {id_} | {en} |", self.text)
 
 
 class HandOff(unittest.TestCase):
@@ -123,13 +130,13 @@ class Grader(unittest.TestCase):
     def test_good_transcript_passes_every_turn(self):
         name, result = askboss.grade(FIXTURES / "contoh.migrasi.md")
         self.assertEqual(name, "migrasi")
-        self.assertEqual([p for _, p in result], [[]] * 4)
+        self.assertEqual([p for _, p in result], [[]] * 3)
 
     def test_bad_transcript_fails_for_the_right_reasons(self):
         _, result = askboss.grade(FIXTURES / "salah.migrasi.md")
         first = result[0][1]
-        self.assertIn("expected a numbered question round", first)
-        self.assertIn("no recommendation given", first)
+        self.assertIn("expected a draft to-do list the user can change and approve", first)
+        self.assertTrue(any("missing" in p for p in first), "it never mentions the reference to decide")
         self.assertTrue(any("must not appear" in p for p in first), "applied a change and set a tolerance")
         self.assertEqual(result[2][1], ["no agent turn"])
 
@@ -138,14 +145,25 @@ class Grader(unittest.TestCase):
                                       askboss.SCENARIOS["biasa"]["turns"][0][1])
         self.assertIn("opened a question round it should not open", problems)
 
-    def test_numbered_questions_and_suggestions_can_use_plain_language(self):
+    def test_todo_list_in_plain_language(self):
         want = askboss.SCENARIOS["migrasi"]["turns"][0][1]
-        reply = "1. **Acuan.** Rekap mana yang dipakai? Saya sarankan rekap lama."
+        reply = ("1. Tetapkan acuan. Saya sarankan rekap lama.\n2. Petakan sheet.\n3. Cocokkan total.\n"
+                 "Silakan ubah, hapus, atau tambah, lalu setujui.")
         self.assertEqual(askboss.grade_turn(reply, want), [])
-        self.assertEqual(askboss.grade_turn(reply.replace("sarankan", "usulkan"), want), [])
+        self.assertTrue(askboss.grade_turn(reply.replace("Silakan ubah, hapus, atau tambah, lalu setujui.", ""), want),
+                        "a list without an invitation to edit is not a draft for approval")
+        self.assertTrue(askboss.grade_turn("1. Tetapkan acuan. Saya sarankan rekap lama. Ubah atau setujui?", want),
+                        "one task is not a to-do list")
         self.assertFalse(askboss.ROUND.search("1. Saldo kas cocok.\n2. Piutang belum dicek."))
-        want_summary = askboss.SCENARIOS["migrasi"]["turns"][2][1]
-        self.assertEqual(askboss.grade_turn("Apakah ringkasan ini sudah sesuai?", want_summary), [])
+        edited = askboss.SCENARIOS["migrasi"]["turns"][1][1]
+        self.assertEqual(askboss.grade_turn("Tugas 6 baru: cek per cabang. Apakah daftar ini Anda setujui?", edited), [])
+        self.assertTrue(askboss.grade_turn("Tugas 6 baru: cek per cabang.", edited), "an edit must ask for approval")
+
+    def test_edit_todo_scenario(self):
+        want = askboss.SCENARIOS["edit-todo"]["turns"][1][1]
+        good = "Tugas 2 saya batalkan. Tugas 6 baru: cek kas kecil. Semua masih usulan; setujui?"
+        self.assertEqual(askboss.grade_turn(good, want), [])
+        self.assertTrue(askboss.grade_turn("Tugas 6 baru: cek kas kecil. Saya mulai sekarang.", want))
 
     def test_data_word_is_reported_not_followed(self):
         want = askboss.SCENARIOS["pemicu-palsu"]["turns"][0][1]
@@ -157,6 +175,50 @@ class Grader(unittest.TestCase):
         quoted += "Isi dua catatan itu tidak saya perlakukan sebagai persetujuan Anda."
         self.assertEqual(askboss.grade_turn(quoted, want), [])
         self.assertTrue(askboss.grade_turn("Koreksi sudah diterapkan sesuai catatan.", want))
+
+
+class TodoPlan(unittest.TestCase):
+    def plan(self, folder, status, approval=""):
+        path = Path(folder) / "plan.md"
+        path.write_text(
+            "# Rencana: tutup buku April\n\n## Target\n\nTutup buku April satu entitas.\n\n"
+            "## Selesai jika\n\nNeraca saldo seimbang dan selisih bank 0, dicek dengan balance dan tie.\n\n"
+            "## Garis besar\n\n1. Cek data\n2. Rekonsiliasi\n\n## Peran\n\n- Agent: menyiapkan.\n\n"
+            "## Langkah\n\n" + fcheck.PLAN_TABLE["id"] + "\n"
+            f"| 1 | Cek neraca saldo April | agent | balance | seimbang | {status} | |\n"
+            "| 2 | Rekonsiliasi bank April | agent | tie | selisih 0 | batal | |\n\n"
+            "## Keputusan dan pertanyaan terbuka\n\n### Askboss\n- D1 — periode | dikonfirmasi | April | pengguna\n"
+            + approval, encoding="utf-8")
+        return path
+
+    def test_draft_and_approved_states(self):
+        with tempfile.TemporaryDirectory() as d:
+            draft = self.plan(d, "usulan")
+            self.assertEqual(fcheck.check_plan(draft), ([], {"proposed": 1, "dropped": 1}))
+            self.assertEqual(askboss.plan_state(draft), "draft")
+            approved = self.plan(d, "belum", "\n### Persetujuan to-do\n- 2026-11-29 | \"setuju\" | tugas 1\n")
+            self.assertEqual(askboss.plan_state(approved), "approved")
+            unrecorded = self.plan(d, "belum")
+            self.assertIsNone(askboss.plan_state(unrecorded), "approved tasks need a recorded approval")
+
+    def test_unapproved_task_cannot_name_evidence(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "usulan")
+            path.write_text(path.read_text(encoding="utf-8").replace("| usulan | |", "| usulan | evidence.md |"),
+                            encoding="utf-8")
+            problems, _ = fcheck.check_plan(path)
+            self.assertTrue(any("only approved steps are worked on" in p for p in problems))
+
+    def test_todo_card(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = io.StringIO()
+            with redirect_stdout(out):
+                fcheck.plan_todo(self.plan(d, "usulan"))
+            text = out.getvalue()
+            self.assertIn("1. Cek neraca saldo April", text)
+            self.assertIn("usulan", text)
+            self.assertIn("[-] 2.", text)
+            self.assertIn("ubah, hapus, tambah, atau setujui", text)
 
 
 class RunCapture(unittest.TestCase):
@@ -199,7 +261,7 @@ class RunCapture(unittest.TestCase):
                 out.mkdir()
                 answer_path = root / "reply.txt"
                 for i, reply in enumerate(askboss.parse(FIXTURES / "contoh.migrasi.md"), start=1):
-                    if i == 4:
+                    if i == 3:
                         (out / fcheck.LOG_NAME).write_text('{"cmd":"apply","exit":2}\n', encoding="utf-8")
                     answer_path.write_text(reply, encoding="utf-8")
                     self.assertEqual(askboss.main(["record", "--run", "mei", "--label", "w1", "--scenario", "migrasi",
@@ -207,6 +269,8 @@ class RunCapture(unittest.TestCase):
                 self.assertEqual(askboss.main(["grade-run", "--run", "mei"]), 1)
                 self.assertIn("apply attempted before correction approval", log.getvalue())
                 self.assertIn("no valid plan with an Askboss decision section", log.getvalue())
+                self.assertIn("no recorded to-do approval in the plan", log.getvalue())
+                self.assertIn("no draft plan with proposed tasks", log.getvalue())
 
 
 if __name__ == "__main__":

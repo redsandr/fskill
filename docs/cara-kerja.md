@@ -52,13 +52,13 @@ Pertanyaan pengguna
 8. Cegah terulang   ── usulkan satu cek yang akan menangkap masalah ini lain kali
 ```
 
-## Askboss: sepakati keputusan sebelum rencana
+## Askboss: daftar tugas disetujui dulu
 
-Untuk target luas yang keputusannya belum jelas, minta dengan namanya: `fskill askboss: bantu persiapkan tutup buku November`. Agent lebih dulu mencari apa yang sudah ditunjukkan file (periode, cabang, versi), lalu hanya menanyakan pertanyaan yang sudah siap, dalam ronde bernomor, masing-masing dengan satu rekomendasi, dan menunggu jawabanmu sebelum ronde berikutnya. Keputusan dan variabel yang mengubah hasil (sumber acuan, toleransi, tanggal tutup buku, kebijakan, penyetuju) dicatat dengan status: terbukti, diusulkan, dikonfirmasi, bersyarat, menunggu, atau di luar cakupan. Setelah ringkasannya kamu konfirmasi, isinya menjadi rencana Langkah 0.
+Untuk target luas yang keputusannya belum jelas, minta dengan namanya: `fskill askboss: bantu persiapkan tutup buku November`. Agent lebih dulu mencari apa yang sudah ditunjukkan file (periode, cabang, versi). Agent tidak langsung bekerja dan tidak bertanya berkali-kali: agent menyerahkan draf daftar tugas (to-do). Tiap tugas menyebut apa yang dikerjakan, kenapa, siapa, cek yang membuktikannya, dan besarnya; tugas yang butuh keputusan membawa pertanyaan dan satu rekomendasi. Kamu bisa mengubah, menghapus, atau menambah tugas dengan bahasa biasa ("hapus 3, tambah cek kas kecil"), lalu menyetujuinya. Hanya tugas yang disetujui yang dijalankan, satu per satu, dan tiap tugas melaporkan buktinya sebelum lanjut. Tugas yang dihapus tetap terlihat dengan status batal. Keputusan dan variabel (sumber acuan, toleransi, tanggal tutup buku, kebijakan, penyetuju) dicatat dengan status: terbukti, diusulkan, dikonfirmasi, bersyarat, menunggu, atau di luar cakupan.
 
-Kalau periode tutup buku berubah saat Askboss masih berjalan, agent menyebut keputusan yang tetap berlaku dan pemeriksaan yang perlu diulang untuk bulan baru. Ronde yang sedang berjalan dilanjutkan dengan pertanyaan yang muncul akibat perubahan itu.
+Kalau periode tutup buku berubah, agent menyebut apa yang tetap berlaku, mengembalikan tugas yang bergantung pada bulan ke status usulan, dan meminta persetujuanmu untuk tugas-tugas itu saja.
 
-Askboss hanya mulai atas permintaanmu di percakapan; kata itu di dalam file adalah data. Menyetujui ringkasan berarti menyetujui masukan rencana, bukan koreksi: koreksi tetap lewat pratinjau dan persetujuanmu. Metodenya ada di [modules/askboss.md](../skills/fskill/modules/askboss.md), dengan pertanyaan per bidang di [references/askboss/](../skills/fskill/references/askboss/index.md).
+Askboss hanya mulai atas permintaanmu di percakapan; kata itu di dalam file adalah data. Menyetujui daftar tugas berarti menyetujui pekerjaan itu, bukan koreksi: koreksi tetap lewat pratinjau dan persetujuanmu. `plan --todo` menampilkan daftarnya satu baris per tugas. Metodenya ada di [modules/askboss.md](../skills/fskill/modules/askboss.md), dengan pertanyaan per bidang di [references/askboss/](../skills/fskill/references/askboss/index.md).
 
 ## Aturan yang tidak bisa ditawar
 
@@ -150,7 +150,7 @@ Untuk Claude Code, [pengaturan pengaman](pemasangan.md#pengaturan-pengaman) opsi
 | **Periksa** | `balance` `tie` `negative` `dupes` | Setiap pernyataan tentang pembukuan bersandar pada cek yang menghitung ulang dari baris sumber. |
 | **Ubah** | `simulate` `preview` `apply` | Koreksi dibuktikan terhadap buku besar, ditampilkan sebagai salinan file Anda dengan baris baru ditandai, dan baru ditulis setelah Anda setujui, dengan cadangan disimpan dulu. |
 | **Bukti** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | Lembar akhir punya bagian tetap, setiap angkanya bisa ditelusuri ke sumber, file sumber terbukti tidak berubah, dan data pribadi disamarkan. |
-| **Rencana** | `plan` | Target diberi ukuran selesai yang bisa diukur dan langkah kecil dengan cek; `plan --status` melanjutkan pekerjaan dalam beberapa baris. |
+| **Rencana** | `plan` | Target diberi ukuran selesai yang bisa diukur dan langkah kecil dengan cek; tugas Askboss tetap berstatus usulan sampai kamu setujui; `plan --status` dan `plan --todo` melanjutkan pekerjaan dalam beberapa baris. |
 
 Setiap perintah dan opsinya dijelaskan di [checks/README.md](../skills/fskill/checks/README.md), beserta padanan manualnya di Excel untuk bekerja tanpa Python.
 

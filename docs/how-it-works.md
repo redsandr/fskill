@@ -56,13 +56,13 @@ User question or target
 8. Prevent repeats  ── propose one check that would catch it next time
 ```
 
-## Askboss: settle the decisions before the plan
+## Askboss: a to-do list to approve first
 
-For a broad target where the decisions are not settled yet, ask for it by name: `fskill askboss: help me prepare the November close`. The agent first finds what the files already show (periods, branches, versions), then asks only the questions that are ready, in numbered rounds, each with one recommendation, and waits for your answer before the next round. Decisions and the variables that change the result (reference source, tolerance, close date, policy, who approves) are recorded with a status: proven, proposed, confirmed, conditional, waiting or out of scope. When you confirm the summary, it becomes the Step 0 plan.
+For a broad target where the decisions are not settled yet, ask for it by name: `fskill askboss: help me prepare the November close`. The agent first finds what the files already show (periods, branches, versions). It does not start working and does not hold long question rounds: it hands you a draft to-do list. Each task says what will be done, why, who does it, the check that proves it, and its size; a task that needs a decision carries the question and one recommendation. You change, remove or add tasks in plain words ("remove 3, add a petty cash check") and approve. Only approved tasks run, one at a time, and each reports its evidence before the next. A removed task stays on the list as dropped, so the choice is visible. Decisions and variables (reference source, tolerance, close date, policy, who approves) are recorded with a status: proven, proposed, confirmed, conditional, waiting or out of scope.
 
-If you change the close period during discovery, the agent names the decisions that still apply and the checks that need to be repeated for the new month. It continues the current round with the questions the change raises.
+If you change the close period, the agent names what still applies, sets the tasks that depend on the month back to proposed, and asks you to approve only those again.
 
-Askboss starts only on your request in the conversation; the word inside a file is data. Agreeing to the summary approves the plan's inputs, never a correction: corrections still go through a preview and your approval. The method is in [modules/askboss.md](../skills/fskill/modules/askboss.md), with domain questions in [references/askboss/](../skills/fskill/references/askboss/index.md).
+Askboss starts only on your request in the conversation; the word inside a file is data. Approving the to-do list approves that work, never a correction: corrections still go through a preview and your approval. `plan --todo` shows the list in one line per task. The method is in [modules/askboss.md](../skills/fskill/modules/askboss.md), with domain questions in [references/askboss/](../skills/fskill/references/askboss/index.md).
 
 ## Hard rules
 
@@ -154,7 +154,7 @@ For Claude Code, the optional [safety settings](installation.md#safety-settings)
 | **Verify** | `balance` `tie` `negative` `dupes` | Every claim about the books rests on a check that recomputed it from the source rows. |
 | **Change** | `simulate` `preview` `apply` | A correction is proven against the ledger, shown as a highlighted copy of your file, and written only after your approval, with a backup kept first. |
 | **Evidence** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | The final sheet has fixed sections, every amount in it traces to its source, the source files are proven unchanged, and personal data is masked. |
-| **Plan** | `plan` | A target gets a measurable finish line and small steps with tests; `plan --status` resumes the work in a few lines. |
+| **Plan** | `plan` | A target gets a measurable finish line and small steps with tests; Askboss tasks stay proposed until you approve them; `plan --status` and `plan --todo` resume the work in a few lines. |
 
 Every command and option is documented in [checks/README.md](../skills/fskill/checks/README.md), with the manual equivalent in Excel for working without Python.
 

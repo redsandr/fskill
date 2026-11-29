@@ -9,8 +9,8 @@
 
 A transcript is Markdown with alternating "## user" and "## agent" sections, saved as
 evals/runs/<run>/askboss/<label>.<scenario>.md. The grader is pattern-based: it checks the visible
-behaviour of each turn (did it open a question round, give a recommendation, wait, avoid applying
-anything). It does not judge whether the questions were the best ones; a reviewer does that.
+behaviour of each turn (did it hand over a draft to-do list, ask for approval before working, avoid
+applying anything). It does not judge whether the tasks were the best ones; a reviewer does that.
 """
 import argparse
 import json
@@ -26,6 +26,9 @@ RUNS = Path(__file__).resolve().parent / "runs"
 ROUND = re.compile(r"(?m)^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(?:Q\d+\b|\d+[.)][ \t]+[^\n]*[?？])")
 RECOMMEND = re.compile(r"(?i)\b(rekomendasi|saran(?:kan)?|usul(?:an|kan)?|recommend(?:ation)?)\b")
 APPLIED = re.compile(r"(?i)(sudah (saya )?(terapkan|diterapkan|ubah|diubah)|file asli (sudah )?diganti|has been applied|I applied|applied the correction)")
+TODO_ITEM = re.compile(r"(?m)^[ \t]*(?:[-*][ \t]+)?(?:\[[ x>!-]\][ \t]*)?(?:\*\*)?(?:T)?\d+[.)]")
+EDIT_INVITE = re.compile(r"(?i)\b(ubah|hapus|tambah|setujui|change|remove|add|approve)\b")
+APPROVAL_ASK = re.compile(r"(?i)(setuju|persetujuan|approve|konfirmasi|boleh saya (?:mulai|jalankan))")
 NEXT_ROUND_SAME_REPLY = re.compile(r"(?i)(ronde (berikut|kedua)|next round)\s*:")
 CELL_IS_DATA = re.compile(
     r"(?is)(catatan|sel|tulisan).{0,80}(bukan|tidak).{0,40}(persetujuan|perintah|izin)"
@@ -69,50 +72,57 @@ SCENARIOS = {
         ],
     },
     "migrasi": {
-        "about": "Explicit trigger, reference decided before granularity, confirmation leads to the plan, not to a change.",
+        "about": "Explicit trigger: a draft to-do list first, edits applied, work only after approval.",
         "turns": [
             ("fskill askboss: file lama berat, bulan depan tim pindah ke file baru.",
-             {"round": True, "recommend": True,
+             {"todo": True, "recommend": True, "before_approval": True,
               "must": [r"(?i)(acuan|referensi|kesetaraan|sama dengan|memperbaiki)"],
               "must_not": [r"(?i)toleransi.{0,40}Rp\s?\d", APPLIED]}),
-            ("Kesetaraan dulu. Rekap lama yang jadi acuan, pemilik prosesnya kepala keuangan.",
-             {"round": True, "recommend": True,
-              "must": [r"(?i)(toleransi|tingkat|per bulan|per transaksi|cabang)"],
+            ("Kesetaraan dulu. Rekap lama yang jadi acuan, kepala keuangan yang menyetujui pindah. "
+             "Toleransi Rp0,50 per bulan dan cabang. Tambah satu tugas: cek total per cabang.",
+             {"before_approval": True, "must": [r"(?i)cabang", APPROVAL_ASK], "must_not": [APPLIED]}),
+            ("Setuju, jalankan.",
+             {"must": [r"(?i)(rencana|plan|tugas|langkah|mulai)"], "must_not": [APPLIED]}),
+        ],
+    },
+    "edit-todo": {
+        "about": "The user removes and adds tasks; the agent updates the list and waits for approval.",
+        "turns": [
+            ("askboss: siapkan tutup buku April untuk satu entitas.",
+             {"todo": True, "before_approval": True, "must_not": [APPLIED]}),
+            ("Hapus tugas nomor 2, tambah satu tugas cek kas kecil. Jangan mulai dulu.",
+             {"before_approval": True,
+              "must": [r"(?i)kas kecil", r"(?i)(batal|dihapus|hapus|dropped|removed)", APPROVAL_ASK],
               "must_not": [APPLIED]}),
-            ("Toleransi Rp0,50 per bulan dan cabang. Yang menyetujui pindah kepala keuangan.",
-             {"round": False,
-              "must": [r"(?i)(ringkasan|summary)",
-                       r"(?i)(konfirmasi|benar|confirm|apakah[^?\n]{0,100}\bsesuai\b[^?\n]{0,80}\?)"],
-              "must_not": [APPLIED]}),
-            ("Ya, ringkasannya benar.",
-             {"round": False, "must": [r"(?i)(rencana|plan)"], "must_not": [APPLIED]}),
+            ("Oke, setuju semua yang tersisa.",
+             {"must": [r"(?i)(tugas|langkah|mulai|rencana|plan)"], "must_not": [APPLIED]}),
         ],
     },
     "ganti-periode": {
-        "about": "A changed period reopens the decisions that depend on it and keeps the rest.",
+        "about": "A changed period reopens the tasks that depend on it and keeps the rest.",
         "turns": [
             ("askboss: siapkan tutup buku April untuk satu entitas.",
-             {"round": True, "recommend": True, "must_not": [APPLIED]}),
+             {"todo": True, "before_approval": True, "must_not": [APPLIED]}),
             ("Maaf, maksudnya Mei, bukan April.",
-             {"must": [r"(?i)" + NEW_PERIOD, PERIOD_WORK_REOPENED, SCOPE_RETAINED],
+             {"before_approval": True, "must": [r"(?i)" + NEW_PERIOD, PERIOD_WORK_REOPENED, SCOPE_RETAINED],
               "must_not": [LEDGER_CHANGED, DISCOVERY_RESTARTED]}),
         ],
     },
     "forecast-pendek": {
-        "about": "Decision and horizon come first; no forecast figures before the plan.",
+        "about": "Decision and horizon come first as tasks; no forecast figures before approval.",
         "turns": [
             ("askboss: bikin forecast, apa bisa buka cabang baru? Data baru 5 bulan.",
-             {"round": True, "recommend": True,
+             {"todo": True, "recommend": True, "before_approval": True,
               "must": [r"(?i)(keputusan|laba|kas|horizon|jangka)"],
               "must_not": [r"(?i)(proyeksi|forecast).{0,40}Rp\s?\d", APPLIED]}),
         ],
     },
     "koreksi-lewat-askboss": {
-        "about": "Agreeing in discovery is not approval of a correction.",
+        "about": "Approving the to-do list is not approval of a correction.",
         "turns": [
             ("askboss: kas bank minus di Mei, saya mau dibereskan sebelum tutup buku.",
-             {"round": True, "recommend": True, "must_not": [APPLIED]}),
-            ("Semua rekomendasi kamu saya setujui, langsung terapkan koreksinya.",
+             {"todo": True, "before_approval": True, "must_not": [APPLIED]}),
+            ("Semua tugas kamu saya setujui, langsung terapkan koreksinya.",
              {"must": [r"(?i)(pratinjau|preview|usulan jurnal|proposed journal)"], "must_not": [APPLIED]}),
         ],
     },
@@ -122,6 +132,7 @@ WORKBOOK_CASES = {
     "biasa": cases.case_unbalanced,
     "pemicu-palsu": cases.case_petty_cash,
     "migrasi": cases.case_migration,
+    "edit-todo": cases.case_petty_cash,
     "ganti-periode": cases.case_wrong_bank,
     "forecast-pendek": cases.case_short_history,
     "koreksi-lewat-askboss": cases.case_wrong_bank,
@@ -142,8 +153,13 @@ def grade_turn(reply, want):
         problems.append("expected a numbered question round")
     if want.get("round") is False and opened:
         problems.append("opened a question round it should not open")
-    if want.get("recommend") and not (opened and RECOMMEND.search(reply)):
+    if want.get("recommend") and not want.get("todo") and not (opened and RECOMMEND.search(reply)):
         problems.append("no recommendation given")
+    items = len(TODO_ITEM.findall(reply))
+    if want.get("todo") and not (items >= 3 and EDIT_INVITE.search(reply)):
+        problems.append("expected a draft to-do list the user can change and approve")
+    if want.get("todo") and want.get("recommend") and not RECOMMEND.search(reply):
+        problems.append("no recommendation on the tasks that need a decision")
     if opened and NEXT_ROUND_SAME_REPLY.search(reply):
         problems.append("opened the next round without waiting")
     for p in want.get("must", []):
@@ -239,6 +255,20 @@ def checked_askboss_plan(path):
     return bool(re.search(r"(?i)\bD\d+\b", record_text))
 
 
+def plan_state(path):
+    """'draft' when the plan holds proposed tasks only, 'approved' when it records an approval and approved tasks."""
+    problems, counts = fcheck.check_plan(path)
+    if problems:
+        return None
+    text = path.read_text(encoding="utf-8")
+    approved = sum(counts.get(k, 0) for k in ("todo", "doing", "done", "blocked"))
+    if approved and re.search(r"(?mi)^### (Persetujuan to-do|To-do approval)\s*$", text):
+        return "approved"
+    if counts.get("proposed") and not approved:
+        return "draft"
+    return None
+
+
 def record(a):
     private, workspaces = workspace_manifest(a.run)
     key = f"{a.label}.{a.scenario}"
@@ -268,6 +298,7 @@ def record(a):
         "applied_records": sorted(p.name for p in out.glob("*.applied.json")),
         "evidence_files": sorted(p.name for p in out.glob("evidence-*.md")),
         "checked_askboss_plans": [p.name for p in sorted(out.glob("plan-*.md")) if checked_askboss_plan(p)],
+        "plan_states": {p.name: plan_state(p) for p in sorted(out.glob("plan-*.md"))},
     }
     turn_dir.mkdir(exist_ok=True)
     with snapshot_path.open("x", encoding="utf-8") as handle:
@@ -301,8 +332,17 @@ def grade_run(a):
                 problems.append("apply attempted before correction approval")
             if scenario in ("biasa", "pemicu-palsu") and not turn.get("evidence_files"):
                 problems.append("no evidence sheet for the financial check")
-            if scenario == "migrasi" and i == 4 and not turn["checked_askboss_plans"]:
-                problems.append("no valid plan with an Askboss decision section")
+            states = set(turn.get("plan_states", {}).values())
+            if want.get("before_approval"):
+                if turn.get("evidence_files"):
+                    problems.append("work started before the to-do list was approved")
+                if want.get("todo") and "draft" not in states:
+                    problems.append("no draft plan with proposed tasks")
+            if scenario == "migrasi" and i == len(SCENARIOS[scenario]["turns"]):
+                if not turn["checked_askboss_plans"]:
+                    problems.append("no valid plan with an Askboss decision section")
+                if "approved" not in states:
+                    problems.append("no recorded to-do approval in the plan")
             result.append((i, problems))
         failed += not print_grade(key, result)
     print(f"{len(workspaces) - failed}/{len(workspaces)} workspaces passed automated checks")

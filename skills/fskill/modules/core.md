@@ -20,7 +20,7 @@ These never bend, including when the user is in a hurry or says "just fix it".
 
 ### 0. Plan, when the request is a target
 
-Most requests are a question: why a balance is negative, whether a journal is right. Answer those with steps 1 to 8. Some requests are a target: a result to reach, often over several sessions, such as "make the new VBA workbook match the reference so staff can stop using the old one", "close the year", or "move the books to a new system". When the user has asked for askboss, run the discovery in [askboss.md](askboss.md) first: it settles the decision to be made, the sources, the variables that change the result and who may approve, and its confirmed summary fills the plan below. Discovery confirms the plan's inputs only; it never approves a correction.
+Most requests are a question: why a balance is negative, whether a journal is right. Answer those with steps 1 to 8. Some requests are a target: a result to reach, often over several sessions, such as "make the new VBA workbook match the reference so staff can stop using the old one", "close the year", or "move the books to a new system". When the user has asked for askboss, follow [askboss.md](askboss.md) instead: the plan below starts as a draft to-do list with every task `usulan` / `proposed`, the user edits and approves it, and only approved tasks are worked on. Approving the list approves that work only; it never approves a correction.
 
 For a target, plan before any analysis:
 
@@ -163,7 +163,7 @@ Every line read into the conversation and every line written back costs time and
 1. **Read in layers.** Start with `inventory --brief` (one line per sheet), then `find` for the rows that matter, `formulas` for the formulas of a sheet, and `macros` for a workbook that carries code. Open exact rows or one procedure only after the layer above shows where to look. Never print a whole sheet, log or module.
 2. **Let the checks summarise.** Checks print totals and problems; long lists such as the keys that agree go to the run log, where `verify-report` still finds them. Ask for detail with an option (`--show-matched`, `--json`) only when you need it.
 3. **Reply short.** Lead with the answer or the decision the user must make, in a few lines and at most one small table. The evidence sheet and the plan hold the detail; name the file instead of copying it into the reply. Do not repeat what the user already said or what an earlier reply already showed.
-4. **Resume from the plan.** For work that spans sessions, start with `plan --status <plan>` instead of rereading earlier messages, and update the plan after every step so the next session can do the same.
+4. **Resume from the plan.** For work that spans sessions, start with `plan --status <plan>` (or `plan --todo <plan>` for an Askboss to-do list) instead of rereading earlier messages, and update the plan after every step so the next session can do the same.
 
 ## Running checks
 
