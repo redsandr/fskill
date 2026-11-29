@@ -13,6 +13,7 @@ Pakai fskill saat saldo terlihat janggal, dua laporan berbeda, atau timmu mau pi
 - **Temuan yang bisa diperiksa.** Lihat file, sheet, atau baris sumber di balik jawabannya.
 - **Pratinjau jika perlu koreksi.** Agent menunjukkan usulan jurnal dan dampaknya pada saldo. Dalam alur koreksi fskill, agent meminta kamu menyetujui pratinjaunya sebelum menerapkan koreksi.
 - **Lembar bukti.** Isinya daftar file, pemeriksaan, temuan, dan hal yang masih perlu dikonfirmasi supaya orang lain bisa meninjau hasilnya.
+- **Askboss untuk target luas.** Ketik `fskill askboss: …` dan agent menyepakati keputusan, sumber, dan penyetuju bersamamu lewat ronde pertanyaan singkat sebelum menyusun rencana. [Cara kerja](docs/cara-kerja.md#askboss-sepakati-keputusan-sebelum-rencana).
 
 ## Demo
 

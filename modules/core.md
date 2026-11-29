@@ -20,7 +20,9 @@ These never bend, including when the user is in a hurry or says "just fix it".
 
 ### 0. Plan, when the request is a target
 
-Most requests are a question: why a balance is negative, whether a journal is right. Answer those with steps 1 to 8. Some requests are a target: a result to reach, often over several sessions, such as "make the new VBA workbook match the reference so staff can stop using the old one", "close the year", or "move the books to a new system". For a target, plan before any analysis:
+Most requests are a question: why a balance is negative, whether a journal is right. Answer those with steps 1 to 8. Some requests are a target: a result to reach, often over several sessions, such as "make the new VBA workbook match the reference so staff can stop using the old one", "close the year", or "move the books to a new system". When the user has asked for askboss, run the discovery in [askboss.md](askboss.md) first: it settles the decision to be made, the sources, the variables that change the result and who may approve, and its confirmed summary fills the plan below. Discovery confirms the plan's inputs only; it never approves a correction.
+
+For a target, plan before any analysis:
 
 ```
 python <skill>/checks/fcheck.py plan <data folder> --target "<the target in one sentence>" --lang id

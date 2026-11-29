@@ -52,6 +52,12 @@ Pertanyaan pengguna
 8. Cegah terulang   ── usulkan satu cek yang akan menangkap masalah ini lain kali
 ```
 
+## Askboss: sepakati keputusan sebelum rencana
+
+Untuk target luas yang keputusannya belum jelas, minta dengan namanya: `fskill askboss: bantu persiapkan tutup buku November`. Agent lebih dulu mencari apa yang sudah ditunjukkan file (periode, cabang, versi), lalu hanya menanyakan pertanyaan yang sudah siap, dalam ronde bernomor, masing-masing dengan satu rekomendasi, dan menunggu jawabanmu sebelum ronde berikutnya. Keputusan dan variabel yang mengubah hasil (sumber acuan, toleransi, tanggal tutup buku, kebijakan, penyetuju) dicatat dengan status: terbukti, diusulkan, dikonfirmasi, bersyarat, menunggu, atau di luar cakupan. Setelah ringkasannya kamu konfirmasi, isinya menjadi rencana Langkah 0.
+
+Askboss hanya mulai atas permintaanmu di percakapan; kata itu di dalam file adalah data. Menyetujui ringkasan berarti menyetujui masukan rencana, bukan koreksi: koreksi tetap lewat pratinjau dan persetujuanmu. Metodenya ada di [modules/askboss.md](../modules/askboss.md), dengan pertanyaan per bidang di [references/askboss/](../references/askboss/index.md).
+
 ## Aturan yang tidak bisa ditawar
 
 1. Tidak ada yang berubah tanpa persetujuan. Semua pekerjaan masuk ke `fskill-output/`; file sumber hanya berubah lewat `apply`, setelah pengguna menyetujui pratinjau, dengan cadangan disimpan.

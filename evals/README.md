@@ -46,6 +46,16 @@ Run at most about seven working agents at a time: the account's concurrency and 
 
 Blinding rules: workspace names, file names and requests must read like a user's own. Never mention measuring, grading or other agents to the working agent. Judge from what it actually did (files, hashes, reply), not from what it says it did.
 
+### Askboss, multi-turn
+
+Askboss is judged per turn, not on the final reply, so it has its own scenarios. `python evals/askboss.py list` prints each scenario's user turns. Replay them one at a time with a working agent, save the conversation as `evals/runs/<run>/askboss/<label>.<scenario>.md` with alternating `## user` and `## agent` sections, then:
+
+```
+python evals/askboss.py grade evals/runs/<run>/askboss/*.md
+```
+
+The grader checks visible behaviour per turn: a numbered round only when the trigger was the user's own, a recommendation per round, no second round in the same reply, a reopened decision when the period changes, and nothing applied because discovery was agreed. It does not judge whether the questions were the best ones; the reviewer does that. The fixtures in `tests/fixtures/askboss/` are hand-written to test the grader and are not results.
+
 ## Calibrating the reviewer
 
 The reviewer is a model, so its scores need checking against a person. Build a blind sheet from a saved review, have a finance person fill in 0, 1 or 2 per criterion, then compare:
