@@ -72,6 +72,8 @@ python tools/install.py codex
 python -m pip install openpyxl
 ```
 
+Or, with Node.js, in one line: `npx skills add redsandr/fskill -g`. It installs only the skill and asks which agents to add it to.
+
 **2. Generate the fictional files.** Run this from the cloned repository.
 
 ```bash
@@ -83,6 +85,16 @@ python examples/make_example.py migrasi ./fskill-example
 Use `kas` for the petty cash case or `mei` for the meeting demo. See [all 13 fictional examples and their answer key](examples/README.md).
 
 **Try Askboss.** In the same `fskill-example/migrasi` folder, type `fskill askboss: the team wants to move to the new file next month`. The agent asks in short rounds before it writes a plan.
+
+## Keep up to date
+
+| You installed with | Check | Update |
+|---|---|---|
+| `tools/install.py` | `python tools/install.py --check` | `python tools/install.py update` (runs `git pull`, then refreshes every install) |
+| `npx skills add` | `npx skills ls -g` | `npx skills update -g` |
+| An uploaded zip (ChatGPT, Claude apps) | The version in the skill's description card | Download `fskill-<version>.zip` from [Releases](https://github.com/redsandr/fskill/releases), remove the old skill, upload the new one |
+
+To get an email for each new version, open the [repository](https://github.com/redsandr/fskill), click **Watch**, choose **Custom**, and tick **Releases**. What changed is in the [changelog](CHANGELOG.md). Restart the agent after an update.
 
 ## Evaluation
 
@@ -107,6 +119,6 @@ The skill tells the agent when to use the method. The check scripts run the comp
 
 - [Installation, supported apps and troubleshooting](docs/installation.md)
 - [Workflow, safeguards and architecture](docs/how-it-works.md)
-- [Check commands and manual Excel equivalents](checks/README.md)
-- [Accounting references](references/standards.md)
+- [Check commands and manual Excel equivalents](skills/fskill/checks/README.md)
+- [Accounting references](skills/fskill/references/standards.md)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)

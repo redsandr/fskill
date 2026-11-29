@@ -1,6 +1,9 @@
 ---
 name: fskill
 description: "Evidence-first method for finance work on real data: bookkeeping and journals, bank and account reconciliation, month-end close, financial statements, spreadsheet migration, budgeting, forecasting and financial analysis. Use when the user asks to check, trace, fix, reconcile, explain, report on, budget or forecast figures from ledgers, bank statements, spreadsheets or accounting exports, or types /fskill. Also plans and tracks larger finance targets step by step, such as moving staff from a heavy workbook to a new VBA workbook or system once its results match the reference. Not for general coding, personal investment advice or filing tax returns."
+license: MIT
+metadata:
+  version: "0.9.0"
 ---
 
 # fskill

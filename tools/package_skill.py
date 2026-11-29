@@ -4,7 +4,7 @@
     python tools/package_skill.py
 
 Writes dist/fskill-<version>.zip with one top-level folder, fskill/, holding only what a working agent needs:
-SKILL.md, LICENSE, modules/, references/ and checks/. The version comes from CHANGELOG.md.
+the folder skills/fskill/ (SKILL.md, LICENSE, modules/, references/, checks/). The version comes from CHANGELOG.md.
 """
 import re
 import sys
@@ -12,6 +12,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SKILL = ROOT / "skills" / "fskill"
 PARTS = ["SKILL.md", "LICENSE", "modules", "references", "checks"]
 
 
@@ -22,7 +23,7 @@ def version():
 
 def files():
     for part in PARTS:
-        p = ROOT / part
+        p = SKILL / part
         if p.is_file():
             yield p
         else:
@@ -35,7 +36,7 @@ def build(out_dir=None):
     out = out_dir / f"fskill-{version()}.zip"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for f in files():
-            z.write(f, Path("fskill") / f.relative_to(ROOT))
+            z.write(f, Path("fskill") / f.relative_to(SKILL))
     return out
 
 

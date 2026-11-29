@@ -30,8 +30,8 @@ Keep your blocklist outside the repository. CI runs the tests on Windows and Ubu
 
 | Change | What it needs |
 |---|---|
-| A fix to a check in `checks/fcheck.py` | A unit test that fails before the fix and passes after |
-| A change to the method in `modules/core.md` | A test case in `evals/` that shows the behaviour, and a line in `evals/RESULTS.md` once it has run |
+| A fix to a check in `skills/fskill/checks/fcheck.py` | A unit test that fails before the fix and passes after |
+| A change to the method in `skills/fskill/modules/core.md` | A test case in `evals/` that shows the behaviour, and a line in `evals/RESULTS.md` once it has run |
 | A new module | A real problem that was solved, rewritten with fictional data, with its own test cases that pass on Claude Haiku |
 | A new agent in the installer | The agent's skills folder from its official documentation, added to `tools/install.py`; then refresh the README tables |
 | Diagrams or demos | Edit the SVG in `assets/` or the relevant renderer under `tools/`, then render again |

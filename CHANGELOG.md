@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 (2026-11-29)
+
+Easier to install and to keep up to date.
+
+- `npx skills add redsandr/fskill` installs only the skill. The skill now lives in `skills/fskill/` (SKILL.md, modules, references, checks, LICENSE), so the skills CLI no longer copies the tests, evaluations, demos and docs into the agent's folder. `npx skills update` updates it.
+- `python tools/install.py --check` lists every fskill install in the agents' folders with its version, and compares it with the latest GitHub release. This is the only command that contacts GitHub, and only when you run it; the skill itself never does.
+- `python tools/install.py update` runs `git pull`, then refreshes every install the installer made. Installs made another way are listed and left alone.
+- SKILL.md carries its version (`metadata.version`), so an install made with npx or by hand also shows its version. A test keeps it equal to the changelog.
+- READMEs and install guides: a "Keep up to date" section for the installer, npx and the uploaded zip, and how to get an email for each release.
+
 ## 0.8.0 (2026-11-29)
 
 Askboss, and demos that are easier to follow.

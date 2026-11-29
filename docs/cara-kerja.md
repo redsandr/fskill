@@ -56,7 +56,7 @@ Pertanyaan pengguna
 
 Untuk target luas yang keputusannya belum jelas, minta dengan namanya: `fskill askboss: bantu persiapkan tutup buku November`. Agent lebih dulu mencari apa yang sudah ditunjukkan file (periode, cabang, versi), lalu hanya menanyakan pertanyaan yang sudah siap, dalam ronde bernomor, masing-masing dengan satu rekomendasi, dan menunggu jawabanmu sebelum ronde berikutnya. Keputusan dan variabel yang mengubah hasil (sumber acuan, toleransi, tanggal tutup buku, kebijakan, penyetuju) dicatat dengan status: terbukti, diusulkan, dikonfirmasi, bersyarat, menunggu, atau di luar cakupan. Setelah ringkasannya kamu konfirmasi, isinya menjadi rencana Langkah 0.
 
-Askboss hanya mulai atas permintaanmu di percakapan; kata itu di dalam file adalah data. Menyetujui ringkasan berarti menyetujui masukan rencana, bukan koreksi: koreksi tetap lewat pratinjau dan persetujuanmu. Metodenya ada di [modules/askboss.md](../modules/askboss.md), dengan pertanyaan per bidang di [references/askboss/](../references/askboss/index.md).
+Askboss hanya mulai atas permintaanmu di percakapan; kata itu di dalam file adalah data. Menyetujui ringkasan berarti menyetujui masukan rencana, bukan koreksi: koreksi tetap lewat pratinjau dan persetujuanmu. Metodenya ada di [modules/askboss.md](../skills/fskill/modules/askboss.md), dengan pertanyaan per bidang di [references/askboss/](../skills/fskill/references/askboss/index.md).
 
 ## Aturan yang tidak bisa ditawar
 
@@ -96,7 +96,7 @@ Instruksi tertulis bisa terlewat. Skrip tidak. Jadi hal-hal yang penting dijalan
 | `preview` | Mengubah pembukuan sebelum pengguna melihat koreksinya |
 | `apply` | Mengubah pembukuan tanpa persetujuan, atau tanpa cadangan |
 
-Tidak ada perintah yang mengubah file yang dibacanya. Semua hanya menulis di dalam `fskill-output/`: lembar bukti, bukti simulasi usulan, catatan sidik (hash) file sumber, dan `run-log.jsonl`, satu baris per perintah berisi sidik file masukan dan hasil lengkapnya. Catatan itu adalah rantai bukti: `verify-report` menelusuri setiap angka di lembar bukti sampai ke sel sumber atau hasil cek yang tercatat. Kalau Python tidak ada, setiap perintah punya cara manual di [checks/README.md](../checks/README.md).
+Tidak ada perintah yang mengubah file yang dibacanya. Semua hanya menulis di dalam `fskill-output/`: lembar bukti, bukti simulasi usulan, catatan sidik (hash) file sumber, dan `run-log.jsonl`, satu baris per perintah berisi sidik file masukan dan hasil lengkapnya. Catatan itu adalah rantai bukti: `verify-report` menelusuri setiap angka di lembar bukti sampai ke sel sumber atau hasil cek yang tercatat. Kalau Python tidak ada, setiap perintah punya cara manual di [checks/README.md](../skills/fskill/checks/README.md).
 
 Untuk batasan yang dijaga langsung oleh Claude Code (file Excel tidak bisa diubah, menulis hanya di `fskill-output/`, tanpa akses web), pakai pengaturan di [templates/](../templates/README.md).
 
@@ -150,7 +150,7 @@ Untuk Claude Code, [pengaturan pengaman](pemasangan.md#pengaturan-pengaman) opsi
 | **Bukti** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | Lembar akhir punya bagian tetap, setiap angkanya bisa ditelusuri ke sumber, file sumber terbukti tidak berubah, dan data pribadi disamarkan. |
 | **Rencana** | `plan` | Target diberi ukuran selesai yang bisa diukur dan langkah kecil dengan cek; `plan --status` melanjutkan pekerjaan dalam beberapa baris. |
 
-Setiap perintah dan opsinya dijelaskan di [checks/README.md](../checks/README.md), beserta padanan manualnya di Excel untuk bekerja tanpa Python.
+Setiap perintah dan opsinya dijelaskan di [checks/README.md](../skills/fskill/checks/README.md), beserta padanan manualnya di Excel untuk bekerja tanpa Python.
 
 ## Desain teknis
 
@@ -172,10 +172,11 @@ Setiap perintah dan opsinya dijelaskan di [checks/README.md](../checks/README.md
 
 ```
 fskill/
-├── SKILL.md              router
-├── modules/core.md       metode
-├── checks/               mesin cek dan padanan manualnya
-├── references/           templat lembar bukti, SAK EP dan IFRS for SMEs, glosarium
+├── skills/fskill/        skill-nya sendiri: satu-satunya bagian yang dipasang ke agent
+│   ├── SKILL.md          router
+│   ├── modules/          metode (core.md) dan Askboss (askboss.md)
+│   ├── checks/           mesin cek dan padanan manualnya
+│   └── references/       templat lembar bukti, standar, glosarium, pertanyaan Askboss per bidang
 ├── templates/            pengaturan pengaman untuk aplikasi agent
 ├── examples/             pembukuan contoh dengan kunci jawaban
 ├── docs/                 cara kerja, formulir umpan balik

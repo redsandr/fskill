@@ -27,8 +27,10 @@ Pemasang hanya menyalin bagian skill ke folder yang dibaca agent Anda, dan hanya
 | `--path <folder>` | Memasang ke folder tertentu |
 | `--safety <folder>` | Sekaligus menulis pengaturan pengaman Claude Code di folder itu |
 | `--dry-run` | Menampilkan lokasi pemasangan tanpa mengubah apa pun |
+| `--check` | Menampilkan semua pemasangan fskill beserta versinya, dibandingkan dengan rilis terbaru |
+| `update` | `git pull`, lalu memperbarui semua pemasangan yang dibuat pemasang (`--no-pull` melewati pull) |
 
-fskill juga bisa dipasang dengan skills CLI terbuka:
+fskill juga bisa dipasang dengan skills CLI terbuka, yang membutuhkan Node.js. Yang disalin hanya folder skill-nya, `skills/fskill/`:
 
 ```bash
 npx skills add redsandr/fskill -a <agent> -g
@@ -355,11 +357,13 @@ Untuk Claude Code, `python tools/install.py claude-code --safety <folder>` menul
 ### Memperbarui dan menghapus
 
 ```bash
-git pull
-python tools/install.py <agent>
+python tools/install.py --check
+python tools/install.py update
 ```
 
-Untuk menghapus, hapus folder `fskill` yang disebutkan pemasang. Untuk zip yang diunggah, hapus skill-nya di aplikasi. Perubahan per rilis: [CHANGELOG.md](../CHANGELOG.md).
+`--check` menanyakan rilis terbaru ke GitHub; hanya perintah ini yang mengakses internet, dan hanya saat kamu menjalankannya. `update` menjalankan `git pull`, lalu memperbarui semua pemasangan yang dibuat pemasang; pemasangan dengan cara lain hanya ditampilkan, tidak diubah. Kalau memasang dengan skills CLI, pakai `npx skills update -g`. Untuk zip yang diunggah, unduh zip baru dari [Releases](https://github.com/redsandr/fskill/releases), hapus skill lama di aplikasi, lalu unggah yang baru. Supaya tahu ada versi baru, klik **Watch**, **Custom**, **Releases** di halaman repositori.
+
+Untuk menghapus, hapus folder `fskill` yang disebutkan pemasang, atau jalankan `npx skills remove fskill -g` untuk pemasangan lewat npx. Untuk zip yang diunggah, hapus skill-nya di aplikasi. Perubahan per rilis: [CHANGELOG.md](../CHANGELOG.md).
 
 ### Mengatasi masalah
 

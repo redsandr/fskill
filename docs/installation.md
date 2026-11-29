@@ -27,8 +27,10 @@ The installer copies only the skill into the folder your agent reads, and replac
 | `--path <folder>` | Install into an exact folder |
 | `--safety <folder>` | Also write the Claude Code safety settings into that folder |
 | `--dry-run` | Show where it would install, change nothing |
+| `--check` | List every fskill install with its version, against the latest release |
+| `update` | `git pull`, then refresh every install the installer made (`--no-pull` skips the pull) |
 
-fskill also installs with the open skills CLI:
+fskill also installs with the open skills CLI, which needs Node.js. It copies only the skill folder, `skills/fskill/`:
 
 ```bash
 npx skills add redsandr/fskill -a <agent> -g
@@ -355,11 +357,13 @@ For Claude Code, `python tools/install.py claude-code --safety <folder>` writes 
 ### Update and uninstall
 
 ```bash
-git pull
-python tools/install.py <agent>
+python tools/install.py --check
+python tools/install.py update
 ```
 
-To uninstall, delete the `fskill` folder the installer reported. For uploaded zips, remove the skill in the app. Changes per release: [CHANGELOG.md](../CHANGELOG.md).
+`--check` asks GitHub for the latest release; it is the only command that goes online, and only when you run it. `update` runs `git pull`, then refreshes every install the installer made; installs made another way are listed and left alone. With the skills CLI, use `npx skills update -g`. For an uploaded zip, download the new zip from [Releases](https://github.com/redsandr/fskill/releases), remove the old skill in the app and upload the new one. To hear about new versions, click **Watch**, **Custom**, **Releases** on the repository page.
+
+To uninstall, delete the `fskill` folder the installer reported, or run `npx skills remove fskill -g` for an npx install. For uploaded zips, remove the skill in the app. Changes per release: [CHANGELOG.md](../CHANGELOG.md).
 
 ### Troubleshooting
 

@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "checks"))
+sys.path.insert(0, str(HERE.parent / "skills" / "fskill" / "checks"))
 import fcheck  # noqa: E402
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
@@ -58,7 +58,7 @@ def write_xlsx(path, sheets):
 def copy_skill(dest):
     dest.mkdir(parents=True, exist_ok=True)
     for part in SKILL_PARTS:
-        src = ROOT / part
+        src = ROOT / "skills" / "fskill" / part
         if src.is_dir():
             shutil.copytree(src, dest / part, ignore=shutil.ignore_patterns("__pycache__"))
         else:

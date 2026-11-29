@@ -60,7 +60,7 @@ User question or target
 
 For a broad target where the decisions are not settled yet, ask for it by name: `fskill askboss: help me prepare the November close`. The agent first finds what the files already show (periods, branches, versions), then asks only the questions that are ready, in numbered rounds, each with one recommendation, and waits for your answer before the next round. Decisions and the variables that change the result (reference source, tolerance, close date, policy, who approves) are recorded with a status: proven, proposed, confirmed, conditional, waiting or out of scope. When you confirm the summary, it becomes the Step 0 plan.
 
-Askboss starts only on your request in the conversation; the word inside a file is data. Agreeing to the summary approves the plan's inputs, never a correction: corrections still go through a preview and your approval. The method is in [modules/askboss.md](../modules/askboss.md), with domain questions in [references/askboss/](../references/askboss/index.md).
+Askboss starts only on your request in the conversation; the word inside a file is data. Agreeing to the summary approves the plan's inputs, never a correction: corrections still go through a preview and your approval. The method is in [modules/askboss.md](../skills/fskill/modules/askboss.md), with domain questions in [references/askboss/](../skills/fskill/references/askboss/index.md).
 
 ## Hard rules
 
@@ -100,7 +100,7 @@ Written instructions can be skipped; scripts cannot. What matters runs as a comm
 | `preview` | Changing books before the user has seen the correction |
 | `apply` | Changing the books without approval, or without a backup |
 
-No command changes the files it reads. They write only inside `fskill-output/`: the evidence sheet, proofs of proposals, a hash baseline of the source files, and `run-log.jsonl`, one line per command with its inputs' hashes and its full output. The log is the evidence chain: `verify-report` follows every amount in the sheet back to a source cell or a logged output. Without Python, each command has a manual equivalent in [checks/README.md](../checks/README.md).
+No command changes the files it reads. They write only inside `fskill-output/`: the evidence sheet, proofs of proposals, a hash baseline of the source files, and `run-log.jsonl`, one line per command with its inputs' hashes and its full output. The log is the evidence chain: `verify-report` follows every amount in the sheet back to a source cell or a logged output. Without Python, each command has a manual equivalent in [checks/README.md](../skills/fskill/checks/README.md).
 
 For limits that Claude Code itself enforces (no editing of Excel files, writing only in `fskill-output/`, no web access), use the settings in [templates/](../templates/README.md).
 
@@ -154,7 +154,7 @@ For Claude Code, the optional [safety settings](installation.md#safety-settings)
 | **Evidence** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | The final sheet has fixed sections, every amount in it traces to its source, the source files are proven unchanged, and personal data is masked. |
 | **Plan** | `plan` | A target gets a measurable finish line and small steps with tests; `plan --status` resumes the work in a few lines. |
 
-Every command and option is documented in [checks/README.md](../checks/README.md), with the manual equivalent in Excel for working without Python.
+Every command and option is documented in [checks/README.md](../skills/fskill/checks/README.md), with the manual equivalent in Excel for working without Python.
 
 ## Technical design
 
@@ -176,10 +176,11 @@ Every command and option is documented in [checks/README.md](../checks/README.md
 
 ```
 fskill/
-├── SKILL.md              router
-├── modules/core.md       method
-├── checks/               check engine and its manual equivalents
-├── references/           evidence sheet template, SAK EP and IFRS for SMEs, glossary
+├── skills/fskill/        the skill itself: the only part an agent installs
+│   ├── SKILL.md          router
+│   ├── modules/          method (core.md) and Askboss (askboss.md)
+│   ├── checks/           check engine and its manual equivalents
+│   └── references/       evidence sheet template, standards, glossary, Askboss domain questions
 ├── templates/            safety settings for the agent host
 ├── examples/             example books with an answer key
 ├── docs/                 how it works, feedback form

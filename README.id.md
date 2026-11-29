@@ -72,6 +72,8 @@ python tools/install.py codex
 python -m pip install openpyxl
 ```
 
+Atau, kalau ada Node.js, cukup satu baris: `npx skills add redsandr/fskill -g`. Perintah ini hanya memasang skill-nya dan menanyakan ke agent mana skill dipasang.
+
 **2. Buat file Excel fiktif.** Jalankan perintah ini dari folder repo yang baru diunduh.
 
 ```bash
@@ -83,6 +85,16 @@ python examples/make_example.py migrasi ./fskill-example
 Ganti `migrasi` dengan `kas` untuk kasus kas kecil atau `mei` untuk demo bahan rapat. Lihat [13 contoh fiktif dan kunci jawabannya](examples/README.md).
 
 **Coba Askboss.** Di folder `fskill-example/migrasi` yang sama, ketik `fskill askboss: tim mau pindah ke file baru bulan depan`. Agent akan bertanya dalam ronde singkat sebelum menyusun rencana.
+
+## Tetap terbaru
+
+| Cara pasang | Cek versi | Perbarui |
+|---|---|---|
+| `tools/install.py` | `python tools/install.py --check` | `python tools/install.py update` (menjalankan `git pull`, lalu memperbarui semua pemasangan) |
+| `npx skills add` | `npx skills ls -g` | `npx skills update -g` |
+| Zip yang diunggah (ChatGPT, aplikasi Claude) | Versi di kartu deskripsi skill | Unduh `fskill-<versi>.zip` dari [Releases](https://github.com/redsandr/fskill/releases), hapus skill lama, unggah yang baru |
+
+Supaya dapat email setiap ada versi baru, buka [repositori](https://github.com/redsandr/fskill), klik **Watch**, pilih **Custom**, lalu centang **Releases**. Isi perubahannya ada di [changelog](CHANGELOG.md). Mulai ulang agent setelah memperbarui.
 
 ## Hasil uji
 
@@ -107,6 +119,6 @@ Skill memberi tahu agent kapan metode dipakai. Skrip menjalankan pemeriksaan, se
 
 - [Pemasangan, daftar aplikasi, dan pemecahan masalah](docs/pemasangan.md)
 - [Alur kerja, pengaman, dan arsitektur](docs/cara-kerja.md)
-- [Perintah pemeriksaan dan padanannya di Excel](checks/README.md)
-- [Referensi standar akuntansi](references/standards.md)
+- [Perintah pemeriksaan dan padanannya di Excel](skills/fskill/checks/README.md)
+- [Referensi standar akuntansi](skills/fskill/references/standards.md)
 - [Catatan perubahan](CHANGELOG.md) · [Kontribusi](CONTRIBUTING.md) · [Lisensi MIT](LICENSE)

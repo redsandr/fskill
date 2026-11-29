@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "checks"))
+SKILL = ROOT / "skills" / "fskill"
+sys.path.insert(0, str(SKILL / "checks"))
 import fcheck  # noqa: E402
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)")
@@ -14,7 +15,7 @@ MD_FILES = [p for p in ROOT.rglob("*.md") if ".git" not in p.parts and "runs" no
 
 class SkillFiles(unittest.TestCase):
     def test_frontmatter(self):
-        text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         m = re.match(r"---\n(.*?)\n---\n", text, re.S)
         self.assertIsNotNone(m, "SKILL.md needs YAML frontmatter")
         fields = dict(line.split(":", 1) for line in m.group(1).splitlines() if ":" in line)
@@ -35,7 +36,7 @@ class SkillFiles(unittest.TestCase):
     def test_commands_named_in_docs_exist(self):
         parser_commands = {"inventory", "balance", "tie", "negative", "dupes", "mask", "evidence", "scale",
                            "simulate", "calc", "integrity", "verify-report", "preflight", "find", "preview", "apply", "plan", "macros", "formulas"}
-        source = (ROOT / "checks" / "fcheck.py").read_text(encoding="utf-8")
+        source = (SKILL / "checks" / "fcheck.py").read_text(encoding="utf-8")
         for cmd in parser_commands:
             self.assertIn(f'add_parser("{cmd}"', source, cmd)
         named = set()
@@ -48,7 +49,7 @@ class SkillFiles(unittest.TestCase):
         words = re.compile(r"(?i)\b(eval|evals|judge|rubric|benchmark|candidate|arena)\b")
         hits = []
         for part in ("SKILL.md", "modules", "references", "checks"):
-            path = ROOT / part
+            path = SKILL / part
             for f in ([path] if path.is_file() else list(path.rglob("*.md")) + list(path.rglob("*.py"))):
                 for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
                     if words.search(line):
@@ -64,7 +65,7 @@ class ArchitectureMatchesEngine(unittest.TestCase):
     """Keep the architecture guides in step with the check engine."""
 
     def commands(self):
-        source = (ROOT / "checks" / "fcheck.py").read_text(encoding="utf-8")
+        source = (SKILL / "checks" / "fcheck.py").read_text(encoding="utf-8")
         return set(re.findall(r'add_parser\("([\w-]+)"', source))
 
     def test_layers_list_every_command_once(self):

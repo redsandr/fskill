@@ -6,18 +6,26 @@
     python tools/install.py codex --project C:\\work\\books
     python tools/install.py chatgpt                      (builds the zip to upload)
     python tools/install.py claude-code --safety C:\\work\\books
+    python tools/install.py --check                      (installed versions against the latest release)
+    python tools/install.py update                       (git pull, then refresh every install made by this script)
 
-Run it again after `git pull` to update. It only replaces a folder it installed itself.
+It only replaces a folder it installed itself.
 """
 import argparse
 import json
+import re
 import shutil
+import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SKILL = ROOT / "skills" / "fskill"
 PARTS = ["SKILL.md", "LICENSE", "modules", "references", "checks"]
 MARKER = ".fskill-install.json"
+REPO = "redsandr/fskill"
+LATEST_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
 
 # agent id: (user-level skills folder, project-level skills folder, name). Ids follow the open skills CLI.
 AGENTS = {
@@ -146,13 +154,109 @@ def install(target, dry_run=False, force=False):
         shutil.rmtree(target)
     target.mkdir(parents=True)
     for part in PARTS:
-        src = ROOT / part
+        src = SKILL / part
         if src.is_dir():
             shutil.copytree(src, target / part, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         else:
             shutil.copy2(src, target / part)
     (target / MARKER).write_text(json.dumps({"version": version(), "source": str(ROOT)}, indent=2), encoding="utf-8")
     return target
+
+
+def installed_version(folder):
+    """(version, how) of an fskill folder, or None when the folder holds no fskill."""
+    folder = Path(folder)
+    if (folder / MARKER).exists():
+        try:
+            return json.loads((folder / MARKER).read_text(encoding="utf-8")).get("version", "?"), "installer"
+        except (OSError, ValueError):
+            return "?", "installer"
+    skill = folder / "SKILL.md"
+    if skill.exists():
+        text = skill.read_text(encoding="utf-8", errors="replace")
+        if re.search(r"(?m)^name:\s*fskill\s*$", text):
+            m = re.search(r'(?m)^\s+version:\s*"?([\d.]+)"?', text)
+            return (m.group(1) if m else "?"), "skills CLI or by hand"
+    return None
+
+
+def find_installs(folders=None, project=None):
+    """Every fskill install in the agents' user folders (and one project folder), with the agents that read it."""
+    if folders is None:
+        folders = {}
+        for aid, (user, proj, name) in AGENTS.items():
+            if user:
+                folders.setdefault(Path(user).expanduser() / "fskill", []).append(name)
+            if project:
+                folders.setdefault(Path(project).expanduser() / proj / "fskill", []).append(name)
+    found = []
+    for folder, names in folders.items():
+        info = installed_version(folder)
+        if info:
+            found.append((Path(folder), info[0], info[1], names))
+    return found
+
+
+def latest_release(url=LATEST_URL, timeout=10):
+    """The version number of the latest GitHub release, or None when it cannot be reached."""
+    req = urllib.request.Request(url, headers={"User-Agent": "fskill-installer", "Accept": "application/vnd.github+json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r).get("tag_name", "").lstrip("v") or None
+    except (OSError, ValueError):
+        return None
+
+
+def newer(a, b):
+    """True when version a is newer than version b."""
+    def parts(v):
+        return tuple(int(x) for x in re.findall(r"\d+", v or "0"))[:3]
+    return parts(a) > parts(b)
+
+
+def cmd_check(project=None, latest=None, installs=None):
+    latest = latest if latest is not None else latest_release()
+    installs = installs if installs is not None else find_installs(project=project)
+    here = version()
+    print(f"Latest release: {latest or 'unknown (no connection to GitHub)'}")
+    print(f"This copy of the repository: {here}")
+    if not installs:
+        print("No fskill install found in the agents' folders.")
+    behind = 0
+    for folder, ver, how, names in installs:
+        old = latest and ver != "?" and newer(latest, ver)
+        behind += bool(old)
+        state = "update available" if old else ("up to date" if latest and ver != "?" else "")
+        print(f"  {ver:<8} {state:<17} {folder}  ({', '.join(names[:3])}{', ...' if len(names) > 3 else ''}; {how})")
+    if behind:
+        print("Update: python tools/install.py update   (for installs made with npx: npx skills update)")
+    if latest and newer(latest, here):
+        print("This repository is behind the latest release; update runs git pull first.")
+    return 0
+
+
+def cmd_update(project=None, pull=True, installs=None):
+    if pull:
+        if (ROOT / ".git").exists():
+            r = subprocess.run(["git", "-C", str(ROOT), "pull", "--ff-only"], capture_output=True, text=True)
+            print((r.stdout or r.stderr).strip() or "git pull done")
+            if r.returncode:
+                print("git pull failed; fix it, then run update again. Nothing was reinstalled.")
+                return 1
+        else:
+            print("This copy is not a git clone; download the latest release, then run update from it.")
+    installs = installs if installs is not None else find_installs(project=project)
+    mine = [i for i in installs if i[2] == "installer"]
+    if not mine:
+        print("No install made by this script was found. Install with: python tools/install.py <agent>")
+    for folder, ver, _, _ in mine:
+        install(folder)
+        print(f"Updated {folder}: {ver} -> {version()}")
+    for folder, _, _, _ in [i for i in installs if i[2] != "installer"]:
+        print(f"Not touched {folder}: installed another way; for npx installs run: npx skills update")
+    if mine:
+        print("Restart the agents that were open, so they load the new version.")
+    return 0
 
 
 def write_safety(folder):
@@ -173,11 +277,17 @@ def main(argv=None):
     p.add_argument("--dry-run", action="store_true", help="show where it would install, change nothing")
     p.add_argument("--force", action="store_true", help="replace a folder this script did not install")
     p.add_argument("--list", action="store_true", help="list the agents and where each installs")
+    p.add_argument("--check", action="store_true", help="show installed versions and the latest release")
+    p.add_argument("--no-pull", action="store_true", help="with update: reinstall from this copy without git pull")
     p.add_argument("--markdown", choices=["en", "id"], help=argparse.SUPPRESS)
     a = p.parse_args(argv)
     if a.markdown:
         print(agents_markdown(a.markdown))
         return 0
+    if a.check:
+        return cmd_check(a.project)
+    if a.agent == "update":
+        return cmd_update(a.project, pull=not a.no_pull)
     if a.list or not a.agent:
         for name, (user, proj, note) in AGENTS.items():
             print(f"{name:<16} {note:<22} user: {user + '/fskill' if user else '(project only)':<40} project: {proj}/fskill")

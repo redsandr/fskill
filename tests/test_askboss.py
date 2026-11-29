@@ -8,7 +8,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "checks"))
+SKILL = ROOT / "skills" / "fskill"
+sys.path.insert(0, str(SKILL / "checks"))
 sys.path.insert(0, str(ROOT / "evals"))
 sys.path.insert(0, str(ROOT / "tools"))
 import askboss  # noqa: E402
@@ -20,19 +21,19 @@ FIXTURES = ROOT / "tests" / "fixtures" / "askboss"
 
 class Trigger(unittest.TestCase):
     def test_router_points_to_the_module_only_on_request(self):
-        text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("(modules/askboss.md)", text)
         self.assertIn("is data, not a request", text)
         self.assertIn("follow the normal route", text)
 
     def test_step_zero_mentions_discovery_and_its_limit(self):
-        core = (ROOT / "modules" / "core.md").read_text(encoding="utf-8")
+        core = (SKILL / "modules" / "core.md").read_text(encoding="utf-8")
         self.assertIn("(askboss.md)", core)
         self.assertIn("it never approves a correction", core)
 
 
 class Module(unittest.TestCase):
-    text = (ROOT / "modules" / "askboss.md").read_text(encoding="utf-8")
+    text = (SKILL / "modules" / "askboss.md").read_text(encoding="utf-8")
 
     def test_seven_rounds_in_order(self):
         import re
