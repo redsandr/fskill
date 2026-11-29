@@ -17,7 +17,13 @@ Use fskill when a balance looks wrong, two reports disagree, or your team wants 
 
 ## Demos
 
-The examples use fictional workbooks. The three newer GIFs have Indonesian screen text, with English summaries below.
+The examples use fictional workbooks. The screen text is in Indonesian, with English summaries below. Render them again with `python tools/demos/render_all.py`.
+
+### Askboss: ask before changing anything
+
+“Help me prepare the November close.” Without Askboss, every AI recommendation gets an OK, the file grows to 14 sheets and 2,300 formulas, and its owner no longer understands it. With Askboss, the agent reads the files first, then asks in short rounds with one recommendation per question. The decision tree changes colour as answers come in, tax waits for the consultant without holding up the rest, and the Excel file stays unchanged until the plan is approved.
+
+![Two acts: without Askboss the workbook becomes dense and confusing; with Askboss the agent asks in rounds, the decision tree fills in, and the file stays unchanged.](assets/demo-askboss.gif)
 
 ### Find a missing petty cash receipt
 
@@ -27,17 +33,17 @@ Receipt KK-017 for Rp250,000 appears on row 18 of the petty cash log and is miss
 
 ### Get an answer before a meeting
 
-“Please sort out these Excel files. I have a meeting soon.” The demo follows a manual check across the ledger and cashier report, then shows three illustrative chat replies. With fskill, the agent compares both files and prepares a briefing that identifies the duplicated sale and the journal behind it. The proposed reversal waits for approval.
+“Please sort out these Excel files. I have a meeting soon.” The demo sets the general advice of an ordinary AI chat beside fskill, which matches the ledger to the cashier report and points to the 14 May sale recorded twice, with both journals. The proposed reversal waits for approval.
 
-![A cursor opens two spreadsheets and highlights figures. The fskill terminal reports a duplicated Rp5,760,000 sale and waits for approval.](assets/demo-meeting.gif)
+![The spreadsheet highlights two identical sales rows. An ordinary AI chat gives general advice, while the fskill terminal names journals JU-0302 and JU-0303 for Rp5,760,000 and waits for approval.](assets/demo-meeting.gif)
 
 ### Keep large workbooks out of the chat
 
 The daily sales sheet has 180 rows. fskill shows a summary for each sheet, reports five matching totals and one difference, then opens the source row behind it. The animated **16% to 20%** meter illustrates remaining context in a hypothetical run. See the [evaluation](#evaluation) for measured usage across cases.
 
-![A full data view shrinks into summaries and one source row while the illustrative remaining context meter rises from 16% to 20%.](assets/demo-context.gif)
+![When every row goes into the chat, the illustrative meter drops to 16%. With summaries per sheet and one source row, 20% of the context remains.](assets/demo-context.gif)
 
-### Demo: Switching to a new Excel file
+### Switching to a new Excel file
 
 “The old workbook is slow. Can the team switch without changing the reported figures?” fskill proposes a finish line and breaks the work into tasks. After staff approve the plan, the agent finds a missing 14 February sale worth Rp4,330,500. The corrected preview matches all six month and branch totals. Staff then record their decision to switch in this example.
 
@@ -47,7 +53,7 @@ The daily sales sheet has 180 rows. fskill shows a summary for each sheet, repor
 
 ## How it works
 
-The agent checks which files and periods are available, compares figures, then follows any difference back to the source rows. For larger jobs, it saves a plan and links completed steps to evidence. Results, previews and plans go in `fskill-output/` next to the data.
+The agent checks which files and periods are available, compares figures, then follows any difference back to the source rows. For larger jobs, it saves a plan and links completed steps to evidence. Results, previews and plans go in `fskill-output/` next to the data. For a broad target whose decisions are not settled yet, ask for Askboss: the agent agrees the decisions, sources and approvers with you before it plans. [How Askboss works](docs/how-it-works.md#askboss-settle-the-decisions-before-the-plan).
 
 ![Workflow from the initial question and source checks to preview, approval, and evidence.](assets/flow.svg)
 
@@ -76,9 +82,11 @@ python examples/make_example.py migrasi ./fskill-example
 
 Use `kas` for the petty cash case or `mei` for the meeting demo. See [all 13 fictional examples and their answer key](examples/README.md).
 
+**Try Askboss.** In the same `fskill-example/migrasi` folder, type `fskill askboss: the team wants to move to the new file next month`. The agent asks in short rounds before it writes a plan.
+
 ## Evaluation
 
-In a comparison on 12 fictional cases with Claude Haiku, fskill checked all five proposed corrections against the ledger and produced evidence sheets for all 12 cases. Total agent token use was about 23% higher in that comparison. The [evaluation notes](evals/RESULTS.md) cover the setup and limits.
+In a comparison on 12 fictional cases with Claude Haiku, fskill checked all five proposed corrections against the ledger and produced evidence sheets for all 12 cases. Total agent token use was about 23% higher in that comparison. The [evaluation notes](evals/RESULTS.md) cover the setup and limits. Askboss has six multi-turn scenarios in `evals/askboss.py`; they have not been run with an agent yet, so there are no results for it.
 
 ![Evaluation results from 12 fictional cases with and without fskill.](assets/results.svg)
 
