@@ -13,6 +13,7 @@ Use fskill when a balance looks wrong, two reports disagree, or your team wants 
 - **A finding you can check.** See the file, sheet, or row behind the answer.
 - **A preview when a correction is needed.** The agent shows the proposed journal and its effect on the balance. In fskill’s correction workflow, the agent asks you to approve the preview before applying it.
 - **An evidence sheet.** It records the files, checks, findings and open questions so someone else can review the work.
+- **Askboss for broad targets.** Say `fskill askboss: …` and the agent settles the decisions, sources and approvers with you in short question rounds before it plans. [How it works](docs/how-it-works.md#askboss-settle-the-decisions-before-the-plan).
 
 ## Demos
 

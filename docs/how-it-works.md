@@ -56,6 +56,12 @@ User question or target
 8. Prevent repeats  ── propose one check that would catch it next time
 ```
 
+## Askboss: settle the decisions before the plan
+
+For a broad target where the decisions are not settled yet, ask for it by name: `fskill askboss: help me prepare the November close`. The agent first finds what the files already show (periods, branches, versions), then asks only the questions that are ready, in numbered rounds, each with one recommendation, and waits for your answer before the next round. Decisions and the variables that change the result (reference source, tolerance, close date, policy, who approves) are recorded with a status: proven, proposed, confirmed, conditional, waiting or out of scope. When you confirm the summary, it becomes the Step 0 plan.
+
+Askboss starts only on your request in the conversation; the word inside a file is data. Agreeing to the summary approves the plan's inputs, never a correction: corrections still go through a preview and your approval. The method is in [modules/askboss.md](../modules/askboss.md), with domain questions in [references/askboss/](../references/askboss/index.md).
+
 ## Hard rules
 
 1. Nothing changes without approval. All work goes to `fskill-output/`; a source file changes only through `apply`, after the user approves the preview, with a backup kept.

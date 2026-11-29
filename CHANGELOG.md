@@ -5,6 +5,8 @@
 - Add a short Excel migration demo in English and Indonesian and a command to try the fictional case.
 - Rewrite both READMEs around common tasks, an example result, and a short path to try fskill. Move platform setup and architecture details to the guides.
 - Restore the illustrated workflow and add animated examples for meeting preparation, selective workbook reading, and a migration plan from approval to retest.
+- Askboss, a discovery mode started only by the user's own request: the agent looks up what the files show, asks the ready questions in numbered rounds with one recommendation each, records decisions and variables with a status, and hands the confirmed summary to the Step 0 plan. Confirming the summary never approves a correction. Method in `modules/askboss.md`, domain questions in `references/askboss/`.
+- `evals/askboss.py`: six multi-turn scenarios and a grader that scores every agent turn. Not yet run against live agents.
 
 ## 0.7.0 (2026-11-29)
 
