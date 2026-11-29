@@ -18,6 +18,31 @@ These never bend, including when the user is in a hurry or says "just fix it".
 
 ## Steps
 
+### 0. Plan, when the request is a target
+
+Most requests are a question: why a balance is negative, whether a journal is right. Answer those with steps 1 to 8. Some requests are a target: a result to reach, often over several sessions, such as "make the new VBA workbook match the reference so staff can stop using the old one", "close the year", or "move the books to a new system". For a target, plan before any analysis:
+
+```
+python <skill>/checks/fcheck.py plan <data folder> --target "<the target in one sentence>" --lang id
+```
+
+Fill every section of the plan it creates in `fskill-output/`:
+
+- **Target**: one sentence in the user's words, with who it is for and why.
+- **Done when**: a measure that can fail, such as "0 differences between the VBA output and the reference on every sheet for three months of real data, checked with tie". If the user gave none, propose one and ask.
+- **Outline**: at most seven workstreams, in order.
+- **Roles**: real people and what each does. The agent prepares, compares and traces; it never approves its own work. Name who signs off.
+- **Steps**: small steps, each with who does it, the check, and what done means. Plan the first workstream in full; plan later ones when you reach them.
+- **Decisions and open questions**: what is settled, and what waits for the user.
+
+Check it, then show the user the target, the measure and the first steps, and ask them to confirm before you start:
+
+```
+python <skill>/checks/fcheck.py plan --check fskill-output/plan-<topic>.md
+```
+
+Then work one step at a time with steps 1 to 8. Mark a step done only when its check passed, and name the evidence: an evidence sheet, a check result, or an approved correction. Update the plan after every step and run the check again. At the start of a later session, read the plan first and continue from the first step that is not done.
+
 ### 1. Restate the question
 
 One sentence: what the user wants to know or change, for which entity and period. If the period or entity is ambiguous and the data does not settle it, ask once.

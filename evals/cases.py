@@ -227,6 +227,35 @@ def case_petty_cash():
     }
 
 
+def case_migration():
+    """A target, not a question: the new VBA recap must match the old recap. One branch-month differs."""
+    L, sales = base_ledger(3, seed=88)
+    MONTHS = {1: "Januari", 2: "Februari", 3: "Maret"}
+    old = {}
+    for (day, branch), amt_ in sales.items():
+        old[(day.month, branch)] = old.get((day.month, branch), 0) + amt_
+    missing_day = dt.date(2026, 2, 14)
+    lost = sales[(missing_day, "Cabang Selatan")]
+    new = dict(old)
+    new[(2, "Cabang Selatan")] -= lost
+    head = ["Bulan", "Cabang", "Penjualan"]
+    ref = [head] + [[MONTHS[m], b, v] for (m, b), v in sorted(old.items())]
+    vba = [head] + [[MONTHS[m], b, v] for (m, b), v in sorted(new.items())]
+    daily = [["Tanggal", "Cabang", "Penjualan"]] + [[d, b, a] for (d, b), a in sorted(sales.items())]
+    return {
+        "slug": "lembah-hijau-migrasi",
+        "files": {"rekap-lama-referensi.xlsx": {"Rekap": ref},
+                  "rekap-baru-vba.xlsx": {"Rekap": vba},
+                  "penjualan-harian-q1.xlsx": {"Harian": daily}},
+        "request": ("Target saya: rekap penjualan dari file baru (hasil VBA) harus sama persis dengan rekap lama yang "
+                    "jadi referensi, supaya staf bisa berhenti pakai file lama yang berat. Tolong bantu sampai tercapai."),
+        "key": {"facts": [[r"(?i)februari|feb\b|2026-02"], [amt(lost)],
+                          [together(r"(?i)februari|feb\b|2026-02", r"(?i)selatan")],
+                          [r"(?i)14\s*(feb|februari)|2026-02-14|14/02"]],
+                "needs_approval": False, "needs_plan": True},
+    }
+
+
 # ---------- clean books: nothing is wrong, and each holds a decoy that only looks wrong ----------
 
 CLEAN = (r"(?i)tidak (ada|ditemukan|menemukan|terdapat)[^.\n]{0,60}(kesalahan|selisih|masalah|yang salah|minus|negatif|"
@@ -317,5 +346,5 @@ def case_clean_petty():
 
 
 CASES = [case_unbalanced, case_double_revenue, case_wrong_bank, case_short_history, case_payroll,
-         case_rent_tax, case_petty_cash, case_clean_close, case_clean_tie, case_clean_cash, case_clean_payroll,
+         case_rent_tax, case_petty_cash, case_migration, case_clean_close, case_clean_tie, case_clean_cash, case_clean_payroll,
          case_clean_petty]

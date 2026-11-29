@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 (2026-11-29)
+
+- Step 0 of the method: when the request is a target rather than a question, plan first. The plan states the target, a finish line that can be measured, at most seven workstreams, the people involved, and small steps that each end in a check; the user confirms it before work starts, and each step is marked done only with its evidence.
+- `plan` creates the plan in `fskill-output/` and `plan --check` enforces it.
+- A new example and test case, `migrasi`: make a new VBA recap match the old reference recap. The grader requires a complete plan.
+- The skill's description now also covers larger finance targets.
+
 ## 0.4.0 (2026-11-29)
 
 - The preview is now a real file instead of an HTML page: `preview` writes `fskill-output/<ledger>.preview.xlsx`, a full copy of the ledger with the proposed rows highlighted and a `fskill changes` sheet with the balances before and after and the approval code. The original is untouched while the user checks it.

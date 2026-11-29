@@ -21,7 +21,11 @@ Finance staff who do not code. They ask in everyday language, for example *"why 
 ## The flow of one job
 
 ```
-User question
+User question or target
+   │
+   ▼
+0. Plan (targets only) ── fcheck.py plan: target, measurable finish line, outline, roles, small steps
+   │
    │
    ▼
 1. Restate the question in one sentence (entity, period)
@@ -83,6 +87,7 @@ Written instructions can be skipped; scripts cannot. What matters runs as a comm
 | `calc` | Arithmetic done in the head, which cannot be checked |
 | `verify-report` | An amount in the evidence sheet that no source cell or check produced |
 | `integrity` | A source file changed during the work without anyone noticing |
+| `plan` | Working toward a big target without a finish line, an owner per step, or proof that each step is done |
 | `find` | Reading whole sheets into the conversation, which is slow and costly |
 | `preview` | Changing books before the user has seen the correction |
 | `apply` | Changing the books without approval, or without a backup |

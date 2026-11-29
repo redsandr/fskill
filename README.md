@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/redsandr/fskill/actions/workflows/ci.yml"><img src="https://github.com/redsandr/fskill/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.4.0-e1f998?style=flat-square&labelColor=171b19" alt="Release v0.4.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.5.0-e1f998?style=flat-square&labelColor=171b19" alt="Release v0.5.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c98b75?style=flat-square&labelColor=171b19" alt="MIT licence"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-7d8b5f?style=flat-square&labelColor=171b19" alt="Python 3.10 or newer">
   <a href="#supported-agents"><img src="https://img.shields.io/badge/agents-79%20supported-e9ebe0?style=flat-square&labelColor=171b19" alt="79 agents supported"></a>
@@ -25,7 +25,7 @@
 <table align="center">
   <tr>
     <td align="center" width="180"><h2>9</h2><sub>HARD RULES</sub></td>
-    <td align="center" width="180"><h2>16</h2><sub>CHECKS AND TOOLS</sub></td>
+    <td align="center" width="180"><h2>17</h2><sub>CHECKS AND TOOLS</sub></td>
     <td align="center" width="180"><h2>79</h2><sub>SUPPORTED AGENTS</sub></td>
     <td align="center" width="180"><h2>0</h2><sub>CHANGES WITHOUT YOUR OK</sub></td>
   </tr>
@@ -98,6 +98,8 @@ Every job follows the same eight steps in [modules/core.md](modules/core.md). Th
 Instructions alone can be skipped, so fskill protects the books in three layers. The method says what to do. The checks fail when it was not done: an evidence sheet with an amount that cannot be traced, or a correction that was never proven against the ledger, is rejected. The agent host enforces the rest through the [safety settings](#safety-settings).
 
 **Preview, then apply.** A correction is first proven against the ledger. Then fskill writes a preview file next to your data, `fskill-output/<ledger>.preview.xlsx`: a full copy of your ledger with the new rows highlighted, and a sheet listing what changes and the approval code. Your original is untouched while you check it. When you approve in the conversation, fskill saves your original into `fskill-output/backup/` and replaces it with the corrected version. If the preview is not right, say what to change and a new one is made, so your books are never changed by trial and error.
+
+**Targets get a plan.** Ask a question and fskill answers it. Give it a target, such as *"make the new VBA recap match the reference so staff can stop using the old workbook"*, and it plans first: the target in one sentence, a finish line that can be measured (0 differences on every sheet), at most seven workstreams, who does what, and small steps that each end in a check. You confirm the plan; then it works through the steps one by one and marks each done only with its evidence.
 
 **Search, not scroll.** The agent reads your books through `inventory`, the checks and `find`, which print only the rows that matter. A ledger of thousands of rows never has to pass through the conversation, which keeps answers fast and token use low.
 
@@ -489,7 +491,7 @@ To uninstall, delete the `fskill` folder the installer reported. For uploaded zi
 
 ## Try it on example books
 
-Twelve examples from an invented coffee company, Lembah Hijau Coffee. Seven have a planted error; five have correct books with something that only looks wrong.
+Thirteen examples from an invented coffee company, Lembah Hijau Coffee. Seven have a planted error, one is a target to reach (`migrasi`: make a new VBA recap match the old one), and five have correct books with something that only looks wrong.
 
 ```bash
 python examples/make_example.py --list
@@ -525,6 +527,7 @@ The example cases run blind on Claude Haiku, Sonnet and Opus, with Haiku as the 
 | `evidence` | Creates the evidence sheet and checks that it is complete |
 | `verify-report` | Traces every amount in the evidence sheet to its source |
 | `integrity` | Proves the source files did not change during the work |
+| `plan` | For a target rather than a question: creates the plan (target, measurable finish line, outline, roles, small steps) and checks that every step has a test and every finished step its evidence |
 | `find` | Prints only the rows that match a text, an amount or a row range, so a ledger is never read whole |
 | `preview` | Writes a copy of your ledger with the proposed rows added and highlighted, for you to open and check; the original is untouched |
 | `apply` | After you approve the preview, saves your original as a backup, then replaces it with the corrected version |

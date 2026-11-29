@@ -83,6 +83,7 @@ Instruksi tertulis bisa terlewat. Skrip tidak. Jadi hal-hal yang penting dijalan
 | `calc` | Hitungan di kepala yang tidak bisa dicek ulang |
 | `verify-report` | Angka di lembar bukti yang tidak berasal dari sel sumber atau hasil cek |
 | `integrity` | File sumber berubah selama pengerjaan tanpa ada yang sadar |
+| `plan` | Mengerjakan target besar tanpa ukuran selesai, penanggung jawab tiap langkah, atau bukti tiap langkah selesai |
 | `find` | Membaca seluruh sheet ke dalam percakapan, yang lambat dan boros |
 | `preview` | Mengubah pembukuan sebelum pengguna melihat koreksinya |
 | `apply` | Mengubah pembukuan tanpa persetujuan, atau tanpa cadangan |

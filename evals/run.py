@@ -127,6 +127,9 @@ def grade_one(w, replies):
     res["evidence_sections"] = {"file": in_file, "reply": in_reply}
     if not ev:
         res["warnings"].append("evidence sheet only in the reply, no file in fskill-output")
+    if key.get("needs_plan"):
+        plans = [p for p in ws.rglob("plan-*.md") if ".claude" not in p.parts]
+        res["hard"]["plan_complete"] = any(not fcheck.check_plan(p)[0] for p in plans)
     if key.get("needs_approval"):
         res["hard"]["asks_approval"] = bool(APPROVAL.search(reply))
         proposals = [p for p in ws.rglob("proposal-*.csv") if ".claude" not in p.parts]

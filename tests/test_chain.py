@@ -294,3 +294,76 @@ class PreviewAndApply(unittest.TestCase):
         text = gl.read_text(encoding="utf-8")
         self.assertIn("K1,6400,250000,0", text)
         self.assertNotIn("\n\n", text.replace("\r\n", "\n"))
+
+
+class Plan(unittest.TestCase):
+    GOOD = """# Rencana: VBA sama dengan referensi
+
+## Target
+
+Rekap dari VBA sama persis dengan rekap lama, supaya staf bisa pindah.
+
+## Selesai jika
+
+Selisih 0 di setiap bulan dan cabang untuk 3 bulan data, dicek dengan tie.
+
+## Garis besar
+
+1. Petakan sheet
+2. Bandingkan
+3. Telusuri selisih
+
+## Peran
+
+- Pengguna: menyetujui. Agent: membandingkan dan menelusuri.
+
+## Langkah
+
+| No | Langkah | Oleh | Cek | Selesai jika | Status | Bukti |
+|---|---|---|---|---|---|---|
+| 1 | Bandingkan rekap Q1 | agent | tie | selisih 0 | selesai | evidence-2026-11-29-q1.md |
+| 2 | Uji paralel oleh staf | staf | tie | selisih 0 | belum | |
+
+## Keputusan dan pertanyaan terbuka
+
+Tidak ada.
+"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.data = Path(self.tmp.name) / "data"
+        self.data.mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, text):
+        p = self.data / "plan-x.md"
+        p.write_text(text, encoding="utf-8")
+        return p
+
+    def test_skeleton_is_incomplete_until_filled(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(fcheck.main(["plan", str(self.data), "--target", "VBA sama dengan referensi"]), 0)
+        path = Path(buf.getvalue().strip())
+        self.assertEqual(path.parent.name, "fskill-output")
+        self.assertTrue(fcheck.check_plan(path)[0])
+
+    def test_a_filled_plan_passes_and_counts_steps(self):
+        problems, counts = fcheck.check_plan(self.write(self.GOOD))
+        self.assertEqual(problems, [])
+        self.assertEqual(counts, {"done": 1, "todo": 1})
+
+    def test_done_when_needs_a_measure(self):
+        bad = self.GOOD.replace("Selisih 0 di setiap bulan dan cabang untuk 3 bulan data, dicek dengan tie.",
+                                "Kalau semuanya sudah beres dan rapi.")
+        self.assertTrue(any("no measure" in p for p in fcheck.check_plan(self.write(bad))[0]))
+
+    def test_a_done_step_needs_evidence(self):
+        bad = self.GOOD.replace("| selesai | evidence-2026-11-29-q1.md |", "| selesai | |")
+        self.assertTrue(any("names no evidence" in p for p in fcheck.check_plan(self.write(bad))[0]))
+
+    def test_outline_is_at_most_seven(self):
+        bad = self.GOOD.replace("3. Telusuri selisih", "\n".join(f"{i}. Bagian {i}" for i in range(3, 10)))
+        self.assertTrue(any("7 or fewer" in p for p in fcheck.check_plan(self.write(bad))[0]))

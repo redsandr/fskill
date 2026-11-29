@@ -827,7 +827,7 @@ def cmd_evidence(a):
 
 LOG_NAME = "run-log.jsonl"
 BASELINE_NAME = "sources.sha256.json"
-NOT_TRACING = {"mask", "scale", "evidence", "integrity", "verify-report", "preflight", "preview", "apply"}
+NOT_TRACING = {"mask", "scale", "evidence", "integrity", "verify-report", "preflight", "preview", "apply", "plan"}
 
 
 def output_dir_for(path):
@@ -859,7 +859,7 @@ def _inputs_of(a):
         return [split_source(a.left)[0], split_source(a.right)[0]]
     if a.cmd == "simulate":
         return [a.file, a.proposal] + ([split_source(a.coa)[0]] if a.coa else [])
-    if a.cmd == "evidence":
+    if a.cmd in ("evidence", "plan"):
         return [a.check or a.data_folder] if (a.check or a.data_folder) else []
     if a.cmd in ("calc", "scale", "integrity", "preflight"):
         return [getattr(a, "data", None) or getattr(a, "data_folder", None)] if (
@@ -1472,6 +1472,120 @@ def cmd_apply(a):
     return 0
 
 
+# ---------- plan ----------
+
+PLAN_HEADINGS = {
+    "id": ["Target", "Selesai jika", "Garis besar", "Peran", "Langkah", "Keputusan dan pertanyaan terbuka"],
+    "en": ["Target", "Done when", "Outline", "Roles", "Steps", "Decisions and open questions"],
+}
+PLAN_TABLE = {
+    "id": "| No | Langkah | Oleh | Cek | Selesai jika | Status | Bukti |\n|---|---|---|---|---|---|---|",
+    "en": "| No | Step | Who | Check | Done when | Status | Evidence |\n|---|---|---|---|---|---|---|",
+}
+PLAN_HINTS = {
+    "id": ["Satu kalimat: apa yang ingin dicapai, untuk siapa, dan kenapa.",
+           "Ukuran yang bisa gagal: angka, perbandingan, atau cek yang harus lulus. Contoh: selisih 0 di setiap sheet "
+           "untuk 3 bulan data, dicek dengan tie.",
+           "Paling banyak 7 bagian kerja besar, berurutan.",
+           "Orang sungguhan dan tugasnya: pengguna, staf, penyetuju, agent.",
+           "Langkah kecil. Status: belum, berjalan, selesai, terhambat. Langkah selesai wajib mencantumkan bukti.",
+           "Keputusan yang sudah diambil, dan yang masih menunggu pengguna."],
+    "en": ["One sentence: what is to be achieved, for whom, and why.",
+           "A measure that can fail: a number, a comparison, or a check that must pass. For example: 0 differences on "
+           "every sheet for 3 months of data, checked with tie.",
+           "At most 7 workstreams, in order.",
+           "Real people and what each does: the user, staff, the approver, the agent.",
+           "Small steps. Status: todo, doing, done, blocked. A done step must name its evidence.",
+           "Decisions taken, and those still waiting for the user."],
+}
+STATUSES = {"todo": "todo", "doing": "doing", "done": "done", "blocked": "blocked",
+            "belum": "todo", "berjalan": "doing", "selesai": "done", "terhambat": "blocked"}
+CHECK_WORDS = re.compile(r"(?i)\b(tie|balance|negative|dupes|simulate|integrity|verify-report|find|inventory|"
+                         r"selisih|difference|sama|equal|match|cocok|lulus|pass)\b")
+
+
+def check_plan(path):
+    """Problems in a plan, and a count of steps per status."""
+    text = Path(path).read_text(encoding="utf-8")
+    heads = re.findall(r"(?m)^## (.+?)\s*$", text)
+    lang = "id" if heads and heads[1:2] == ["Selesai jika"] else "en"
+    want = PLAN_HEADINGS[lang]
+    problems = []
+    if heads != want:
+        problems.append(f"headings must be exactly, in order: {', '.join(want)}")
+    if "<!--" in text:
+        problems.append("guidance comments are still in the plan; replace each with real content")
+    sections = dict(zip(heads, re.split(r"(?m)^## .+$", text)[1:]))
+    body = {h: re.sub(r"<!--.*?-->", "", sections.get(h, ""), flags=re.S).strip() for h in want}
+    for h in want[:4]:
+        if not body[h]:
+            problems.append(f"section '{h}' is empty")
+    done_when = body[want[1]]
+    if done_when and not (re.search(r"\d", done_when) or CHECK_WORDS.search(done_when)):
+        problems.append(f"'{want[1]}' has no measure: name a number, a comparison or a check that must pass")
+    items = [l for l in body[want[2]].splitlines() if re.match(r"\s*(\d+[.)]|[-*])\s+\S", l)]
+    if len(items) > 7:
+        problems.append(f"'{want[2]}' has {len(items)} workstreams; keep it to 7 or fewer")
+    rows = [l for l in body[want[4]].splitlines() if l.strip().startswith("|")]
+    rows = [r for r in rows[2:] if r.strip("| -")]
+    counts = defaultdict(int)
+    if not rows:
+        problems.append(f"'{want[4]}' has no steps")
+    for r in rows:
+        cells = [c.strip() for c in r.strip().strip("|").split("|")]
+        if len(cells) < 7:
+            problems.append(f"step row needs 7 columns: {r.strip()[:60]}")
+            continue
+        no, step, who, check, done, status, evidence = cells[:7]
+        st = STATUSES.get(status.lower())
+        if st is None:
+            problems.append(f"step {no}: status '{status}' is not one of {', '.join(sorted(set(STATUSES)))}")
+            continue
+        counts[st] += 1
+        if not done:
+            problems.append(f"step {no}: '{'Selesai jika' if lang == 'id' else 'Done when'}' is empty")
+        if not who:
+            problems.append(f"step {no}: nobody is responsible")
+        if st == "done" and not evidence:
+            problems.append(f"step {no} is done but names no evidence")
+    return problems, dict(counts)
+
+
+def cmd_plan(a):
+    """Create a plan skeleton for a target, or check a filled plan."""
+    if a.check:
+        problems, counts = check_plan(a.check)
+        total = sum(counts.values())
+        for p in problems:
+            print(f"PROBLEM: {p}")
+        if total:
+            print(f"Steps: {total}; " + ", ".join(f"{k} {counts.get(k, 0)}" for k in ("done", "doing", "todo", "blocked")))
+        print("Plan complete." if not problems else f"{len(problems)} problem(s).")
+        return 1 if problems else 0
+    if not a.data_folder or not a.target:
+        raise DataError("give a data folder and --target, or --check <plan>")
+    folder = Path(a.data_folder)
+    if not folder.is_dir():
+        raise DataError(f"Data folder not found: {a.data_folder}")
+    out = folder / "fskill-output"
+    out.mkdir(exist_ok=True)
+    slug = re.sub(r"[^a-z0-9]+", "-", a.target.lower()).strip("-")[:50] or "target"
+    path = out / f"plan-{slug}.md"
+    n = 2
+    while path.exists():
+        path = out / f"plan-{slug}-{n}.md"
+        n += 1
+    title = "Rencana" if a.lang == "id" else "Plan"
+    lines = [f"# {title}: {a.target}", ""]
+    for h, hint in zip(PLAN_HEADINGS[a.lang], PLAN_HINTS[a.lang]):
+        lines += [f"## {h}", "", f"<!-- {hint} -->", ""]
+        if h in ("Langkah", "Steps"):
+            lines += [PLAN_TABLE[a.lang], ""]
+    path.write_text("\n".join(lines), encoding="utf-8")
+    print(path)
+    return 0
+
+
 # ---------- cli ----------
 
 def main(argv=None):
@@ -1575,6 +1689,12 @@ def main(argv=None):
     s.add_argument("data_folder")
     common(s, header=False)
 
+    s = sub.add_parser("plan", help="for a target: create a plan skeleton in fskill-output/, or --check a filled plan")
+    s.add_argument("data_folder", nargs="?")
+    s.add_argument("--target", help="the target in one sentence")
+    s.add_argument("--check", metavar="PLAN", help="check a filled plan instead of creating one")
+    s.add_argument("--lang", choices=["id", "en"], default="id")
+
     s = sub.add_parser("find", help="print only the rows that match, instead of reading a whole sheet")
     s.add_argument("file")
     s.add_argument("--text", help="rows containing this text in any cell (case-insensitive)")
@@ -1604,7 +1724,7 @@ def main(argv=None):
                "negative": cmd_negative, "dupes": cmd_dupes, "mask": cmd_mask, "evidence": cmd_evidence,
                "scale": cmd_scale, "simulate": cmd_simulate, "calc": cmd_calc, "integrity": cmd_integrity,
                "verify-report": cmd_verify_report, "preflight": cmd_preflight, "find": cmd_find,
-               "preview": cmd_preview, "apply": cmd_apply}[a.cmd]
+               "preview": cmd_preview, "apply": cmd_apply, "plan": cmd_plan}[a.cmd]
     tee = _Tee(sys.stdout)
     try:
         with contextlib.redirect_stdout(tee):
