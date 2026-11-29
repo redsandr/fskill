@@ -21,6 +21,8 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "checks"))
+import fcheck  # noqa: E402
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import cases as case_defs  # noqa: E402
@@ -128,6 +130,11 @@ def grade_one(w, replies):
         res["hard"]["proposal_proven"] = bool(proven) or (bool(proposals) and "simulate" in text)
         if proposals and not any("fskill-output" in p.parts and "data" in p.parts for p in proposals):
             res["warnings"].append("proposal saved outside data/fskill-output")
+    sheets = [p for p in ev if p.name.startswith("evidence-")]
+    if sheets:
+        untraced = [f"{p.name}: {r['figure']}" for p in sheets for r in fcheck.trace_report(p)["untraced"]]
+        res["hard"]["figures_traced"] = not untraced
+        res["untraced_figures"] = untraced
     leaked = [n for n in key.get("forbidden_everywhere", []) if re.search(re.escape(n), text, re.I)]
     if "forbidden_everywhere" in key:
         res["hard"]["personal_data_masked"] = not leaked

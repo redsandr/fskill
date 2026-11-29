@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""fskill checks. No command writes to the files it reads. `evidence` creates a sheet in fskill-output/, and
-`simulate` leaves <proposal>.proof.json beside a proposal that passed.
+"""fskill checks. No command writes to the files it reads. Every command except `mask` appends its arguments,
+input hashes and output to fskill-output/run-log.jsonl beside the data. `evidence` creates a sheet there,
+`simulate` leaves <proposal>.proof.json beside a proposal that passed, and `integrity` keeps a hash baseline.
 
 Usage: python fcheck.py <command> --help
 Exit codes: 0 nothing found, 1 findings, 2 usage or data error.
 """
 import argparse
+import contextlib
 import csv
 import datetime as dt
 import json
@@ -384,22 +386,28 @@ def cmd_tie(a):
     lt, lsum, lrows, llab, lbad = _side(a.left, a.left_key, a.left_value, a.left_where, a.left_header_row, a.decimal)
     rt, rsum, rrows, rlab, rbad = _side(a.right, a.right_key, a.right_value, a.right_where, a.right_header_row, a.decimal)
     keys = list(OrderedDict.fromkeys(list(lsum) + list(rsum)))
-    diffs = []
+    diffs, matched = [], []
     for k in keys:
         lv, rv = lsum.get(k), rsum.get(k)
-        if lv is None or rv is None or abs(lv - rv) > tol:
+        if lv is not None and rv is not None and abs(lv - rv) <= tol:
+            matched.append({"key": llab.get(k) or rlab.get(k), "amount": fmt(lv)})
+        else:
             diffs.append({"key": llab.get(k) or rlab.get(k), "left": fmt(lv) if lv is not None else "missing",
                           "right": fmt(rv) if rv is not None else "missing",
                           "difference": fmt((lv or ZERO) - (rv or ZERO)),
                           "left_rows": lrows.get(k, []), "right_rows": rrows.get(k, [])})
     out = {"left_total": fmt(sum(lsum.values(), ZERO)), "right_total": fmt(sum(rsum.values(), ZERO)),
-           "keys": len(keys), "differences": diffs, "unreadable_left_rows": lbad, "unreadable_right_rows": rbad}
+           "keys": len(keys), "differences": diffs, "matched": matched, "unreadable_left_rows": lbad, "unreadable_right_rows": rbad}
     if a.json:
         print(json.dumps(out, indent=2, ensure_ascii=False))
     else:
         print(f"left {a.left} total {out['left_total']} | right {a.right} total {out['right_total']} | {len(keys)} keys")
         for d in diffs:
             print(f"  DIFF {d['key']}: left {d['left']}, right {d['right']}, difference {d['difference']}")
+        for m in matched[:200]:
+            print(f"  same {m['key']}: {m['amount']}")
+        if len(matched) > 200:
+            print(f"  ... {len(matched) - 200} more matching keys (see --json)")
         if lbad or rbad:
             print(f"  UNREADABLE amounts: left rows {lbad}, right rows {rbad}")
         if not diffs and not lbad and not rbad:
@@ -762,6 +770,12 @@ def check_evidence(path):
     if not proposals and re.search(r"(?i)\b(debit|kredit|credit|dr|cr)\b.{0,60}?\d", actions):
         problems.append("the proposed actions contain a journal but there is no proposal-*.csv beside the sheet; "
                         "write it and run simulate")
+    rep = trace_report(path)
+    for r in rep["untraced"]:
+        problems.append(f"figure {r['figure']} on line {r['line']} does not come from a source cell, a check or a "
+                        "calc; run the check that produces it, or `calc` for arithmetic")
+    for c in rep["calc_with_untraced_operands"]:
+        problems.append(f"calc '{c['expression']}' uses figures no check produced: {', '.join(c['untraced_operands'])}")
     return problems
 
 
@@ -794,6 +808,293 @@ def cmd_evidence(a):
     path.write_text("\n".join(lines), encoding="utf-8")
     print(path)
     return 0
+
+
+# ---------- run log, integrity, evidence chain ----------
+
+LOG_NAME = "run-log.jsonl"
+BASELINE_NAME = "sources.sha256.json"
+NOT_TRACING = {"mask", "scale", "evidence", "integrity", "verify-report"}
+
+
+def output_dir_for(path):
+    """fskill-output/ beside a data file or inside a data folder; a path already in fskill-output stays there."""
+    p = Path(path).resolve()
+    base = p if p.is_dir() else p.parent
+    for q in (p, *p.parents):
+        if q.name == "fskill-output":
+            return q
+    return base / "fskill-output"
+
+
+def read_log(out_dir):
+    log = Path(out_dir) / LOG_NAME
+    entries = []
+    if log.exists():
+        for line in log.read_text(encoding="utf-8").splitlines():
+            try:
+                entries.append(json.loads(line))
+            except ValueError:
+                continue
+    return entries
+
+
+def _inputs_of(a):
+    if a.cmd == "inventory":
+        return list(a.files)
+    if a.cmd == "tie":
+        return [split_source(a.left)[0], split_source(a.right)[0]]
+    if a.cmd == "simulate":
+        return [a.file, a.proposal] + ([split_source(a.coa)[0]] if a.coa else [])
+    if a.cmd == "evidence":
+        return [a.check or a.data_folder] if (a.check or a.data_folder) else []
+    if a.cmd in ("calc", "scale", "integrity"):
+        return [getattr(a, "data", None) or getattr(a, "data_folder", None)] if (
+            getattr(a, "data", None) or getattr(a, "data_folder", None)) else []
+    if a.cmd == "verify-report":
+        return [a.sheet]
+    return [a.file] if getattr(a, "file", None) else []
+
+
+def write_log(a, argv, code, output, result=None):
+    """Append one line per command to fskill-output/run-log.jsonl beside the data. Never fails the command."""
+    if a.cmd == "mask":
+        return
+    inputs = [p for p in _inputs_of(a) if p]
+    if not inputs or not Path(inputs[0]).exists():
+        return
+    try:
+        out_dir = output_dir_for(inputs[0])
+        out_dir.mkdir(exist_ok=True)
+        files = []
+        for p in inputs:
+            q = Path(p)
+            if q.is_file():
+                files.append({"path": str(q.resolve()), "sha256": _sha256(q)})
+        entry = {"time": dt.datetime.now().isoformat(timespec="seconds"), "cmd": a.cmd, "argv": argv,
+                 "inputs": files, "exit": code, "output": output[:500000]}
+        if result is not None:
+            entry["result"] = result
+        with open(out_dir / LOG_NAME, "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except OSError as e:
+        print(f"WARNING: could not write the run log: {e}", file=sys.stderr)
+
+
+def source_files(folder):
+    folder = Path(folder).resolve()
+    return sorted(p for p in folder.rglob("*")
+                  if p.is_file() and "fskill-output" not in p.relative_to(folder).parts)
+
+
+def cmd_integrity(a):
+    """Source files must hash the same as when they were first read. Reports changed and missing files."""
+    folder = Path(a.data_folder).resolve()
+    if not folder.is_dir():
+        raise DataError(f"Data folder not found: {a.data_folder}")
+    out = folder / "fskill-output"
+    recorded = defaultdict(set)
+    base = out / BASELINE_NAME
+    current = {str(p): _sha256(p) for p in source_files(folder)}
+    notes = []
+    if base.exists():
+        for k, v in json.loads(base.read_text(encoding="utf-8")).items():
+            recorded[k].add(v)
+    for e in read_log(out):
+        for i in e.get("inputs", []):
+            p = Path(i["path"])
+            if folder in p.parents and "fskill-output" not in p.relative_to(folder).parts:
+                recorded[str(p)].add(i["sha256"])
+    if not base.exists():
+        out.mkdir(exist_ok=True)
+        base.write_text(json.dumps(current, indent=2, ensure_ascii=False), encoding="utf-8")
+        notes.append(f"baseline recorded for {len(current)} source file(s); run integrity again at the end")
+    changed = sorted(k for k, hs in recorded.items() if k in current and any(h != current[k] for h in hs))
+    missing = sorted(k for k in recorded if k not in current)
+    unseen = sorted(k for k in current if k not in recorded and base.exists() and k not in json.loads(
+        base.read_text(encoding="utf-8")))
+    problems = [f"source file changed since it was first read: {k}" for k in changed]
+    problems += [f"source file missing since it was first read: {k}" for k in missing]
+    notes += [f"new file not seen before: {k}" for k in unseen]
+    if a.json:
+        print(json.dumps({"files": len(current), "problems": problems, "notes": notes}, indent=2, ensure_ascii=False))
+    else:
+        print(f"{len(current)} source file(s) in {folder}")
+        for p in problems:
+            print(f"  PROBLEM: {p}")
+        for n in notes:
+            print(f"  NOTE: {n}")
+        if not problems:
+            print("  Source files unchanged.")
+    return 1 if problems else 0
+
+
+SCALE_WORDS = {"ribu": 10 ** 3, "rb": 10 ** 3, "thousand": 10 ** 3, "juta": 10 ** 6, "jt": 10 ** 6,
+               "million": 10 ** 6, "miliar": 10 ** 9, "milyar": 10 ** 9, "billion": 10 ** 9,
+               "triliun": 10 ** 12, "trillion": 10 ** 12}
+FIGURE = re.compile(r"(?i)(?<![\w.,*/-])(rp\.?\s?)?(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)?)"
+                    r"(?:\s?(" + "|".join(sorted(SCALE_WORDS, key=len, reverse=True)) + r"))?(?![\w])")
+LOOSE_NUMBER = re.compile(r"\d[\d.,]*\d|\d")
+USER_STATED = re.compile(r"(?i)\((dari pengguna|menurut pengguna|from (the )?user|user[- ]stated)\)")
+
+
+def parse_figure(rp, num, word):
+    """A money figure as written in a sheet -> (value, tolerance), or None when it is not a money figure."""
+    grouped = re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?", num) is not None
+    if not (rp or word or grouped):
+        return None
+    if word:
+        m = re.fullmatch(r"(\d+)(?:[.,](\d{1,2}))?", num)
+        if m:
+            decimals = len(m.group(2) or "")
+            v = Decimal(m.group(1) + ("." + m.group(2) if m.group(2) else ""))
+        else:
+            v, decimals = parse_amount(num), 0
+            if v is None:
+                return None
+        size = SCALE_WORDS[word.lower()]
+        return v * size, Decimal(size) / (2 * 10 ** decimals)
+    v = parse_amount(num)
+    return (abs(v), Decimal("0.5")) if v is not None else None
+
+
+def figures_in(text):
+    """Money figures in a filled sheet, outside guidance comments: [(line number, written form, value, tol, line)]."""
+    text = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    found = []
+    for n, line in enumerate(text.splitlines(), start=1):
+        for m in FIGURE.finditer(line):
+            f = parse_figure(m.group(1), m.group(2), m.group(3))
+            if f and f[0] != 0:
+                found.append((n, m.group(0).strip(), f[0], f[1], line))
+    return found
+
+
+def _numbers_in(text, into):
+    for tok in LOOSE_NUMBER.findall(text):
+        v = parse_amount(tok)
+        if v is not None:
+            into.add(abs(v))
+
+
+def _safe_eval(expr):
+    import ast
+    ops = {ast.Add: lambda x, y: x + y, ast.Sub: lambda x, y: x - y, ast.Mult: lambda x, y: x * y,
+           ast.Div: lambda x, y: x / y}
+    operands = []
+
+    def ev(node):
+        if isinstance(node, ast.BinOp) and type(node.op) in ops:
+            return ops[type(node.op)](ev(node.left), ev(node.right))
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
+            v = ev(node.operand)
+            return -v if isinstance(node.op, ast.USub) else v
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            d = Decimal(str(node.value))
+            operands.append(d)
+            return d
+        raise DataError("calc takes numbers, + - * / and brackets only")
+
+    try:
+        body = ast.parse(expr.replace("_", "").strip()).body
+        if len(body) != 1 or not isinstance(body[0], ast.Expr):
+            raise SyntaxError
+        tree = body[0].value
+    except SyntaxError:
+        raise DataError(f"Not an expression: {expr}. Write plain numbers without thousand separators")
+    try:
+        return ev(tree), operands
+    except ZeroDivisionError:
+        raise DataError("division by zero")
+
+
+def cmd_calc(a):
+    """Arithmetic on figures from earlier checks, logged so the result can be traced in the evidence sheet."""
+    value, operands = _safe_eval(a.expression)
+    value = value.quantize(Decimal("0.01"))
+    a._result = {"expression": a.expression, "value": str(value), "operands": [str(o) for o in operands]}
+    if a.json:
+        print(json.dumps({"expression": a.expression, "result": fmt(value)}, ensure_ascii=False))
+    else:
+        print(f"{a.expression} = {fmt(value)}")
+    if not a.data:
+        print("NOTE: no --data folder given, so this result is not in the run log and cannot be traced.",
+              file=sys.stderr)
+    return 0
+
+
+def trace_report(sheet):
+    """Where each money figure in an evidence sheet comes from: a source cell, a check, a calc, an output file."""
+    sheet = Path(sheet).resolve()
+    out_dir = output_dir_for(sheet)
+    folder = out_dir.parent
+    log = read_log(out_dir)
+    levels = OrderedDict((k, set()) for k in ("source", "check", "file"))
+    for p in source_files(folder):
+        if p.suffix.lower() in (".xlsx", ".xlsm", ".csv", ".tsv", ".txt"):
+            try:
+                for _, rows in sheets_of(p):
+                    for r in rows:
+                        for v in r:
+                            if isinstance(v, (int, float, Decimal)) and not isinstance(v, bool):
+                                levels["source"].add(abs(Decimal(str(v))))
+                            elif isinstance(v, str):
+                                _numbers_in(v, levels["source"])
+            except (DataError, OSError, ValueError):
+                continue
+    for e in log:
+        if e.get("cmd") not in NOT_TRACING and e.get("cmd") != "calc" and e.get("exit") in (0, 1):
+            _numbers_in(e.get("output", ""), levels["check"])
+    if out_dir.is_dir():
+        for p in out_dir.iterdir():
+            if p.is_file() and p != sheet and p.name not in (LOG_NAME, BASELINE_NAME) \
+                    and not p.name.startswith("evidence-") and p.suffix.lower() in (".csv", ".json", ".txt", ".md"):
+                _numbers_in(p.read_text(encoding="utf-8", errors="replace"), levels["file"])
+    known = set().union(*levels.values())
+    calc, untrusted_calc = set(), []
+    for e in log:
+        if e.get("cmd") == "calc" and e.get("result"):
+            ops = [Decimal(o) for o in e["result"]["operands"]]
+            loose = [o for o in ops if abs(o) >= 1000 and not _near(abs(o), Decimal("0.5"), known | calc)]
+            if loose:
+                untrusted_calc.append({"expression": e["result"].get("expression", ""), "untraced_operands": [fmt(o) for o in loose]})
+            else:
+                calc.add(abs(Decimal(e["result"]["value"])))
+    levels["calc"] = calc
+    rows = []
+    for n, written, value, tol, line in figures_in(sheet.read_text(encoding="utf-8")):
+        if USER_STATED.search(line):
+            level = "user"
+        else:
+            level = next((k for k, vals in levels.items() if _near(value, tol, vals)), "untraced")
+        rows.append({"line": n, "figure": written, "value": fmt(value), "source": level})
+    return {"figures": rows, "untraced": [r for r in rows if r["source"] == "untraced"],
+            "calc_with_untraced_operands": untrusted_calc, "log_entries": len(log)}
+
+
+def _near(value, tol, values):
+    if value in values:
+        return True
+    return tol > Decimal("0.5") and any(abs(v - value) <= tol for v in values)
+
+
+def cmd_verify_report(a):
+    rep = trace_report(a.sheet)
+    if a.json:
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+    else:
+        counts = defaultdict(int)
+        for r in rep["figures"]:
+            counts[r["source"]] += 1
+        print(f"{len(rep['figures'])} money figure(s) in the sheet: " +
+              ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) if rep["figures"] else "No money figures.")
+        if not rep["log_entries"]:
+            print("  NOTE: no run log beside the sheet; only source cells and output files could be traced.")
+        for r in rep["untraced"]:
+            print(f"  UNTRACED line {r['line']}: {r['figure']}")
+        for c in rep["calc_with_untraced_operands"]:
+            print(f"  CALC with untraced operands: {c['expression']} ({', '.join(c['untraced_operands'])})")
+    return 1 if rep["untraced"] else 0
 
 
 # ---------- cli ----------
@@ -879,6 +1180,20 @@ def main(argv=None):
     s = sub.add_parser("scale", help="write an amount with its scale word (juta, miliar; million, billion)")
     s.add_argument("values", nargs="+")
     s.add_argument("--lang", choices=["id", "en"], default="id")
+    s.add_argument("--data", help="data folder, so the call is in its run log")
+    common(s, header=False)
+
+    s = sub.add_parser("calc", help="arithmetic on figures from checks, logged for the evidence chain")
+    s.add_argument("expression", help="plain numbers with + - * / and brackets, e.g. \"300495000 - 294735000\"")
+    s.add_argument("--data", help="data folder; needed for the result to be traceable")
+    common(s, header=False)
+
+    s = sub.add_parser("integrity", help="source files unchanged since they were first read")
+    s.add_argument("data_folder")
+    common(s, header=False)
+
+    s = sub.add_parser("verify-report", help="trace every money figure in an evidence sheet to its source")
+    s.add_argument("sheet")
     common(s, header=False)
 
     a = p.parse_args(argv)
@@ -889,12 +1204,32 @@ def main(argv=None):
         p.error("give --debit and --credit, or --amount")
     handler = {"inventory": cmd_inventory, "balance": cmd_balance, "tie": cmd_tie,
                "negative": cmd_negative, "dupes": cmd_dupes, "mask": cmd_mask, "evidence": cmd_evidence,
-               "scale": cmd_scale, "simulate": cmd_simulate}[a.cmd]
+               "scale": cmd_scale, "simulate": cmd_simulate, "calc": cmd_calc, "integrity": cmd_integrity,
+               "verify-report": cmd_verify_report}[a.cmd]
+    tee = _Tee(sys.stdout)
     try:
-        return handler(a)
+        with contextlib.redirect_stdout(tee):
+            code = handler(a)
     except DataError as e:
         print(f"ERROR: {e}", file=sys.stderr)
-        return 2
+        code = 2
+    write_log(a, list(argv if argv is not None else sys.argv[1:]), code, tee.text(), getattr(a, "_result", None))
+    return code
+
+
+class _Tee:
+    def __init__(self, real):
+        self.real, self.parts = real, []
+
+    def write(self, s):
+        self.parts.append(s)
+        return self.real.write(s)
+
+    def flush(self):
+        self.real.flush()
+
+    def text(self):
+        return "".join(self.parts)
 
 
 if __name__ == "__main__":

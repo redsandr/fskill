@@ -79,8 +79,11 @@ Written instructions can be skipped; scripts cannot. What matters runs as a comm
 | `scale` | Writing million, billion or trillion wrongly |
 | `mask` | Names and account numbers leaking into the evidence sheet |
 | `evidence` | Evidence sheets with missing sections |
+| `calc` | Arithmetic done in the head, which cannot be checked |
+| `verify-report` | An amount in the evidence sheet that no source cell or check produced |
+| `integrity` | A source file changed during the work without anyone noticing |
 
-Every command only reads files; `evidence` is the one that writes, and only a new file in `fskill-output/`. Without Python, each command has a manual equivalent in [checks/README.md](../checks/README.md).
+No command changes the files it reads. They write only inside `fskill-output/`: the evidence sheet, proofs of proposals, a hash baseline of the source files, and `run-log.jsonl`, one line per command with its inputs' hashes and its full output. The log is the evidence chain: `verify-report` follows every amount in the sheet back to a source cell or a logged output. Without Python, each command has a manual equivalent in [checks/README.md](../checks/README.md).
 
 ## How fskill is tested
 

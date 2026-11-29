@@ -34,13 +34,13 @@ class SkillFiles(unittest.TestCase):
 
     def test_commands_named_in_docs_exist(self):
         parser_commands = {"inventory", "balance", "tie", "negative", "dupes", "mask", "evidence", "scale",
-                           "simulate"}
+                           "simulate", "calc", "integrity", "verify-report"}
         source = (ROOT / "checks" / "fcheck.py").read_text(encoding="utf-8")
         for cmd in parser_commands:
             self.assertIn(f'add_parser("{cmd}"', source, cmd)
         named = set()
         for md in MD_FILES:
-            named |= set(re.findall(r"fcheck\.py (\w+)", md.read_text(encoding="utf-8")))
+            named |= set(re.findall(r"fcheck\.py ([\w-]+)", md.read_text(encoding="utf-8")))
         self.assertEqual(named - parser_commands, set(), "docs mention commands that do not exist")
 
     def test_skill_copy_is_free_of_measurement_words(self):
