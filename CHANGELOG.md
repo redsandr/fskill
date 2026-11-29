@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1 (2026-11-30)
+
+Askboss holds to the to-do list more firmly, after tests on Haiku.
+
+- The first Askboss reply is always the draft list, also when the user asks to fix something right away. Before approval the agent does not trace, compare, propose journals or write an evidence sheet.
+- A table in the method says what counts as approval. Answers to questions and edits to the list never do; the agent applies them, shows the updated list and asks again. After approval it starts the first task that needs no open decision, and marks the others blocked instead of asking again.
+- `plan --edit <plan>` changes the step table the way the user asked: `--drop` keeps a removed task visible as dropped, `--add` adds a proposed task, and `--approve <steps> --quote "<user's words>"` sets the approved tasks to todo and records the date, the words and the tasks. The method now uses these commands instead of hand edits.
+- The method says `fskill-output/` sits inside the data folder, where the checks create it.
+- The Askboss grader recognises more ordinary phrasing, flags work reported before approval, checks that a removed task is dropped in the plan and that approvals are recorded, and no longer rejects a tolerance recommended on a task. Results of the tests are in `evals/RESULTS.md`.
+
 ## 1.1.0 (2026-11-29)
 
 Askboss hands over a to-do list first.

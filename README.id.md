@@ -10,9 +10,9 @@ Pakai fskill saat saldo terlihat janggal, dua laporan berbeda, atau timmu mau pi
 
 ## Yang baru
 
-Di **1.1.0**, setelah membaca file Askboss menyerahkan draf daftar tugas, bukan langsung bekerja atau bertanya berkali-kali. Ubah, hapus, atau tambah tugas dengan bahasamu sendiri, lalu setujui; hanya tugas yang disetujui yang dijalankan. Di **1.0.0**, Askboss mempertahankan cakupan yang disepakati saat periode tutup buku berubah, dan pemeriksaan rekonsiliasi mulai menandai nominal yang gagal dibaca.
+Di **1.1.1**, Askboss tetap berpegang pada daftar itu walaupun kamu minta langsung dibereskan, hanya menganggap "setuju" yang jelas sebagai persetujuan, dan mencatat edit serta persetujuanmu di rencana. Di **1.1.0**, setelah membaca file Askboss mulai menyerahkan draf daftar tugas, bukan langsung bekerja atau bertanya berkali-kali. Ubah, hapus, atau tambah tugas dengan bahasamu sendiri, lalu setujui; hanya tugas yang disetujui yang dijalankan. Di **1.0.0**, Askboss mempertahankan cakupan yang disepakati saat periode tutup buku berubah, dan pemeriksaan rekonsiliasi mulai menandai nominal yang gagal dibaca.
 
-Setiap pratinjau koreksi kini punya kode persetujuan sendiri. Kalau masih memegang pratinjau dari versi lama, buat ulang dan setujui pratinjau yang baru sebelum menerapkan koreksi. [Changelog](CHANGELOG.md#110-2026-11-29) · [Rilis dan zip pemasangan](https://github.com/redsandr/fskill/releases/tag/v1.1.0)
+Setiap pratinjau koreksi kini punya kode persetujuan sendiri. Kalau masih memegang pratinjau dari versi lama, buat ulang dan setujui pratinjau yang baru sebelum menerapkan koreksi. [Changelog](CHANGELOG.md#111-2026-11-30) · [Rilis dan zip pemasangan](https://github.com/redsandr/fskill/releases/tag/v1.1.1)
 
 ## Yang kamu dapat
 

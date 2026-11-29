@@ -892,7 +892,7 @@ def _inputs_of(a):
     if a.cmd == "simulate":
         return [a.file, a.proposal] + ([split_source(a.coa)[0]] if a.coa else [])
     if a.cmd == "plan":
-        src = a.check or a.status or a.todo or a.data_folder
+        src = a.check or a.status or a.todo or a.edit or a.data_folder
         return [src] if src else []
     if a.cmd == "evidence":
         return [a.check or a.data_folder] if (a.check or a.data_folder) else []
@@ -1678,10 +1678,102 @@ def plan_status(path):
     return 0
 
 
+def _step_numbers(spec, available):
+    """'all', '3', '1-4' or '1-3,6' as a set of step numbers among those available."""
+    if spec.strip().lower() in ("all", "semua"):
+        return set(available)
+    chosen = set()
+    for part in spec.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        lo, _, hi = part.partition("-")
+        if not lo.isdigit() or (hi and not hi.isdigit()):
+            raise DataError(f"steps must look like 3, 1-4 or 1-3,6, not '{spec}'")
+        chosen |= set(range(int(lo), int(hi or lo) + 1))
+    missing = sorted(chosen - set(available))
+    if missing:
+        raise DataError(f"the plan has no step {', '.join(map(str, missing))}")
+    return chosen
+
+
+def plan_edit(path, approve=None, drop=None, add=None, quote=None, today=None):
+    """Change a plan's step table the way the user asked: approve or drop steps, or add a proposed step.
+
+    Approval sets the chosen proposed steps to todo and records the date, the user's words and the steps
+    under the approval heading, so the plan always shows what was approved and by whom."""
+    path = Path(path)
+    text = path.read_text(encoding="utf-8-sig")
+    lang, _, steps = plan_steps(path)
+    word = STATUS_WORD[lang]
+    lines = text.split("\n")
+    head = next((i for i, l in enumerate(lines) if l.strip() == f"## {PLAN_HEADINGS[lang][4]}"), None)
+    if head is None:
+        raise DataError(f"the plan has no '{PLAN_HEADINGS[lang][4]}' section")
+    end = next((i for i in range(head + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    table = [i for i in range(head + 1, end) if lines[i].strip().startswith("|")]
+    rows = [i for i in table[2:] if lines[i].strip("| -")]
+    numbers = {}
+    for i in rows:
+        cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+        if cells and cells[0].isdigit():
+            numbers[int(cells[0])] = i
+    changed = []
+
+    def set_status(n, status):
+        cells = [c.strip() for c in lines[numbers[n]].strip().strip("|").split("|")]
+        cells += [""] * (7 - len(cells))
+        cells[5] = word[status]
+        lines[numbers[n]] = "| " + " | ".join(cells) + " |"
+
+    if drop:
+        for n in sorted(_step_numbers(drop, numbers)):
+            set_status(n, "dropped")
+            changed.append(n)
+    if add:
+        task, who, check, done = add
+        n = max(numbers, default=0) + 1
+        row = f"| {n} | {task} | {who} | {check} | {done} | {word['proposed']} | |"
+        at = (rows[-1] if rows else table[1]) + 1
+        lines.insert(at, row)
+        changed.append(n)
+    if approve:
+        if not quote:
+            raise DataError("give the user's own words with --quote, so the approval can be traced")
+        chosen = _step_numbers(approve, numbers)
+        current = {int(s[0]): s[5] for s in steps if s[0].isdigit()}
+        approved = sorted(n for n in chosen if current.get(n) == "proposed")
+        for n in approved:
+            set_status(n, "todo")
+        if not approved:
+            raise DataError("none of those steps is proposed; nothing to approve")
+        heading = "### Persetujuan to-do" if lang == "id" else "### To-do approval"
+        label = "tugas" if lang == "id" else "steps"
+        entry = f"- {today or dt.date.today().isoformat()} | \"{quote}\" | {label} {', '.join(map(str, approved))}"
+        if heading in lines:
+            at = lines.index(heading) + 1
+            while at < len(lines) and lines[at].startswith("- "):
+                at += 1
+            lines.insert(at, entry)
+        else:
+            while lines and not lines[-1].strip():
+                lines.pop()
+            lines += ["", heading, entry, ""]
+        changed += approved
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return changed
+
+
 def cmd_plan(a):
     """Create a plan skeleton for a target, or check a filled plan."""
     if a.status:
         return plan_status(a.status)
+    if a.edit:
+        if not (a.approve or a.drop or a.add):
+            raise DataError("with --edit, give --approve <steps> --quote, --drop <steps>, or --add <task>")
+        add = (a.add, a.by or "agent", a.verify or "", a.done_when or "") if a.add else None
+        plan_edit(a.edit, approve=a.approve, drop=a.drop, add=add, quote=a.quote)
+        return plan_todo(a.edit)
     if a.todo:
         return plan_todo(a.todo)
     if a.check:
@@ -2108,6 +2200,14 @@ def main(argv=None):
     s.add_argument("--check", metavar="PLAN", help="check a filled plan instead of creating one")
     s.add_argument("--status", metavar="PLAN", help="print a short card to resume work: target, progress, next step")
     s.add_argument("--todo", metavar="PLAN", help="print the steps as a short to-do list for the user to edit and approve")
+    s.add_argument("--edit", metavar="PLAN", help="change the step table as the user asked, then print the to-do list")
+    s.add_argument("--approve", metavar="STEPS", help="with --edit: proposed steps the user approved (all, 3, 1-4, 1-3,6)")
+    s.add_argument("--quote", help="with --approve: the user's own words, recorded with the date")
+    s.add_argument("--drop", metavar="STEPS", help="with --edit: steps the user removed; they stay visible as dropped")
+    s.add_argument("--add", metavar="TASK", help="with --edit: a new proposed step")
+    s.add_argument("--by", help="with --add: who does it (default: agent)")
+    s.add_argument("--verify", help="with --add: the check that proves it done")
+    s.add_argument("--done-when", dest="done_when", help="with --add: what done means")
     s.add_argument("--lang", choices=["id", "en"], default="id")
 
     s = sub.add_parser("macros", aliases=["vba"],

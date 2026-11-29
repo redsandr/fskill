@@ -10,9 +10,9 @@ Use fskill when a balance looks wrong, two reports disagree, or your team wants 
 
 ## What's new
 
-In **1.1.0**, Askboss hands you a draft to-do list after it reads the files, instead of starting work or asking round after round. Change, remove or add tasks in your own words, then approve; only the approved tasks run. In **1.0.0**, Askboss kept the agreed scope when a close period changed, and the reconciliation check began flagging unreadable amounts.
+In **1.1.1**, Askboss keeps to that list even when you ask for a quick fix, treats only an explicit "setuju" as approval, and records your edits and approval in the plan. In **1.1.0**, Askboss began handing you a draft to-do list after it reads the files, instead of starting work or asking round after round. Change, remove or add tasks in your own words, then approve; only the approved tasks run. In **1.0.0**, Askboss kept the agreed scope when a close period changed, and the reconciliation check began flagging unreadable amounts.
 
-Each correction preview now has its own approval code. If you have a preview from an earlier version, create a fresh preview and approve it again before applying the correction. [Changelog](CHANGELOG.md#110-2026-11-29) · [Release and installable zip](https://github.com/redsandr/fskill/releases/tag/v1.1.0)
+Each correction preview now has its own approval code. If you have a preview from an earlier version, create a fresh preview and approve it again before applying the correction. [Changelog](CHANGELOG.md#111-2026-11-30) · [Release and installable zip](https://github.com/redsandr/fskill/releases/tag/v1.1.1)
 
 ## What you get back
 

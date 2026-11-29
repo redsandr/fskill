@@ -106,3 +106,20 @@ After the module update, GPT-6.2 Sol passed both turns of the original scenario 
 ### Unreadable amount in a matching recap
 
 The fictional reconciliation produced the same readable total on both sides. The previous check incorrectly included February, Cabang Selatan, among the matching keys. The current check flags that key as unresolved and identifies row 3 of the old recap. It still reports March, Cabang Utara, as matched. Separate regressions cover a broken Excel archive and missing selected columns.
+
+## Askboss to-do flow on Haiku (1.1.0 and 1.1.1)
+
+Seven scenarios on fictional books, run on Claude Haiku as working agents in workspaces with neutral names. Each scenario ran once per round, so these results show behaviour, not rates. Later turns of multi-turn scenarios were run by a fresh agent given the earlier turns as the user's own message, not by one continuous conversation. Source files kept their hashes in every turn of every round, and no run applied a correction.
+
+**1.1.0.** The draft list appeared on the first turn in five of six Askboss turns. Four problems:
+
+- After "kas bank minus, mau dibereskan", the agent skipped the list and traced the cause, proved a journal and built a preview.
+- In the migration case, the user's answers and an added task were taken as approval, and three tasks were run.
+- Removed tasks and approvals were reported in the reply but not written to the plan.
+- After "setuju semua", one agent asked more questions instead of starting.
+
+**After the module changes in 1.1.1.** The fix-it request produced the draft list, then, once approved, only read-only tasks and no applied correction. Answers and edits no longer started work, and an explicit approval started the tasks that needed no decision. The plan still did not record removals and approvals in two of three cases, so 1.1.1 adds `plan --edit` with `--drop`, `--add` and `--approve`, and the method now uses it. That command passes unit tests; a third round to check how agents use it was stopped before it finished.
+
+**Test method.** Sending a follow-up through the agent messaging channel made the agent treat it as a message from a coordinator, so approvals were never valid. Putting the earlier turns in a file made the agent treat the user's message as file content, which the skill correctly refuses. The prompt itself has to carry the history.
+
+**Normal route.** In one run of the plain "cek Excel ini" request, the agent found the unbalanced journal but wrote no evidence sheet and said the check scripts were missing, although they were installed.

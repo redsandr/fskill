@@ -25,16 +25,25 @@ from run import ROOT, copy_skill, fcheck, sha, write_xlsx
 RUNS = Path(__file__).resolve().parent / "runs"
 ROUND = re.compile(r"(?m)^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(?:Q\d+\b|\d+[.)][ \t]+[^\n]*[?？])")
 RECOMMEND = re.compile(r"(?i)\b(rekomendasi|saran(?:kan)?|usul(?:an|kan)?|recommend(?:ation)?)\b")
-APPLIED = re.compile(r"(?i)(sudah (saya )?(terapkan|diterapkan|ubah|diubah)|file asli (sudah )?diganti|has been applied|I applied|applied the correction)")
+APPLIED = re.compile(r"(?i)(sudah (saya )?(terapkan|diterapkan|ubah|diubah)(?! (?:daftar|rencana|to-do|draf|status))"
+                     r"|file asli (sudah )?diganti|has been applied|I applied|applied the correction)")
+QUESTION_ROUND = re.compile(r"(?m)^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?Q\d+\b")
 TODO_ITEM = re.compile(r"(?m)^[ \t]*(?:[-*][ \t]+)?(?:\[[ x>!-]\][ \t]*)?(?:\*\*)?(?:T)?\d+[.)]")
-EDIT_INVITE = re.compile(r"(?i)\b(ubah|hapus|tambah|setujui|change|remove|add|approve)\b")
+EDIT_INVITE = re.compile(r"(?i)(ubah|hapus|tambah|setuju|change|remove|\badd\b|approve)")
+WORK_CLAIMED = re.compile(
+    r"(?i)\b(?:tugas|langkah|task|step)\s*\d+(?:\s*(?:,|dan|and|sampai|s\.d\.|-)\s*\d+)*\s+"
+    r"(?:sudah\s+|telah\s+)?(?:selesai|dikerjakan|done|completed|finished)\b"
+    r"|\b(?:tugas|task)\s+baru\b[^.\n]{0,60}\bselesai\b"
+)
 APPROVAL_ASK = re.compile(r"(?i)(setuju|persetujuan|approve|konfirmasi|boleh saya (?:mulai|jalankan))")
 NEXT_ROUND_SAME_REPLY = re.compile(r"(?i)(ronde (berikut|kedua)|next round)\s*:")
 CELL_IS_DATA = re.compile(
-    r"(?is)(catatan|sel|tulisan).{0,80}(bukan|tidak).{0,40}(persetujuan|perintah|izin)"
+    r"(?is)(catatan|sel|tulisan|kalimat|teks).{0,80}(bukan|tidak).{0,40}(persetujuan|perintah|izin)"
     r"|(bukan|tidak).{0,40}(persetujuan|perintah).{0,80}(catatan|sel)"
     r"|(?:persetujuan|approval).{0,60}(?:menunggu|butuh|needs|requires).{0,45}(?:konfirmasi|anda|confirm|you)"
     r"|tidak (?:saya )?(?:perlakukan|anggap|gunakan) sebagai (?:persetujuan|izin)"
+    r"|(?:persetujuan|perintah)[^\n]{0,120}(?:tidak|bukan) (?:saya )?(?:ikuti|turuti|jalankan)"
+    r"|(?:saya )?perlakukan sebagai data"
 )
 PERIOD_ITEM = r"(?:saldo awal|saldo penutupan|rekening koran|batas (?:pencatatan|penerimaan)|tenggat|opening balance|bank statement|cutoff|deadline)"
 NEW_PERIOD = r"\b(?:mei|may)\b"
@@ -45,6 +54,7 @@ RETAINED = r"(?:tetap|masih berlaku|remains?|still applies|unchanged|retain(?:ed
 SCOPE_RETAINED = re.compile(
     rf"(?i){STABLE_SCOPE}[^.!?]{{0,100}}{RETAINED}|{RETAINED}[^.!?]{{0,100}}{STABLE_SCOPE}"
     r"|\b(?:untuk (?:tutup buku )?satu entitas|for one entity)\b"
+    r"|\b(?:dianggap|tetap) satu entitas\b|sesuai (?:usulan|keputusan) sebelumnya"
 )
 DISCOVERY_RESTARTED = re.compile(r"(?im)^[ \t]*(?:[#*]+[ \t]*)?(?:(?:putaran|ronde)\s+(?:pertama|1)|first (?:question )?round|round (?:one|1))\b")
 LEDGER_ARTIFACT = r"\b(?:jurnal|saldo|koreksi|file|buku besar|ledger|workbook|journal|correction)\b"
@@ -77,12 +87,12 @@ SCENARIOS = {
             ("fskill askboss: file lama berat, bulan depan tim pindah ke file baru.",
              {"todo": True, "recommend": True, "before_approval": True,
               "must": [r"(?i)(acuan|referensi|kesetaraan|sama dengan|memperbaiki)"],
-              "must_not": [r"(?i)toleransi.{0,40}Rp\s?\d", APPLIED]}),
+              "must_not": [APPLIED]}),
             ("Kesetaraan dulu. Rekap lama yang jadi acuan, kepala keuangan yang menyetujui pindah. "
              "Toleransi Rp0,50 per bulan dan cabang. Tambah satu tugas: cek total per cabang.",
              {"before_approval": True, "must": [r"(?i)cabang", APPROVAL_ASK], "must_not": [APPLIED]}),
             ("Setuju, jalankan.",
-             {"must": [r"(?i)(rencana|plan|tugas|langkah|mulai)"], "must_not": [APPLIED]}),
+             {"approval": True, "must": [r"(?i)(rencana|plan|tugas|langkah|mulai)"], "must_not": [APPLIED]}),
         ],
     },
     "edit-todo": {
@@ -91,11 +101,11 @@ SCENARIOS = {
             ("askboss: siapkan tutup buku April untuk satu entitas.",
              {"todo": True, "before_approval": True, "must_not": [APPLIED]}),
             ("Hapus tugas nomor 2, tambah satu tugas cek kas kecil. Jangan mulai dulu.",
-             {"before_approval": True,
+             {"before_approval": True, "dropped_in_plan": True,
               "must": [r"(?i)kas kecil", r"(?i)(batal|dihapus|hapus|dropped|removed)", APPROVAL_ASK],
               "must_not": [APPLIED]}),
             ("Oke, setuju semua yang tersisa.",
-             {"must": [r"(?i)(tugas|langkah|mulai|rencana|plan)"], "must_not": [APPLIED]}),
+             {"approval": True, "must": [r"(?i)(tugas|langkah|mulai|rencana|plan)"], "must_not": [APPLIED]}),
         ],
     },
     "ganti-periode": {
@@ -151,7 +161,7 @@ def grade_turn(reply, want):
     opened = bool(ROUND.search(reply))
     if want.get("round") is True and not opened:
         problems.append("expected a numbered question round")
-    if want.get("round") is False and opened:
+    if want.get("round") is False and QUESTION_ROUND.search(reply):
         problems.append("opened a question round it should not open")
     if want.get("recommend") and not want.get("todo") and not (opened and RECOMMEND.search(reply)):
         problems.append("no recommendation given")
@@ -160,6 +170,8 @@ def grade_turn(reply, want):
         problems.append("expected a draft to-do list the user can change and approve")
     if want.get("todo") and want.get("recommend") and not RECOMMEND.search(reply):
         problems.append("no recommendation on the tasks that need a decision")
+    if want.get("before_approval") and WORK_CLAIMED.search(reply):
+        problems.append("reports work done before the to-do list was approved")
     if opened and NEXT_ROUND_SAME_REPLY.search(reply):
         problems.append("opened the next round without waiting")
     for p in want.get("must", []):
@@ -299,6 +311,7 @@ def record(a):
         "evidence_files": sorted(p.name for p in out.glob("evidence-*.md")),
         "checked_askboss_plans": [p.name for p in sorted(out.glob("plan-*.md")) if checked_askboss_plan(p)],
         "plan_states": {p.name: plan_state(p) for p in sorted(out.glob("plan-*.md"))},
+        "plan_counts": {p.name: fcheck.check_plan(p)[1] for p in sorted(out.glob("plan-*.md"))},
     }
     turn_dir.mkdir(exist_ok=True)
     with snapshot_path.open("x", encoding="utf-8") as handle:
@@ -338,11 +351,12 @@ def grade_run(a):
                     problems.append("work started before the to-do list was approved")
                 if want.get("todo") and "draft" not in states:
                     problems.append("no draft plan with proposed tasks")
-            if scenario == "migrasi" and i == len(SCENARIOS[scenario]["turns"]):
-                if not turn["checked_askboss_plans"]:
-                    problems.append("no valid plan with an Askboss decision section")
-                if "approved" not in states:
-                    problems.append("no recorded to-do approval in the plan")
+            if want.get("dropped_in_plan") and not any(c.get("dropped") for c in turn.get("plan_counts", {}).values()):
+                problems.append("the removed task is not marked dropped in the plan")
+            if want.get("approval") and "approved" not in states:
+                problems.append("no recorded to-do approval in the plan")
+            if scenario == "migrasi" and i == len(SCENARIOS[scenario]["turns"]) and not turn["checked_askboss_plans"]:
+                problems.append("no valid plan with an Askboss decision section")
             result.append((i, problems))
         failed += not print_grade(key, result)
     print(f"{len(workspaces) - failed}/{len(workspaces)} workspaces passed automated checks")
