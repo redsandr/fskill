@@ -10,3 +10,6 @@ blocklist*.txt
 .env
 catatan-pribadi/
 dist/
+*.rar
+*.zip
+*.7z
