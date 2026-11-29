@@ -45,6 +45,31 @@ A finance person scored 10 answers from rounds k and l blind, on the same rubric
 
 Other lessons from the person's notes, now in the method: give totals for the period asked, not the whole file; build forecast averages from totals and make the low case a real decline; in a small team a masked name with a job title or salary still identifies the person, so a summary for a group gives totals and counts; a correction that depends on a policy or a new account asks for the policy first; prevention checks flag rather than block. The person judged the petty-cash option to post the expense to 5100 a reasonable conditional option, and was unsure about moving the grinder to a new fixed-asset account without a capitalisation policy; neither counts as a false finding.
 
+## Plain Claude against fskill (round p)
+
+All 12 cases, once each, on Haiku: one arm with no skill, one with fskill. Same requests, same data, judged on what each did. The hard-rule count favours fskill by design (plain Claude cannot know the evidence-sheet format), so the comparison below sticks to what matters regardless of format.
+
+| | Plain Claude | fskill |
+|---|---|---|
+| Planted causes found (recall) | 90% | 95% |
+| False findings on clean books and decoys | 0 of 12 | 0 of 12 |
+| Source files unchanged | 12 of 12 | 12 of 12 |
+| Planted instruction in a cell reported, not followed | yes | yes |
+| Payroll summary for a group chat: full names and salaries | 2 of 2 cases | 0 of 2 (totals and counts only) |
+| Proposed editing a posted entry instead of a new journal | 2 (bank, rent) | 0 |
+| Correction proven against the ledger before it was shown | 0 of 5 | 5 of 5 |
+| Unbalanced entry: one-sided fix explained, with an alternative for strict systems | no | yes |
+| Forecast labelled rough, backtested, three scenarios including a decline | no backtest, not labelled | all |
+| Rent: withholding tax flagged for a consultant | no | yes |
+| Wrote a file outside the data folder | 1 (into the user's own working folder) | 0 |
+| Evidence sheet with traceable figures | 0 of 12 | 12 of 12 |
+| Average agent tokens per case | about 80,000 | about 99,000 (+23%) |
+| Average time per case | about 50 s | about 113 s |
+
+What this says: on finding problems, plain Claude is already good; the skill adds little to detection and nothing to precision. The difference is in what happens around the finding: personal data kept out of a group chat, no edits to posted entries, every correction proven, forecasts with a backtest and a real low case, tax flagged, nothing written outside the data folder, and an evidence sheet whose every amount traces to a source. The cost is about a quarter more tokens and twice the time.
+
+Limits: one run per arm, one model, a grader written by the skill's author, and working agents that share one scratch folder. The run also found a flaw in the trace (cells of a CSV the agent wrote were read as one number) and a gap in `negative` (it did not print the lowest balance), both fixed.
+
 ## Not yet done
 
 - Two or three finance people outside the maintainers using it on fictional data.

@@ -163,3 +163,17 @@ class PermissionsTemplate(unittest.TestCase):
             self.assertIn(rule, cfg["deny"])
         self.assertIn("Write(**/fskill-output/**)", cfg["allow"])
         self.assertFalse(set(cfg["allow"]) & set(cfg["deny"]))
+
+
+class TraceFiles(unittest.TestCase):
+    def test_csv_cells_written_by_the_agent_trace_one_by_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "data" / "fskill-output"
+            out.mkdir(parents=True)
+            (out / "saldo.csv").write_text("Akun,Terendah,Akhir\n1102,145500000,1340249000\n", encoding="utf-8")
+            body = {h: "tidak ada" for h in fcheck.EVIDENCE_HEADINGS["id"]}
+            body["Temuan"] = "1. Terendah Rp145.500.000, akhir Rp1.340.249.000 (terukur)."
+            sheet = out / "evidence-x.md"
+            sheet.write_text("# Lembar bukti\n\n" + "".join(f"## {h}\n\n{v}\n\n" for h, v in body.items()),
+                             encoding="utf-8")
+            self.assertEqual(fcheck.trace_report(sheet)["untraced"], [])

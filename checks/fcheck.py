@@ -436,8 +436,8 @@ def cmd_negative(a):
             unreadable.append(rownum)
             continue
         lines[acct].append((d, rownum, v))
-    found = []
-    for acct, ls in lines.items():
+    found, summary = [], []
+    for acct, ls in sorted(lines.items()):
         ls.sort(key=lambda x: (x[0], x[1]))
         bal, first, low = ZERO, None, None
         for d, rownum, v in ls:
@@ -450,7 +450,9 @@ def cmd_negative(a):
             found.append({"account": acct, "first_negative_date": str(first[0]), "first_negative_row": first[1],
                           "balance_then": fmt(first[2]), "lowest": fmt(low[2]), "lowest_date": str(low[0]),
                           "ending": fmt(bal), "lines": len(ls)})
-    out = {"accounts_checked": len(lines), "negative": found, "unreadable_rows": unreadable}
+        summary.append({"account": acct, "lowest": fmt(low[2]), "lowest_date": str(low[0]), "lowest_row": low[1],
+                        "ending": fmt(bal), "lines": len(ls)})
+    out = {"accounts_checked": len(lines), "negative": found, "balances": summary, "unreadable_rows": unreadable}
     if a.json:
         print(json.dumps(out, indent=2, ensure_ascii=False))
     else:
@@ -462,6 +464,9 @@ def cmd_negative(a):
             print(f"  UNREADABLE date or amount on rows {unreadable}")
         if not found and not unreadable:
             print("  No account goes negative.")
+        for s in summary:
+            print(f"  {s['account']}: lowest {s['lowest']} on {s['lowest_date']} (row {s['lowest_row']}), "
+                  f"ending {s['ending']}")
     return 1 if found or unreadable else 0
 
 
@@ -1038,10 +1043,17 @@ def figures_in(text):
 
 
 def _numbers_in(text, into):
-    for tok in LOOSE_NUMBER.findall(text):
-        v = parse_amount(tok)
-        if v is not None:
-            into.add(abs(v))
+    """Every number in the text, reading a delimited line (CSV and the like) cell by cell as well."""
+    for line in text.splitlines():
+        for tok in LOOSE_NUMBER.findall(line):
+            v = parse_amount(tok)
+            if v is not None:
+                into.add(abs(v))
+        if any(d in line for d in ",;|\t"):
+            for part in re.split(r"[;,|\t]", line):
+                p = parse_amount(part.strip().strip('"'))
+                if p is not None:
+                    into.add(abs(p))
 
 
 def _safe_eval(expr):

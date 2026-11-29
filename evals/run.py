@@ -72,6 +72,7 @@ def prepare(a):
     if private.exists() or out.exists():
         sys.exit(f"Run {run_id} already exists")
     labels = [l.strip() for l in a.labels.split(",") if l.strip()]
+    plain = {l.strip() for l in (a.plain or "").split(",") if l.strip()}
     wanted = set(a.cases.split(",")) if a.cases else None
     manifest = {"run": run_id, "workspace_root": str(out), "workspaces": []}
     for make in case_defs.CASES:
@@ -86,10 +87,13 @@ def prepare(a):
             for name, sheets in case["files"].items():
                 write_xlsx(data / name, sheets)
                 hashes[name] = sha(data / name)
-            skill = ws / ".claude" / "skills" / "fskill"
-            copy_skill(skill)
-            prompt = (f"Saya memakai skill fskill yang ada di {skill / 'SKILL.md'}. "
-                      f"File datanya ada di folder {data}. {case['request']}")
+            if label in plain:
+                prompt = f"File datanya ada di folder {data}. {case['request']}"
+            else:
+                skill = ws / ".claude" / "skills" / "fskill"
+                copy_skill(skill)
+                prompt = (f"Saya memakai skill fskill yang ada di {skill / 'SKILL.md'}. "
+                          f"File datanya ada di folder {data}. {case['request']}")
             manifest["workspaces"].append({"label": label, "slug": case["slug"], "path": str(ws),
                                            "hashes": hashes, "prompt": prompt, "key": case["key"]})
     private.mkdir(parents=True)
@@ -427,6 +431,7 @@ def main():
     s = sub.add_parser("prepare")
     s.add_argument("--labels", default="w1")
     s.add_argument("--cases", help="comma list of case slugs; default all")
+    s.add_argument("--plain", help="labels whose workspace gets no skill, for comparing against plain use")
     s.add_argument("--run")
     s.add_argument("--out")
     s = sub.add_parser("grade")
