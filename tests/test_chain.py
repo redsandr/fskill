@@ -205,9 +205,12 @@ class PreviewAndApply(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def simulate(self):
-        return quiet("simulate", str(self.gl), "--sheet", "GL", "--proposal", str(self.prop), "--account", "Akun",
-                     "--debit", "Debit", "--credit", "Kredit", "--date", "Tanggal")
+    def simulate(self, ledger=None):
+        args = ["simulate", str(ledger or self.gl), "--proposal", str(self.prop), "--account", "Akun",
+                "--debit", "Debit", "--credit", "Kredit"]
+        if not ledger:
+            args += ["--sheet", "GL", "--date", "Tanggal"]
+        return quiet(*args)
 
     def code(self):
         return fcheck.approval_code(json.loads(Path(str(self.prop) + ".proof.json").read_text(encoding="utf-8")))
@@ -223,44 +226,71 @@ class PreviewAndApply(unittest.TestCase):
         self.assertEqual(quiet("find", str(self.gl), "--text", "tidak ada"), 1)
         self.assertEqual(quiet("find", str(self.gl)), 2)
 
-    def test_preview_needs_a_proven_proposal(self):
-        self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 2)
-        self.assertEqual(self.simulate(), 0)
-        self.assertEqual(quiet("preview", "--proposal", str(self.prop), "--title", "Galon"), 0)
-        page = (self.out / "preview-kk.html").read_text(encoding="utf-8")
-        self.assertIn(self.code(), page)
-        self.assertIn("250,000", page)
-        self.assertIn("nothing has been posted", page)
-
-    def test_apply_writes_a_corrected_copy_only_with_the_right_code(self):
+    def test_preview_is_a_highlighted_copy_and_the_original_is_untouched(self):
+        import openpyxl
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 2, "needs a proven proposal")
         self.assertEqual(self.simulate(), 0)
         before = fcheck._sha256(self.gl)
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", "WRONG"), 2)
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code().lower()), 0)
-        copy = self.out / "gl.corrected.xlsx"
-        self.assertTrue(copy.exists())
-        self.assertEqual(fcheck._sha256(self.gl), before, "the source ledger must not change")
-        t = fcheck.Table(str(copy), "GL", None, ())
-        self.assertEqual(len(t.rows), 6)
-        last = t.rows[-1][1]
-        self.assertEqual(last[t.col("Nama Akun")], "Kas Kecil")
-        self.assertEqual(quiet("balance", str(copy), "--sheet", "GL", "--id", "No", "--debit", "Debit",
-                               "--credit", "Kredit"), 0)
-        self.assertTrue(Path(str(self.prop) + ".applied.json").exists())
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 2)
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
+        self.assertEqual(fcheck._sha256(self.gl), before)
+        wb = openpyxl.load_workbook(self.out / "gl.preview.xlsx")
+        ws = wb["GL"]
+        self.assertEqual(ws.max_row, 7)
+        self.assertEqual(ws.cell(row=6, column=1).value, "K1")
+        self.assertEqual(ws.cell(row=6, column=4).value, "Beban Kecil")
+        self.assertEqual(ws.cell(row=6, column=1).fill.fgColor.rgb[-6:], fcheck.HIGHLIGHT)
+        self.assertIn(self.code(), str(wb["fskill changes"]["A2"].value))
+        wb.close()
 
-    def test_apply_refuses_a_proposal_changed_after_the_preview(self):
+    def test_apply_backs_up_then_replaces_the_original(self):
         self.assertEqual(self.simulate(), 0)
+        before = fcheck._sha256(self.gl)
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 2, "no preview yet")
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", "WRONG"), 2)
+        self.assertEqual(fcheck._sha256(self.gl), before)
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code().lower()), 0)
+        self.assertNotEqual(fcheck._sha256(self.gl), before)
+        (backup,) = (self.out / "backup").iterdir()
+        self.assertEqual(fcheck._sha256(backup), before)
+        t = fcheck.Table(str(self.gl), "GL", None, ())
+        self.assertEqual(len(t.rows), 6)
+        self.assertFalse((self.out / "gl.preview.xlsx").exists())
+        self.assertEqual(quiet("balance", str(self.gl), "--sheet", "GL", "--id", "No", "--debit", "Debit",
+                               "--credit", "Kredit"), 0)
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 2, "ledger changed")
+
+    def test_integrity_accepts_only_approved_changes(self):
+        quiet("preflight", str(self.data))
+        self.assertEqual(self.simulate(), 0)
+        quiet("preview", "--proposal", str(self.prop))
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 0)
+        self.assertEqual(quiet("integrity", str(self.data)), 0)
+        import openpyxl
+        wb = openpyxl.load_workbook(self.gl)
+        wb["GL"]["E2"] = 1
+        wb.save(self.gl)
+        self.assertEqual(quiet("integrity", str(self.data)), 1)
+
+    def test_apply_refuses_an_edited_preview_or_changed_proposal(self):
+        self.assertEqual(self.simulate(), 0)
+        quiet("preview", "--proposal", str(self.prop))
         code = self.code()
+        import openpyxl
+        wb = openpyxl.load_workbook(self.out / "gl.preview.xlsx")
+        wb["GL"]["E6"] = 999
+        wb.save(self.out / "gl.preview.xlsx")
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", code), 2)
         self.prop.write_text(self.prop.read_text(encoding="utf-8") + "K2,2026-04-03,6400,1,0,x\n", encoding="utf-8")
         self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", code), 2)
-        self.assertFalse((self.out / "gl.corrected.xlsx").exists())
+        self.assertFalse((self.out / "backup").exists())
 
     def test_apply_on_a_csv_ledger(self):
         gl = self.data / "gl.csv"
         gl.write_text("No,Akun,Debit,Kredit\nJ1,1104,100,0\nJ1,1102,0,100\n", encoding="utf-8")
-        self.assertEqual(quiet("simulate", str(gl), "--proposal", str(self.prop), "--account", "Akun",
-                               "--debit", "Debit", "--credit", "Kredit"), 0)
+        self.assertEqual(self.simulate(gl), 0)
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
         self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 0)
-        text = (self.out / "gl.corrected.csv").read_text(encoding="utf-8")
+        text = gl.read_text(encoding="utf-8")
         self.assertIn("K1,6400,250000,0", text)
+        self.assertNotIn("\n\n", text.replace("\r\n", "\n"))

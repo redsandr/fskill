@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (2026-11-29)
+
+- The preview is now a real file instead of an HTML page: `preview` writes `fskill-output/<ledger>.preview.xlsx`, a full copy of the ledger with the proposed rows highlighted and a `fskill changes` sheet with the balances before and after and the approval code. The original is untouched while the user checks it.
+- After approval, `apply` copies the original to `fskill-output/backup/<name>.<date-time>` and replaces it with the corrected version. It refuses a wrong code, a missing or edited preview, a changed proposal or ledger, or a ledger open in Excel.
+- Hard rule 1 is now "nothing changes without approval": the only way a source file changes is `apply`, with a backup kept. `integrity` accepts a change made this way and names the backup.
+
 ## 0.3.0 (2026-11-29)
 
 - Preview, then apply. `preview` turns a proven proposal into an HTML page with its balances before and after and an approval code, and writes nothing to the books. `apply` runs only with that code, after the user approves in the conversation, and writes the correction into `fskill-output/<ledger>.corrected.xlsx`; the original file is never changed. It refuses a proposal or ledger that changed after `simulate`, checks the copy's totals against the proof, and leaves a record beside the proposal.

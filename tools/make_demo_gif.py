@@ -45,8 +45,8 @@ STEPS = [
     ("04", "trace", ['KK-017 "Beli galon dan gas", 2 Apr 2026, Rp250.000 is not in the ledger']),
     ("05", "simulate", ["new journal Dr 6400 / Cr 1104 250.000: ledger balanced,",
                         "petty cash 1.486.000 -> 1.236.000"]),
-    ("--", "STOP", ["preview page ready, approval code CB8566E2; nothing posted yet"]),
-    ("07", "evidence", ["sheet complete; every amount traced; source files unchanged"]),
+    ("--", "STOP", ["preview: fskill-output/buku-besar-2026.preview.xlsx; nothing changed yet"]),
+    ("07", "evidence", ["sheet complete; every amount traced; approval code CB8566E2"]),
 ]
 
 
@@ -98,8 +98,8 @@ def answer_card(im):
     d.rounded_rectangle((x0 + 24, y1 - 42, x0 + 196, y1 - 14), radius=14, fill=INK)
     d.text((x0 + 42, y1 - 39), "Waiting for you", font=BODY_B, fill=LIME)
     body = ["KK-017, Rp250.000, is in the receipts but not in the ledger.",
-            "Proposed: a new journal, proven to keep the books balanced.",
-            "Approve it, change it, or reject it. The evidence sheet is ready."]
+            "Open the preview: the new rows are highlighted, your file untouched.",
+            "Approve it and your ledger is updated, with a backup kept."]
     for i, ln in enumerate(body):
         d.text((x0 + 520, y0 + 22 + 26 * i), ln, font=BODY, fill="#2c312d")
 

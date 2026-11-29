@@ -43,7 +43,7 @@ User question
    STOP: wait for the user to approve that journal
    │
    ▼
-6. After approval   ── apply on a copy, or hand over the entries to post
+6. After approval   ── back up the original, then replace it with the checked version
    │                   rerun the checks, show before and after
    ▼
 7. Evidence sheet   ── fcheck.py evidence: skeleton with fixed headings, then filled
@@ -54,7 +54,7 @@ User question
 
 ## Hard rules
 
-1. Source files are never changed; all output goes to `fskill-output/`.
+1. Nothing changes without approval. All work goes to `fskill-output/`; a source file changes only through `apply`, after the user approves the preview, with a backup kept.
 2. Every figure has a source: file, sheet, row, or the command that produced it.
 3. Inventory first, and base figures tied to the ledger.
 4. Corrections are always new journals that wait for approval. "Fix it" is not approval.
@@ -85,7 +85,7 @@ Written instructions can be skipped; scripts cannot. What matters runs as a comm
 | `integrity` | A source file changed during the work without anyone noticing |
 | `find` | Reading whole sheets into the conversation, which is slow and costly |
 | `preview` | Changing books before the user has seen the correction |
-| `apply` | Writing a correction that was not approved, or into the original file |
+| `apply` | Changing the books without approval, or without a backup |
 
 No command changes the files it reads. They write only inside `fskill-output/`: the evidence sheet, proofs of proposals, a hash baseline of the source files, and `run-log.jsonl`, one line per command with its inputs' hashes and its full output. The log is the evidence chain: `verify-report` follows every amount in the sheet back to a source cell or a logged output. Without Python, each command has a manual equivalent in [checks/README.md](../checks/README.md).
 

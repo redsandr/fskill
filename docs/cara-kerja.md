@@ -43,7 +43,7 @@ Pertanyaan pengguna
    BERHENTI: tunggu persetujuan pengguna untuk jurnal itu
    │
    ▼
-6. Setelah disetujui ── terapkan di salinan, atau berikan jurnalnya untuk diposting sendiri
+6. Setelah disetujui ── simpan cadangan file asli, lalu ganti dengan versi yang sudah dicek
    │                    jalankan ulang cek, tunjukkan sebelum dan sesudah
    ▼
 7. Lembar bukti     ── fcheck.py evidence: kerangka dengan judul baku, lalu diisi
@@ -54,7 +54,7 @@ Pertanyaan pengguna
 
 ## Aturan yang tidak bisa ditawar
 
-1. File sumber tidak pernah diubah. Semua hasil masuk ke folder `fskill-output/`.
+1. Tidak ada yang berubah tanpa persetujuan. Semua pekerjaan masuk ke `fskill-output/`; file sumber hanya berubah lewat `apply`, setelah pengguna menyetujui pratinjau, dengan cadangan disimpan.
 2. Setiap angka punya sumber: file, sheet, baris, atau perintah yang menghasilkannya.
 3. Daftar data dibuat dulu, dan angka dasar dicocokkan ke buku besar.
 4. Koreksi selalu berupa jurnal baru yang menunggu persetujuan. Kata "bereskan" bukan persetujuan.
@@ -85,7 +85,7 @@ Instruksi tertulis bisa terlewat. Skrip tidak. Jadi hal-hal yang penting dijalan
 | `integrity` | File sumber berubah selama pengerjaan tanpa ada yang sadar |
 | `find` | Membaca seluruh sheet ke dalam percakapan, yang lambat dan boros |
 | `preview` | Mengubah pembukuan sebelum pengguna melihat koreksinya |
-| `apply` | Menulis koreksi yang belum disetujui, atau menulis ke file asli |
+| `apply` | Mengubah pembukuan tanpa persetujuan, atau tanpa cadangan |
 
 Tidak ada perintah yang mengubah file yang dibacanya. Semua hanya menulis di dalam `fskill-output/`: lembar bukti, bukti simulasi usulan, catatan sidik (hash) file sumber, dan `run-log.jsonl`, satu baris per perintah berisi sidik file masukan dan hasil lengkapnya. Catatan itu adalah rantai bukti: `verify-report` menelusuri setiap angka di lembar bukti sampai ke sel sumber atau hasil cek yang tercatat. Kalau Python tidak ada, setiap perintah punya cara manual di [checks/README.md](../checks/README.md).
 

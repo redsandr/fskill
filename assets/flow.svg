@@ -45,15 +45,15 @@
         <text x="255.6" y="132">preflight</text><text x="255.6" y="152">inventory</text>
         <text x="489.2" y="132">tie, balance</text><text x="489.2" y="152">totals first</text>
         <text x="722.8" y="132">negative, dupes</text><text x="722.8" y="152">to the first wrong row</text>
-        <text x="956.4" y="132">simulate, then</text><text x="956.4" y="152">an HTML preview</text>
+        <text x="956.4" y="132">simulate, then</text><text x="956.4" y="152">a preview file</text>
         <text x="22" y="302" fill="#2c312d">from the user,</text><text x="22" y="322" fill="#2c312d">in the conversation</text>
-        <text x="255.6" y="302">a corrected copy;</text><text x="255.6" y="322">original untouched</text>
+        <text x="255.6" y="302">backup kept, then</text><text x="255.6" y="322">the file is updated</text>
         <text x="489.2" y="302">evidence</text><text x="489.2" y="322">verify-report</text>
         <text x="722.8" y="302">one check that would</text><text x="722.8" y="322">have caught it</text>
       </g>
-      <text x="956.4" y="236" font-family="Instrument Serif, Georgia, Times New Roman, serif" font-style="italic" font-size="27" fill="#f4f2e8">Source files</text>
-      <text x="956.4" y="268" font-family="Instrument Serif, Georgia, Times New Roman, serif" font-style="italic" font-size="27" fill="#f4f2e8">never change.</text>
-      <text x="956.4" y="320" font-family="JetBrains Mono, Consolas, Menlo, monospace" font-size="12.5" fill="#e1f998">writes to fskill-output/</text>
+      <text x="956.4" y="236" font-family="Instrument Serif, Georgia, Times New Roman, serif" font-style="italic" font-size="27" fill="#f4f2e8">Nothing changes</text>
+      <text x="956.4" y="268" font-family="Instrument Serif, Georgia, Times New Roman, serif" font-style="italic" font-size="27" fill="#f4f2e8">without your OK.</text>
+      <text x="956.4" y="320" font-family="JetBrains Mono, Consolas, Menlo, monospace" font-size="12.5" fill="#e1f998">backup in fskill-output/</text>
     </g>
   </g>
   <text x="56" y="556" font-family="DM Sans, Helvetica Neue, Arial, sans-serif" font-size="14" fill="#4a5048">Every check is logged with a hash of the files it read, so each figure in the evidence sheet traces back to its source.</text>

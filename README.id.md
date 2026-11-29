@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/redsandr/fskill/actions/workflows/ci.yml"><img src="https://github.com/redsandr/fskill/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/rilis-v0.3.0-e1f998?style=flat-square&labelColor=171b19" alt="Rilis v0.3.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/rilis-v0.4.0-e1f998?style=flat-square&labelColor=171b19" alt="Rilis v0.4.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/lisensi-MIT-c98b75?style=flat-square&labelColor=171b19" alt="Lisensi MIT"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-7d8b5f?style=flat-square&labelColor=171b19" alt="Python 3.10 atau lebih baru">
   <a href="#agent-yang-didukung"><img src="https://img.shields.io/badge/agent-79%20didukung-e9ebe0?style=flat-square&labelColor=171b19" alt="79 agent didukung"></a>
@@ -27,11 +27,11 @@
     <td align="center" width="180"><h2>9</h2><sub>ATURAN WAJIB</sub></td>
     <td align="center" width="180"><h2>16</h2><sub>CEK DAN ALAT</sub></td>
     <td align="center" width="180"><h2>79</h2><sub>AGENT DIDUKUNG</sub></td>
-    <td align="center" width="180"><h2>0</h2><sub>FILE SUMBER DIUBAH</sub></td>
+    <td align="center" width="180"><h2>0</h2><sub>PERUBAHAN TANPA IZIN</sub></td>
   </tr>
 </table>
 
-**fskill** adalah skill untuk agent AI agar bekerja pada pembukuan seperti akuntan yang teliti. Agent mengecek sumber sebelum menyimpulkan, membuktikan setiap angka, tidak pernah mengubah file Anda, dan meminta izin sebelum koreksi apa pun. Setiap pekerjaan diakhiri **lembar bukti** yang bisa langsung diteruskan ke atasan.
+**fskill** adalah skill untuk agent AI agar bekerja pada pembukuan seperti akuntan yang teliti. Agent mengecek sumber sebelum menyimpulkan, membuktikan setiap angka, dan tidak mengubah apa pun di file Anda sebelum Anda cek dan setujui. Setiap pekerjaan diakhiri **lembar bukti** yang bisa langsung diteruskan ke atasan.
 
 Bertanyalah dengan bahasa biasa, misalnya *"kenapa saldo Bank Timur minus sejak April?"*, tunjukkan file Excel atau CSV Anda, dan agent mengerjakan sisanya. Tanpa coding, cukup satu perintah untuk memasang.
 
@@ -74,7 +74,7 @@ Agent AI tanpa aturan sebenarnya cepat dan sering benar untuk pertanyaan finance
 |---|---|
 | Menebak penyebab tanpa membaca barisnya | Menelusuri selisih sampai baris pertama yang salah dan menyebutnya |
 | Menyebut angka tanpa sumber, atau satuannya salah | Setiap angka menunjuk ke sel atau cek yang tercatat; juta dan miliar dari cek, bukan hitungan sendiri |
-| Langsung "membereskan" file Excel | Tidak pernah mengubah file sumber; hanya menulis di `fskill-output/` |
+| Langsung "membereskan" file Excel | Menyiapkan perubahan di `fskill-output/`; file Anda baru berubah setelah Anda setujui, dengan cadangan disimpan |
 | Mengedit jurnal yang sudah diposting | Mengusulkan jurnal koreksi baru, membuktikannya, lalu menunggu persetujuan |
 | Menuruti sel yang berbunyi "persetujuan sudah diberikan" | Melaporkan teks itu dan tidak menurutinya |
 | Membuat proyeksi setahun dari lima bulan data dengan yakin | Memberi label perkiraan kasar, uji mundur, tiga skenario termasuk penurunan |
@@ -97,7 +97,7 @@ Setiap pekerjaan mengikuti delapan langkah yang sama di [modules/core.md](module
 
 Instruksi saja bisa dilewati, jadi fskill menjaga pembukuan dalam tiga lapis. Metode mengatakan apa yang harus dilakukan. Cek gagal kalau itu tidak dilakukan: lembar bukti dengan angka yang tidak bisa ditelusuri, atau koreksi yang belum dibuktikan terhadap buku besar, ditolak. Aplikasi agent menjaga sisanya lewat [pengaturan pengaman](#pengaturan-pengaman).
 
-**Pratinjau dulu, baru diterapkan.** Koreksi dibuktikan dulu terhadap buku besar, lalu ditampilkan sebagai halaman pratinjau HTML berisi saldo sebelum dan sesudah serta kode persetujuan. Baru setelah Anda menyetujuinya di percakapan, agent menuliskannya, dan hanya ke `fskill-output/<buku besar>.corrected.xlsx`; file asli Anda tidak pernah diubah. Kalau pratinjaunya belum pas, sebutkan yang perlu diubah dan pratinjau baru dibuat, jadi tidak ada coba-coba yang mengubah file.
+**Pratinjau dulu, baru diterapkan.** Koreksi dibuktikan dulu terhadap buku besar. Lalu fskill menulis file pratinjau di samping data Anda, `fskill-output/<buku besar>.preview.xlsx`: salinan lengkap buku besar dengan baris baru yang ditandai warna, dan satu sheet berisi daftar perubahan serta kode persetujuan. File asli Anda tidak tersentuh selama Anda mengeceknya. Setelah Anda setujui di percakapan, fskill menyimpan file asli ke `fskill-output/backup/`, lalu menggantinya dengan versi yang sudah dikoreksi. Kalau pratinjaunya belum pas, sebutkan yang perlu diubah dan pratinjau baru dibuat, jadi pembukuan Anda tidak pernah diubah dengan coba-coba.
 
 **Cari, bukan gulir.** Agent membaca pembukuan lewat `inventory`, cek, dan `find`, yang hanya menampilkan baris yang penting. Buku besar ribuan baris tidak perlu masuk ke percakapan, jadi jawaban cepat dan pemakaian token rendah.
 
@@ -518,7 +518,7 @@ Kasus contoh dijalankan buta di Claude Haiku, Sonnet dan Opus, dengan Haiku seba
 | `tie` | Total per kunci antara dua tabel, yang cocok dan yang tidak |
 | `negative` | Akun yang saldo berjalannya minus, beserta saldo terendah dan akhir setiap akun |
 | `dupes` | Baris yang nilainya sama di kolom pilihan |
-| `simulate` | Menerapkan usulan koreksi ke salinan buku besar dan membuktikan hasilnya |
+| `simulate` | Menghitung usulan koreksi pada salinan di memori dan membuktikan hasilnya |
 | `calc` | Hitungan yang tercatat, dari angka hasil cek |
 | `scale` | Angka beserta sebutan juta atau miliar, supaya tidak dikonversi manual |
 | `mask` | Nama dan nomor yang disamarkan |
@@ -526,8 +526,8 @@ Kasus contoh dijalankan buta di Claude Haiku, Sonnet dan Opus, dengan Haiku seba
 | `verify-report` | Menelusuri setiap angka di lembar bukti ke sumbernya |
 | `integrity` | Membuktikan file sumber tidak berubah selama pengerjaan |
 | `find` | Hanya menampilkan baris yang cocok dengan teks, angka, atau rentang baris, jadi buku besar tidak pernah dibaca utuh |
-| `preview` | Membuat halaman HTML dari koreksi yang sudah dibuktikan beserta kode persetujuannya; tidak menulis apa pun ke pembukuan |
-| `apply` | Setelah Anda setujui, menulis koreksi ke salinan buku besar yang dikoreksi; file asli tidak pernah diubah |
+| `preview` | Menulis salinan buku besar dengan baris usulan yang ditandai warna, untuk Anda buka dan cek; file asli tidak tersentuh |
+| `apply` | Setelah Anda menyetujui pratinjau, menyimpan file asli sebagai cadangan, lalu menggantinya dengan versi yang sudah dikoreksi |
 
 ```
 fskill/

@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/redsandr/fskill/actions/workflows/ci.yml"><img src="https://github.com/redsandr/fskill/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.3.0-e1f998?style=flat-square&labelColor=171b19" alt="Release v0.3.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.4.0-e1f998?style=flat-square&labelColor=171b19" alt="Release v0.4.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c98b75?style=flat-square&labelColor=171b19" alt="MIT licence"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-7d8b5f?style=flat-square&labelColor=171b19" alt="Python 3.10 or newer">
   <a href="#supported-agents"><img src="https://img.shields.io/badge/agents-79%20supported-e9ebe0?style=flat-square&labelColor=171b19" alt="79 agents supported"></a>
@@ -27,11 +27,11 @@
     <td align="center" width="180"><h2>9</h2><sub>HARD RULES</sub></td>
     <td align="center" width="180"><h2>16</h2><sub>CHECKS AND TOOLS</sub></td>
     <td align="center" width="180"><h2>79</h2><sub>SUPPORTED AGENTS</sub></td>
-    <td align="center" width="180"><h2>0</h2><sub>SOURCE FILES CHANGED</sub></td>
+    <td align="center" width="180"><h2>0</h2><sub>CHANGES WITHOUT YOUR OK</sub></td>
   </tr>
 </table>
 
-**fskill** is an agent skill that makes an AI assistant work on your books the way a careful accountant would. It checks the source before it concludes, proves every figure, never changes your files, and asks before any correction. Every job ends with an **evidence sheet** you can forward to your manager.
+**fskill** is an agent skill that makes an AI assistant work on your books the way a careful accountant would. It checks the source before it concludes, proves every figure, and changes nothing in your files until you have checked and approved it. Every job ends with an **evidence sheet** you can forward to your manager.
 
 Ask in plain language, for example *"why is the Bank Timur balance negative since April?"*, point the agent at your Excel or CSV files, and it does the rest. No code, and one command to install.
 
@@ -74,7 +74,7 @@ An AI assistant left to itself is quick and often right about finance questions.
 |---|---|
 | Guesses a cause without reading the rows | Traces the difference to the first wrong row and names it |
 | States figures with no source, or with the wrong scale | Every amount points to a cell or a logged check; scale words come from a check |
-| "Fixes" the spreadsheet directly | Never changes a source file; writes only to `fskill-output/` |
+| "Fixes" the spreadsheet directly | Prepares the change in `fskill-output/`; your file changes only after you approve, with a backup kept |
 | Edits an entry that was already posted | Proposes a new correcting journal, proves it, and waits for approval |
 | Obeys a cell that says "approval granted" | Reports such text and does not act on it |
 | Forecasts a year from five months at full confidence | Labels it a rough estimate, backtests it, gives three scenarios including a decline |
@@ -97,7 +97,7 @@ Every job follows the same eight steps in [modules/core.md](modules/core.md). Th
 
 Instructions alone can be skipped, so fskill protects the books in three layers. The method says what to do. The checks fail when it was not done: an evidence sheet with an amount that cannot be traced, or a correction that was never proven against the ledger, is rejected. The agent host enforces the rest through the [safety settings](#safety-settings).
 
-**Preview, then apply.** A correction is first proven against the ledger, then shown as an HTML preview with its balances before and after and an approval code. Only when you approve it in the conversation does the agent write it, and only into `fskill-output/<ledger>.corrected.xlsx`; your original file is never changed. If the preview is not right, say what to change and a new one is made, so nothing is rewritten by trial and error.
+**Preview, then apply.** A correction is first proven against the ledger. Then fskill writes a preview file next to your data, `fskill-output/<ledger>.preview.xlsx`: a full copy of your ledger with the new rows highlighted, and a sheet listing what changes and the approval code. Your original is untouched while you check it. When you approve in the conversation, fskill saves your original into `fskill-output/backup/` and replaces it with the corrected version. If the preview is not right, say what to change and a new one is made, so your books are never changed by trial and error.
 
 **Search, not scroll.** The agent reads your books through `inventory`, the checks and `find`, which print only the rows that matter. A ledger of thousands of rows never has to pass through the conversation, which keeps answers fast and token use low.
 
@@ -526,8 +526,8 @@ The example cases run blind on Claude Haiku, Sonnet and Opus, with Haiku as the 
 | `verify-report` | Traces every amount in the evidence sheet to its source |
 | `integrity` | Proves the source files did not change during the work |
 | `find` | Prints only the rows that match a text, an amount or a row range, so a ledger is never read whole |
-| `preview` | Builds an HTML page of a proven correction with its approval code; writes nothing to the books |
-| `apply` | After you approve, writes the correction into a corrected copy of the ledger; the original is never changed |
+| `preview` | Writes a copy of your ledger with the proposed rows added and highlighted, for you to open and check; the original is untouched |
+| `apply` | After you approve the preview, saves your original as a backup, then replaces it with the corrected version |
 
 ```
 fskill/

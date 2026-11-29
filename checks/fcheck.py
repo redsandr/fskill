@@ -9,6 +9,8 @@ Exit codes: 0 nothing found, 1 findings, 2 usage or data error.
 import argparse
 import contextlib
 import csv
+import os
+import shutil
 import datetime as dt
 import json
 import re
@@ -926,6 +928,18 @@ def cmd_integrity(a):
     missing = sorted(k for k in recorded if k not in current)
     unseen = sorted(k for k in current if k not in recorded and base.exists() and k not in json.loads(
         base.read_text(encoding="utf-8")))
+    approved = defaultdict(list)
+    for rp in sorted(out.glob("*.applied.json")) if out.is_dir() else []:
+        r = json.loads(rp.read_text(encoding="utf-8"))
+        if "ledger_sha256_after" in r:
+            approved[str(Path(r["ledger"]).resolve())].append(r)
+    for k in list(changed):
+        recs = sorted(approved.get(k, []), key=lambda r: r["time"])
+        chain = {h for r in recs for h in (r["ledger_sha256_before"], r["ledger_sha256_after"])}
+        if recs and recs[-1]["ledger_sha256_after"] == current[k] and recorded[k] <= chain:
+            changed.remove(k)
+            notes.append(f"changed only by {len(recs)} approved correction(s): {k}; previous version at "
+                         f"{recs[-1]['backup']}")
     problems = [f"source file changed since it was first read: {k}" for k in changed]
     problems += [f"source file missing since it was first read: {k}" for k in missing]
     notes += [f"new file not seen before: {k}" for k in unseen]
@@ -938,7 +952,7 @@ def cmd_integrity(a):
         for n in notes:
             print(f"  NOTE: {n}")
         if not problems:
-            print("  Source files unchanged.")
+            print("  No unapproved change to the source files.")
     return 1 if problems else 0
 
 
@@ -1254,147 +1268,20 @@ def approval_code(proof):
     return proof["proposal_sha256"][:8].upper()
 
 
-PREVIEW_CSS = """
-:root{--ink:#121513;--panel:#171b19;--line:#2c312d;--cream:#f4f2e8;--paper:#e9ebe0;--muted:#8c968a;--lime:#e1f998;
---olive:#7d8b5f;--terra:#c98b75}
-*{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--cream);
-font:16px/1.55 "DM Sans","Segoe UI",Helvetica,Arial,sans-serif}
-main{max-width:1040px;margin:0 auto;padding:48px 24px 64px}
-.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:18px}
-.logo{font:700 24px "Space Grotesk","Segoe UI",Arial,sans-serif;letter-spacing:-1px}
-.logo i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lime);margin-left:4px}
-.label{font:700 12px "Space Grotesk","Segoe UI",Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--lime)}
-h1{font:600 52px/1.05 "Space Grotesk","Segoe UI",Arial,sans-serif;letter-spacing:-2px;margin:28px 0 8px}
-h1 em{font:italic 400 52px "Instrument Serif",Georgia,serif;letter-spacing:0}
-.sub{color:var(--muted);margin:0 0 28px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}
-.card{border-radius:6px;padding:20px 22px;color:var(--ink)}
-.card .k{font:700 11px "Space Grotesk",Arial,sans-serif;letter-spacing:1.6px;text-transform:uppercase}
-.card .v{font:500 34px "Space Grotesk",Arial,sans-serif;letter-spacing:-1px;margin-top:10px}
-.olive{background:var(--olive)}.terra{background:var(--terra)}.lime{background:var(--lime)}
-section{background:var(--paper);color:var(--ink);border-radius:6px;padding:24px 26px;margin:18px 0}
-section h2{font:700 12px "Space Grotesk",Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;margin:0 0 14px}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #c9cfc2}
-th{font:700 11px "Space Grotesk",Arial,sans-serif;letter-spacing:1.4px;text-transform:uppercase}
-td.n,th.n{text-align:right;font-family:Consolas,Menlo,monospace}
-.code{font:600 28px Consolas,Menlo,monospace;letter-spacing:4px;background:var(--ink);color:var(--lime);
-display:inline-block;padding:8px 16px;border-radius:4px}
-.note{color:#4a5048;font-size:14px}
-.stop{background:var(--lime);color:var(--ink);border-radius:6px;padding:22px 26px;margin:18px 0}
-.stop b{font:600 22px "Space Grotesk",Arial,sans-serif}
-footer{color:var(--muted);font-size:13px;margin-top:28px}
-@media(max-width:720px){.grid{grid-template-columns:1fr}h1,h1 em{font-size:38px}}
-"""
-
-
-def render_preview(proof, lines, title, proposal_name):
-    import html as h
-    e = h.escape
-    code = approval_code(proof)
-    lb, la = proof["ledger_before"], proof["ledger_after"]
-    rows = "".join(
-        f"<tr><td>{e(l['journal'])}</td><td>{e(l['date'])}</td><td>{e(l['account'])}</td><td>{e(l['branch'])}</td>"
-        f"<td class='n'>{e(l['debit'])}</td><td class='n'>{e(l['credit'])}</td><td>{e(l['description'])}</td></tr>"
-        for l in lines)
-    effect = "".join(
-        f"<tr><td>{e(f['account'])}</td><td>{e(f['branch'])}</td><td class='n'>{e(f['before'])}</td>"
-        f"<td class='n'>{e(f['change'])}</td><td class='n'>{e(f['after'])}</td></tr>" for f in proof["affected"])
-    one_sided = [j["journal"] for j in proof["proposal"] if j.get("one_sided")]
-    notes = "".join(f"<li>{e(n)}</li>" for n in proof.get("notes", []))
-    if one_sided:
-        notes += (f"<li>{e(', '.join(one_sided))} does not balance on its own on purpose: it completes an entry that "
-                  "was itself unbalanced, and the two together balance. If your system rejects unbalanced journals, "
-                  "cancel the original entry and enter it again correctly instead.</li>")
-    return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>fskill preview: {e(proposal_name)}</title><style>{PREVIEW_CSS}</style></head>
-<body><main>
-<div class="top"><div class="logo">fskill<i></i></div><div class="label">Preview / awaiting approval</div></div>
-<h1>{e(title or "Proposed correction")}<br><em>nothing has been posted.</em></h1>
-<p class="sub">Ledger: {e(Path(proof["ledger"]).name)}, sheet {e(proof["sheet"])}. Proposal: {e(proposal_name)}.
-Proven against the ledger by simulate.</p>
-<div class="grid">
-<div class="card olive"><div class="k">Ledger before</div><div class="v">{e(lb["difference"])}</div>
-<div class="k">difference, debit minus credit</div></div>
-<div class="card terra"><div class="k">Journal lines</div><div class="v">{len(lines)}</div>
-<div class="k">in {len(proof["proposal"])} journal(s)</div></div>
-<div class="card lime"><div class="k">Ledger after</div><div class="v">{e(la["difference"])}</div>
-<div class="k">{"balanced" if la["balanced"] else "not balanced"}</div></div>
-</div>
-<section><h2>Proposed journal</h2><table><tr><th>Journal</th><th>Date</th><th>Account</th><th>Branch</th>
-<th class="n">Debit</th><th class="n">Credit</th><th>Description</th></tr>{rows}</table></section>
-<section><h2>Effect on balances (debit minus credit)</h2><table><tr><th>Account</th><th>Branch</th>
-<th class="n">Before</th><th class="n">Change</th><th class="n">After</th></tr>{effect}</table>
-<p class="note">Ledger totals before: debit {e(lb["debit"])}, credit {e(lb["credit"])}.
-After: debit {e(la["debit"])}, credit {e(la["credit"])}.</p>
-{f"<ul class='note'>{notes}</ul>" if notes else ""}</section>
-<div class="stop"><div class="label" style="color:#121513">Approval code</div>
-<p><span class="code">{code}</span></p>
-<b>To apply it, approve it in the conversation.</b>
-<p>The agent then writes a corrected copy of the ledger in fskill-output/. Your original file is never changed.
-If anything here looks wrong, say what to change and a new preview is made.</p></div>
-<footer>Generated by fskill from {e(proposal_name)}. This page is a preview only; it changes no file.</footer>
-</main></body></html>
-"""
-
-
-def cmd_preview(a):
-    proof = _proven(a.proposal)
-    prop, pc = _proposal_table(a.proposal)
-    lines = []
-    for _, r in prop.rows:
-        g = lambda k: cell(r, pc[k]) if k in pc else None
-        d = parse_date(g("date")) if "date" in pc else None
-        lines.append({"journal": str(g("journal") or ""), "date": str(d) if d else str(g("date") or ""),
-                      "account": _acct(g("account")), "branch": str(g("branch") or ""),
-                      "debit": fmt(parse_amount(g("debit"), a.decimal)), "credit": fmt(parse_amount(g("credit"), a.decimal)),
-                      "description": str(g("description") or "")})
-    name = Path(a.proposal).name
-    stem = re.sub(r"^proposal-", "", Path(a.proposal).stem)
-    out = Path(a.proposal).parent / f"preview-{stem}.html"
-    out.write_text(render_preview(proof, lines, a.title, name), encoding="utf-8")
-    code = approval_code(proof)
-    if a.json:
-        print(json.dumps({"preview": str(out), "approval_code": code}, ensure_ascii=False))
-    else:
-        print(f"Preview written: {out}")
-        print(f"Approval code: {code}")
-        print("Show the user this page and stop. Run apply only after the user approves this correction.")
-    return 0
-
-
 NAME_HEADERS = ("nama akun", "account name", "nama", "name")
 JOURNAL_HEADERS = ("no. jurnal", "no jurnal", "nomor jurnal", "jurnal", "journal", "journal id", "journal no",
                    "no", "no.", "nomor", "ref", "reference", "referensi", "voucher", "no bukti", "no. bukti", "entry")
+HIGHLIGHT = "E1F998"
 
 
-def cmd_apply(a):
-    """Write the approved proposal into a corrected copy of the ledger. The source file is never opened for writing."""
-    proof = _proven(a.proposal)
-    code = approval_code(proof)
-    if a.approve.strip().upper() != code:
-        raise DataError("the approval code does not match this proposal; show the user the current preview")
-    ledger = Path(proof["ledger"])
-    if not ledger.exists():
-        raise DataError(f"Ledger not found: {ledger}")
-    if _sha256(ledger) != proof.get("ledger_sha256"):
-        raise DataError("the ledger changed after simulate passed; run simulate and preview again")
-    out_dir = output_dir_for(ledger)
-    out_dir.mkdir(exist_ok=True)
-    out = out_dir / f"{ledger.stem}.corrected{ledger.suffix}"
-    if out.exists() and not a.replace:
-        raise DataError(f"{out} already exists; add --replace to rebuild it from the original ledger")
-    led = Table(str(ledger), proof["sheet"], proof["header_row"], ())
+def _new_rows(proof, prop, pc, led, decimal, id_column=None):
+    """The proposal's lines as ledger rows, column by column, in the ledger's own layout."""
     cols = proof["columns"]
-    prop, pc = _proposal_table(a.proposal)
-    names = {}
     name_i = next((i for i, h in enumerate(led.headers) if _norm(h) in NAME_HEADERS), None)
-    if a.id_column:
-        jour_i = led.col(a.id_column)
-    else:
-        jour_i = next((i for i, h in enumerate(led.headers) if _norm(h) in JOURNAL_HEADERS), None)
+    jour_i = led.col(id_column) if id_column else next(
+        (i for i, h in enumerate(led.headers) if _norm(h) in JOURNAL_HEADERS), None)
     acc_i = led.col(cols["account"])
+    names = {}
     if name_i is not None:
         for _, r in led.rows:
             names.setdefault(_acct(cell(r, acc_i)), cell(r, name_i))
@@ -1404,8 +1291,8 @@ def cmd_apply(a):
         g = lambda k: cell(r, pc[k]) if k in pc else None
         if hn == _norm(cols["account"]):
             return _acct(g("account"))
-        if hn == _norm(cols["debit"]) or hn == _norm(cols["credit"]):
-            v = parse_amount(g("debit" if hn == _norm(cols["debit"]) else "credit"), a.decimal) or ZERO
+        if hn in (_norm(cols["debit"]), _norm(cols["credit"])):
+            v = parse_amount(g("debit" if hn == _norm(cols["debit"]) else "credit"), decimal) or ZERO
             return int(v) if v == v.to_integral_value() else float(v)
         if cols.get("date") and hn == _norm(cols["date"]):
             return parse_date(g("date")) or g("date")
@@ -1420,56 +1307,168 @@ def cmd_apply(a):
             return names.get(_acct(g("account")))
         return None
 
-    new_rows = [[value_for(h, r) for h in led.headers] for _, r in prop.rows]
-    before = _sha256(ledger)
+    return [[value_for(h, r) for h in led.headers] for _, r in prop.rows]
+
+
+def _write_corrected(proof, ledger, led, rows, out, highlight=False, code=None):
+    """Write the ledger plus the new rows to `out`. The ledger itself is only read."""
     if ledger.suffix.lower() in (".xlsx", ".xlsm"):
         import openpyxl
+        from openpyxl.styles import PatternFill
         wb = openpyxl.load_workbook(ledger, keep_vba=ledger.suffix.lower() == ".xlsm")
         ws = wb[led.sheet]
         last = max(n for n, _ in led.rows) if led.rows else proof["header_row"]
-        for k, vals in enumerate(new_rows, start=1):
+        fill = PatternFill("solid", fgColor=HIGHLIGHT)
+        for k, vals in enumerate(rows, start=1):
             for ci, v in enumerate(vals, start=1):
                 c = ws.cell(row=last + k, column=ci, value=v)
                 above = ws.cell(row=last, column=ci)
                 if above.has_style:
                     c.number_format = above.number_format
+                if highlight:
+                    c.fill = fill
+        if highlight:
+            name = "fskill changes"
+            if name in wb.sheetnames:
+                del wb[name]
+            cs = wb.create_sheet(name)
+            cs.append(["This is a preview. Nothing has been changed in your file yet."])
+            cs.append([f"Approval code: {code}"])
+            cs.append([f"New rows are highlighted in sheet '{led.sheet}', rows {last + 1} to {last + len(rows)}."])
+            cs.append([])
+            cs.append(["Account", "Branch", "Before", "Change", "After"])
+            for f in proof["affected"]:
+                cs.append([f["account"], f["branch"], f["before"], f["change"], f["after"]])
+            cs.append([])
+            la = proof["ledger_after"]
+            cs.append([f"Ledger after: debit {la['debit']}, credit {la['credit']}, "
+                       f"{'balanced' if la['balanced'] else 'NOT balanced'}."])
+            cs.column_dimensions["A"].width = 70
         wb.save(out)
         wb.close()
-    else:
-        text = Path(ledger).read_bytes().decode("utf-8-sig", errors="replace")
-        try:
-            dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|")
-        except csv.Error:
-            dialect = csv.excel
-        import io
-        nl = "\r\n" if "\r\n" in text else "\n"
-        buf = io.StringIO()
-        w = csv.writer(buf, dialect, lineterminator=nl)
-        for vals in new_rows:
-            w.writerow(["" if v is None else (v.isoformat() if isinstance(v, (dt.date, dt.datetime)) else v) for v in vals])
-        out.write_bytes((text.rstrip("\r\n") + nl + buf.getvalue()).encode("utf-8"))
-    if _sha256(ledger) != before:
-        raise DataError("the source ledger changed while applying; stop and tell the user")
-    chk = Table(str(out), proof["sheet"] if out.suffix.lower() != ".csv" else None, proof["header_row"], ())
-    di, ci = chk.col(cols["debit"]), chk.col(cols["credit"])
-    kept = list(chk.where(proof.get("where")))
-    td = sum((parse_amount(cell(r, di), a.decimal) or ZERO for _, r in kept), ZERO)
-    tc = sum((parse_amount(cell(r, ci), a.decimal) or ZERO for _, r in kept), ZERO)
+        return last
+    text = ledger.read_bytes().decode("utf-8-sig", errors="replace")
+    try:
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|")
+    except csv.Error:
+        dialect = csv.excel
+    import io
+    nl = "\r\n" if "\r\n" in text else "\n"
+    buf = io.StringIO()
+    w = csv.writer(buf, dialect, lineterminator=nl)
+    for vals in rows:
+        w.writerow(["" if v is None else (v.isoformat() if isinstance(v, (dt.date, dt.datetime)) else v) for v in vals])
+    out.write_bytes((text.rstrip("\r\n") + nl + buf.getvalue()).encode("utf-8"))
+    return None
+
+
+def _totals(path, proof, decimal):
+    sheet = proof["sheet"] if Path(path).suffix.lower() != ".csv" else None
+    t = Table(str(path), sheet, proof["header_row"], ())
+    di, ci = t.col(proof["columns"]["debit"]), t.col(proof["columns"]["credit"])
+    kept = list(t.where(proof.get("where")))
+    td = sum((parse_amount(cell(r, di), decimal) or ZERO for _, r in kept), ZERO)
+    tc = sum((parse_amount(cell(r, ci), decimal) or ZERO for _, r in kept), ZERO)
+    return td, tc
+
+
+def _ledger_checked(proof):
+    ledger = Path(proof["ledger"])
+    if not ledger.exists():
+        raise DataError(f"Ledger not found: {ledger}")
+    if _sha256(ledger) != proof.get("ledger_sha256"):
+        raise DataError("the ledger changed after simulate passed; run simulate and preview again")
+    return ledger
+
+
+def preview_path(ledger):
+    return output_dir_for(ledger) / f"{ledger.stem}.preview{ledger.suffix}"
+
+
+def cmd_preview(a):
+    """A full copy of the ledger with the proposed rows added and highlighted, for the user to open and check."""
+    proof = _proven(a.proposal)
+    ledger = _ledger_checked(proof)
+    led = Table(str(ledger), proof["sheet"], proof["header_row"], ())
+    prop, pc = _proposal_table(a.proposal)
+    rows = _new_rows(proof, prop, pc, led, a.decimal, a.id_column)
+    out = preview_path(ledger)
+    out.parent.mkdir(exist_ok=True)
+    code = approval_code(proof)
+    last = _write_corrected(proof, ledger, led, rows, out, highlight=True, code=code)
     want = proof["ledger_after"]
+    td, tc = _totals(out, proof, a.decimal)
     if fmt(td) != want["debit"] or fmt(tc) != want["credit"]:
         out.unlink()
-        raise DataError(f"the corrected copy totals debit {fmt(td)}, credit {fmt(tc)}, not the proven "
-                        f"{want['debit']} and {want['credit']}; nothing was kept")
-    record = {"approval_code": code, "time": dt.datetime.now().isoformat(timespec="seconds"), "output": str(out),
-              "output_sha256": _sha256(out), "rows_added": len(new_rows), "ledger_sha256": before}
+        raise DataError("the preview does not total what simulate proved; nothing was kept")
+    Path(str(a.proposal) + ".preview.json").write_text(json.dumps(
+        {"approval_code": code, "preview": str(out), "preview_sha256": _sha256(out), "rows": len(rows),
+         "id_column": a.id_column}, indent=2), encoding="utf-8")
+    if a.json:
+        print(json.dumps({"preview": str(out), "approval_code": code, "rows_added": len(rows)}, ensure_ascii=False))
+    else:
+        print(f"Preview file: {out}")
+        where = f" (rows {last + 1} to {last + len(rows)})" if last else ""
+        print(f"  {len(rows)} new row(s) added and highlighted{where}; totals as proven. Your original is unchanged.")
+        print(f"Approval code: {code}")
+        print("Ask the user to open the preview file and check it. Run apply only after the user approves it.")
+    return 0
+
+
+def cmd_apply(a):
+    """After approval: back up the original into fskill-output/backup/, then replace it with the corrected version."""
+    proof = _proven(a.proposal)
+    code = approval_code(proof)
+    if a.approve.strip().upper() != code:
+        raise DataError("the approval code does not match this proposal; show the user the current preview")
+    rec_path = Path(str(a.proposal) + ".preview.json")
+    if not rec_path.exists():
+        raise DataError("there is no preview for this proposal; run preview and let the user check it first")
+    rec = json.loads(rec_path.read_text(encoding="utf-8"))
+    pv = Path(rec["preview"])
+    if rec.get("approval_code") != code or not pv.exists() or _sha256(pv) != rec.get("preview_sha256"):
+        raise DataError("the preview file is missing or was edited after it was made; run preview again")
+    ledger = _ledger_checked(proof)
+    if (ledger.parent / f"~${ledger.name}").exists():
+        raise DataError(f"{ledger.name} is open in Excel; close it, then approve again")
+    led = Table(str(ledger), proof["sheet"], proof["header_row"], ())
+    prop, pc = _proposal_table(a.proposal)
+    rows = _new_rows(proof, prop, pc, led, a.decimal, rec.get("id_column"))
+    out_dir = output_dir_for(ledger)
+    tmp = out_dir / f".final-{ledger.name}"
+    _write_corrected(proof, ledger, led, rows, tmp)
+    td, tc = _totals(tmp, proof, a.decimal)
+    want = proof["ledger_after"]
+    if fmt(td) != want["debit"] or fmt(tc) != want["credit"]:
+        tmp.unlink()
+        raise DataError("the corrected version does not total what simulate proved; nothing was changed")
+    old = _sha256(ledger)
+    backup_dir = out_dir / "backup"
+    backup_dir.mkdir(exist_ok=True)
+    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+    backup = backup_dir / f"{ledger.stem}.{stamp}{ledger.suffix}"
+    shutil.copy2(ledger, backup)
+    if _sha256(backup) != old:
+        tmp.unlink()
+        raise DataError("the backup does not match the original; nothing was changed")
+    try:
+        os.replace(tmp, ledger)
+    except PermissionError:
+        tmp.unlink()
+        raise DataError(f"{ledger.name} is locked, probably open in Excel; close it, then approve again")
+    new = _sha256(ledger)
+    record = {"approval_code": code, "time": dt.datetime.now().isoformat(timespec="seconds"), "ledger": str(ledger),
+              "ledger_sha256_before": old, "ledger_sha256_after": new, "backup": str(backup), "rows_added": len(rows)}
     Path(str(a.proposal) + ".applied.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+    if pv.exists():
+        pv.unlink()
     if a.json:
         print(json.dumps(record, indent=2, ensure_ascii=False))
     else:
-        print(f"Corrected copy written: {out}")
-        print(f"  {len(new_rows)} row(s) added; totals debit {fmt(td)}, credit {fmt(tc)}, as proven.")
-        print(f"  Source ledger unchanged: {ledger.name}")
-        print("  Rerun the checks on the corrected copy and show the user before and after.")
+        print(f"Applied to {ledger}")
+        print(f"  {len(rows)} row(s) added; totals debit {fmt(td)}, credit {fmt(tc)}, as proven.")
+        print(f"  The previous version is kept at {backup}")
+        print("  Rerun the checks and show the user before and after.")
     return 0
 
 
@@ -1585,16 +1584,14 @@ def main(argv=None):
     s.add_argument("--limit", type=int, default=30, help="most rows to print (default 30)")
     common(s)
 
-    s = sub.add_parser("preview", help="HTML page of a proven proposal, with its approval code; writes nothing to the books")
+    s = sub.add_parser("preview", help="write a copy of the ledger with the proposed rows highlighted, for the user to check")
     s.add_argument("--proposal", required=True)
-    s.add_argument("--title", help="one line saying what the correction is for")
+    s.add_argument("--id-column", help="the ledger's journal number column, if it is not detected")
     common(s, header=False)
 
-    s = sub.add_parser("apply", help="after the user approves: write a corrected copy of the ledger in fskill-output/")
+    s = sub.add_parser("apply", help="after the user approves the preview: back up the original, then replace it")
     s.add_argument("--proposal", required=True)
-    s.add_argument("--approve", required=True, metavar="CODE", help="the approval code shown in the preview")
-    s.add_argument("--replace", action="store_true", help="replace an existing corrected copy")
-    s.add_argument("--id-column", help="the ledger's journal number column, if it is not detected")
+    s.add_argument("--approve", required=True, metavar="CODE", help="the approval code shown with the preview")
     common(s, header=False)
 
     a = p.parse_args(argv)

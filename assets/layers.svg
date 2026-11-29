@@ -19,8 +19,8 @@
     <text x="80" y="322" font-family="Instrument Serif, Georgia, Times New Roman, serif" font-style="italic" font-size="22">what to do</text>
     <g font-family="DM Sans, Helvetica Neue, Arial, sans-serif" font-size="15">
       <text x="80" y="368">Nine hard rules and eight steps:</text>
-      <text x="80" y="390">source untouched, a source for every</text>
-      <text x="80" y="412">figure, approval before any correction.</text>
+      <text x="80" y="390">a source for every figure, a preview</text>
+      <text x="80" y="412">file, and approval before any change.</text>
     </g>
     <text x="80" y="456" font-family="JetBrains Mono, Consolas, Menlo, monospace" font-size="12.5" fill="#2a3022">modules/core.md</text>
 
