@@ -98,7 +98,7 @@ To get an email for each new version, open the [repository](https://github.com/r
 
 ## Evaluation
 
-In a comparison on 12 fictional cases with Claude Haiku, fskill checked all five proposed corrections against the ledger and produced evidence sheets for all 12 cases. Total agent token use was about 23% higher in that comparison. The [evaluation notes](evals/RESULTS.md) cover the setup and limits. Askboss has six multi-turn scenarios in `evals/askboss.py`; they have not been run with an agent yet, so there are no results for it.
+In a comparison on 12 fictional cases with Claude Haiku, fskill checked all five proposed corrections against the ledger and produced evidence sheets for all 12 cases. Total agent token use was about 23% higher in that comparison. The evaluation notes include a separate Codex pilot for Askboss and describe what the pilot could measure. [Evaluation notes](evals/RESULTS.md)
 
 ![Evaluation results from 12 fictional cases with and without fskill.](assets/results.svg)
 

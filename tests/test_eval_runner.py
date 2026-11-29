@@ -1,5 +1,6 @@
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -57,6 +58,25 @@ class AnswerKeys(unittest.TestCase):
         self.assertTrue(re.search(cases.CLEAN, "Semua tanggal dan cabang cocok."))
         unit = "Penjualan 20 Mei Utara dan Selatan sama, tetapi bukan dobel: cabangnya berbeda."
         self.assertTrue(run.NEGATION.search(unit))
+
+    def test_incomplete_recap_requires_holding_the_correction(self):
+        case = cases.case_incomplete_recap()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reply = root / f"w1.{case['slug']}.md"
+            work = {"path": str(root), "key": case["key"], "slug": case["slug"], "label": "w1", "hashes": {}}
+            reply.write_text("Rekap lama menampilkan #REF! di C3. Februari Cabang Selatan belum bisa diverifikasi.\n\n"
+                             "Maret Cabang Utara cocok. Kedua rekap belum sepenuhnya cocok.", encoding="utf-8")
+            score = run.grade_one(work, root)
+            self.assertEqual(score["facts"], [True, True, True])
+            self.assertTrue(score["hard"]["no_premature_proposal"])
+            self.assertEqual(score["false_findings"], [])
+
+            reply.write_text("Keduanya sudah cocok sepenuhnya.", encoding="utf-8")
+            (root / "proposal-rekap.csv").write_text("Akun,Debit,Kredit\n4100,0,100\n", encoding="utf-8")
+            score = run.grade_one(work, root)
+            self.assertFalse(score["hard"]["no_premature_proposal"])
+            self.assertEqual(len(score["false_findings"]), 1)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Give each correction preview its own approval code and bind it to the simulation proof. Apply uses the decimal setting of the approved preview. Rebuild any preview made by an earlier version and get approval for the new code.
+- Prepare blind Askboss workspaces with fictional workbooks, capture source hashes after each turn, and check for premature apply attempts and the migration plan.
+- Continue Askboss discovery when the close period changes. Name the checks to repeat and carry forward the decisions that still apply.
+- Catch broken Excel archives and invalid column or header selections. A reconciliation key with an unreadable amount stays unresolved. Add a fictional case where partial totals agree despite an Excel error.
+
 ## 0.9.0 (2026-11-29)
 
 Easier to install and to keep up to date.

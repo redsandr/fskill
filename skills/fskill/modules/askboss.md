@@ -27,7 +27,7 @@ Askboss is a manual mode. It runs only when the user asks for it in the conversa
    - one recommendation with its reason. When there is no basis for recommending a value, recommend how to get it (who to ask, which document), or give a conditional choice. A recommendation is never a decision.
    Then stop and wait for the answer. Do not open the next round in the same reply.
 
-5. **Update the tree after each answer.** Mark answered nodes, open the nodes they unblock, and close branches the answer made unnecessary. A partial answer settles only what it answers. When the user changes the goal, the period or the reference source, reopen every decision and check that depends on it, and keep the facts that still hold. Ask a follow-up only if the user's intent and the evidence do not already answer it.
+5. **Update the tree after each answer.** Mark answered nodes, open the nodes they unblock, and close branches the answer made unnecessary. A partial answer settles only what it answers. If the user changes the goal, period or reference source, continue the existing round and follow the change procedure below. Ask a follow-up only if the user's intent and the evidence do not already answer it.
 
 6. **Check readiness.** Every node the plan needs is proven, confirmed, or marked conditional with the limit of what may proceed. A part that is still blocked stays blocked; the rest may go on. Show one short summary:
    - goal and scope,
@@ -39,6 +39,14 @@ Askboss is a manual mode. It runs only when the user asks for it in the conversa
    Ask the user to confirm the summary in the conversation.
 
 7. **Hand over to the plan.** After confirmation, create or update the plan with `fcheck.py plan`, write the decision record into it, run `plan --check`, and show the plan for approval as Step 0 requires. From here the normal steps apply: approval of the plan allows the work in it; approval of a correction comes later, after its preview. Tax decisions stay with the tax consultant, the decision to switch stays with the process owner, and assurance conclusions stay with whoever is authorised to give them.
+
+### When an input changes during discovery
+
+- Use the previous decision record or the conversation to update the changed input. Keep existing decision IDs and the status of unaffected items. For example, a month change leaves the confirmed entity and approver in place when they cover both months. Leave unaffected open questions pending.
+- Reopen the specific decisions and checks that depend on the changed input. For a new close month, check the new ledger dates and revisit period-specific items such as the opening balance, bank statements and cutoff. Earlier evidence still describes its original period. Update any draft that used it and ask the user to confirm a revised summary before relying on it.
+- Start the next reply with a short update naming the change, the items reopened and what still holds. Continue the round in progress and ask only questions newly needed because of the change. Save the updated decisions in the conversation or the existing draft.
+
+> Periode tutup buku pindah dari Agustus ke September. Cakupan satu entitas dan penyetuju tetap berlaku. Pengecekan saldo awal dan rekening koran perlu diulang untuk September.
 
 ### One question, in the user's language
 

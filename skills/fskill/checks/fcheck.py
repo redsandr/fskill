@@ -9,7 +9,9 @@ Exit codes: 0 nothing found, 1 findings, 2 usage or data error.
 import argparse
 import contextlib
 import csv
+import hashlib
 import os
+import secrets
 import shutil
 import datetime as dt
 import json
@@ -18,6 +20,7 @@ import sys
 from collections import OrderedDict, defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from zipfile import BadZipFile, ZipFile
 
 ZERO = Decimal("0")
 
@@ -33,7 +36,10 @@ def _open_workbook(path):
         import openpyxl
     except ImportError:
         raise DataError("Reading .xlsx needs openpyxl: pip install openpyxl. Or export the sheet to CSV.")
-    return openpyxl.load_workbook(path, read_only=True, data_only=True)
+    try:
+        return openpyxl.load_workbook(path, read_only=True, data_only=True)
+    except (BadZipFile, openpyxl.utils.exceptions.InvalidFileException) as e:
+        raise DataError(f"Cannot read {Path(path).name} as an Excel workbook. Get a fresh export or use CSV.") from e
 
 
 def _read_csv(path):
@@ -108,16 +114,20 @@ class Table:
         self.sheet, rows = load_rows(path, sheet)
         self.header_idx = self._find_header(rows, header_row, need)
         self.headers = [("" if h is None else str(h).strip()) for h in rows[self.header_idx]]
+        self._width = len(self.headers)
         self.rows = []
         for i, r in enumerate(rows[self.header_idx + 1:], start=self.header_idx + 2):
             if any(c not in (None, "") for c in r):
                 self.rows.append((i, r))
+                self._width = max(self._width, len(r))
 
     @staticmethod
     def _find_header(rows, header_row, need):
         if not rows:
             raise DataError("Sheet is empty")
-        if header_row:
+        if header_row is not None:
+            if not 1 <= header_row <= len(rows):
+                raise DataError(f"Header row must be between 1 and {len(rows)}, got {header_row}")
             return header_row - 1
         wanted = [_norm(n) for n in need if not re.fullmatch(r"[A-Z]{1,3}", n or "")]
         for i, r in enumerate(rows[:40]):
@@ -136,7 +146,9 @@ class Table:
             if _norm(h) == target:
                 return i
         if re.fullmatch(r"[A-Z]{1,3}", name):
-            return _col_letter_index(name)
+            index = _col_letter_index(name)
+            if index < self._width:
+                return index
         raise DataError(f"Column '{name}' not found. Columns: {', '.join(h for h in self.headers if h)}")
 
     def where(self, filters):
@@ -372,19 +384,19 @@ def _side(spec, key, value, where, header_row, decimal):
     keys = [k.strip() for k in key.split(",") if k.strip()]
     t = Table(path, sheet, header_row, (*keys, value))
     kcs, vc = [t.col(k) for k in keys], t.col(value)
-    totals, rows, unreadable = defaultdict(lambda: ZERO), defaultdict(list), []
+    totals, rows, unreadable = defaultdict(lambda: ZERO), defaultdict(list), defaultdict(list)
     labels = {}
     for rownum, r in t.where(where):
-        v = parse_amount(cell(r, vc), decimal)
-        if v is None:
-            unreadable.append(rownum)
-            continue
         parts = []
         for kc in kcs:
             raw = cell(r, kc)
             parts.append(raw.date() if isinstance(raw, dt.datetime) else raw)
         k = " | ".join(_norm(p) for p in parts)
         labels.setdefault(k, " | ".join(str(p).strip() if p is not None else "" for p in parts))
+        v = parse_amount(cell(r, vc), decimal)
+        if v is None:
+            unreadable[k].append(rownum)
+            continue
         totals[k] += v
         rows[k].append(rownum)
     return t, totals, rows, labels, unreadable
@@ -394,23 +406,32 @@ def cmd_tie(a):
     tol = Decimal(str(a.tolerance))
     lt, lsum, lrows, llab, lbad = _side(a.left, a.left_key, a.left_value, a.left_where, a.left_header_row, a.decimal)
     rt, rsum, rrows, rlab, rbad = _side(a.right, a.right_key, a.right_value, a.right_where, a.right_header_row, a.decimal)
-    keys = list(OrderedDict.fromkeys(list(lsum) + list(rsum)))
-    diffs, matched = [], []
+    keys = dict.fromkeys([*llab, *rlab])
+    diffs, matched, unresolved = [], [], []
     for k in keys:
+        label = llab.get(k) or rlab.get(k) or ""
+        if k in lbad or k in rbad:
+            unresolved.append({"key": label, "unreadable_left_rows": lbad.get(k, []),
+                               "unreadable_right_rows": rbad.get(k, [])})
+            continue
         lv, rv = lsum.get(k), rsum.get(k)
         if lv is not None and rv is not None and abs(lv - rv) <= tol:
-            matched.append({"key": llab.get(k) or rlab.get(k), "amount": fmt(lv)})
+            matched.append({"key": label, "amount": fmt(lv)})
         else:
-            diffs.append({"key": llab.get(k) or rlab.get(k), "left": fmt(lv) if lv is not None else "missing",
+            diffs.append({"key": label, "left": fmt(lv) if lv is not None else "missing",
                           "right": fmt(rv) if rv is not None else "missing",
                           "difference": fmt((lv or ZERO) - (rv or ZERO)),
                           "left_rows": lrows.get(k, []), "right_rows": rrows.get(k, [])})
     out = {"left_total": fmt(sum(lsum.values(), ZERO)), "right_total": fmt(sum(rsum.values(), ZERO)),
-           "keys": len(keys), "differences": diffs, "matched": matched, "unreadable_left_rows": lbad, "unreadable_right_rows": rbad}
+           "keys": len(keys), "differences": diffs, "matched": matched, "unresolved": unresolved,
+           "totals_incomplete": bool(unresolved),
+           "unreadable_left_rows": sorted(n for group in lbad.values() for n in group),
+           "unreadable_right_rows": sorted(n for group in rbad.values() for n in group)}
     if a.json:
         print(json.dumps(out, indent=2, ensure_ascii=False))
     else:
-        print(f"left {a.left} total {out['left_total']} | right {a.right} total {out['right_total']} | {len(keys)} keys")
+        total_label = "partial total" if unresolved else "total"
+        print(f"left {a.left} {total_label} {out['left_total']} | right {a.right} {total_label} {out['right_total']} | {len(keys)} keys")
         for d in diffs:
             print(f"  DIFF {d['key']}: left {d['left']}, right {d['right']}, difference {d['difference']}")
         if matched and a.show_matched:
@@ -420,11 +441,12 @@ def cmd_tie(a):
             print(f"  {len(matched)} key(s) agree; their amounts are kept in the run log (--show-matched prints them)")
             for m in matched:
                 detail(f"  same {m['key']}: {m['amount']}")
-        if lbad or rbad:
-            print(f"  UNREADABLE amounts: left rows {lbad}, right rows {rbad}")
-        if not diffs and not lbad and not rbad:
+        for item in unresolved:
+            print(f"  UNRESOLVED {item['key']}: unreadable amounts in left rows {item['unreadable_left_rows']}, "
+                  f"right rows {item['unreadable_right_rows']}")
+        if not diffs and not unresolved:
             print("  Both sides agree.")
-    return 1 if diffs or lbad or rbad else 0
+    return 1 if diffs or unresolved else 0
 
 
 def cmd_negative(a):
@@ -737,7 +759,6 @@ def cmd_simulate(a):
 
 
 def _sha256(path):
-    import hashlib
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
@@ -996,8 +1017,14 @@ def cmd_preflight(a):
             notes.append(f"{p.name[2:]} looks open in Excel; close it so the checks read the saved version")
     for p in usable:
         try:
-            with open(p, "rb") as f:
-                f.read(1)
+            if p.suffix.lower() in (".xlsx", ".xlsm"):
+                with ZipFile(p):
+                    pass
+            else:
+                with open(p, "rb") as f:
+                    f.read(1)
+        except BadZipFile:
+            problems.append(f"cannot read {p.name} as an Excel workbook; get a fresh export or use CSV")
         except OSError as e:
             problems.append(f"cannot read {p.name}: {e.strerror or e}")
     if other:
@@ -1278,8 +1305,8 @@ def _proven(proposal):
     return data
 
 
-def approval_code(proof):
-    return proof["proposal_sha256"][:8].upper()
+def _proof_fingerprint(proof):
+    return hashlib.sha256(json.dumps(proof, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 NAME_HEADERS = ("nama akun", "account name", "nama", "name")
@@ -1408,7 +1435,7 @@ def cmd_preview(a):
     rows = _new_rows(proof, prop, pc, led, a.decimal, a.id_column)
     out = preview_path(ledger)
     out.parent.mkdir(exist_ok=True)
-    code = approval_code(proof)
+    code = secrets.token_hex(6).upper()
     last = _write_corrected(proof, ledger, led, rows, out, highlight=True, code=code)
     want = proof["ledger_after"]
     td, tc = _totals(out, proof, a.decimal)
@@ -1417,7 +1444,8 @@ def cmd_preview(a):
         raise DataError("the preview does not total what simulate proved; nothing was kept")
     Path(str(a.proposal) + ".preview.json").write_text(json.dumps(
         {"approval_code": code, "preview": str(out), "preview_sha256": _sha256(out), "rows": len(rows),
-         "id_column": a.id_column}, indent=2), encoding="utf-8")
+         "proof_sha256": _proof_fingerprint(proof), "id_column": a.id_column, "decimal": a.decimal},
+        indent=2), encoding="utf-8")
     if a.json:
         print(json.dumps({"preview": str(out), "approval_code": code, "rows_added": len(rows)}, ensure_ascii=False))
     else:
@@ -1432,26 +1460,31 @@ def cmd_preview(a):
 def cmd_apply(a):
     """After approval: back up the original into fskill-output/backup/, then replace it with the corrected version."""
     proof = _proven(a.proposal)
-    code = approval_code(proof)
-    if a.approve.strip().upper() != code:
-        raise DataError("the approval code does not match this proposal; show the user the current preview")
     rec_path = Path(str(a.proposal) + ".preview.json")
     if not rec_path.exists():
         raise DataError("there is no preview for this proposal; run preview and let the user check it first")
     rec = json.loads(rec_path.read_text(encoding="utf-8"))
-    pv = Path(rec["preview"])
-    if rec.get("approval_code") != code or not pv.exists() or _sha256(pv) != rec.get("preview_sha256"):
-        raise DataError("the preview file is missing or was edited after it was made; run preview again")
+    if rec.get("proof_sha256") != _proof_fingerprint(proof):
+        raise DataError("the preview proof is missing or has changed; run preview again")
+    code = rec["approval_code"]
+    if a.approve.strip().upper() != code:
+        raise DataError("the approval code does not match the current preview; show it to the user")
     ledger = _ledger_checked(proof)
+    pv = preview_path(ledger)
+    if rec.get("preview") != str(pv) or not pv.exists() or _sha256(pv) != rec.get("preview_sha256"):
+        raise DataError("the preview file is missing or was edited after it was made; run preview again")
+    decimal = rec["decimal"]
+    if a.decimal not in ("auto", decimal):
+        raise DataError("the decimal setting does not match the preview; run preview again with the desired setting")
     if (ledger.parent / f"~${ledger.name}").exists():
         raise DataError(f"{ledger.name} is open in Excel; close it, then approve again")
     led = Table(str(ledger), proof["sheet"], proof["header_row"], ())
     prop, pc = _proposal_table(a.proposal)
-    rows = _new_rows(proof, prop, pc, led, a.decimal, rec.get("id_column"))
+    rows = _new_rows(proof, prop, pc, led, decimal, rec.get("id_column"))
     out_dir = output_dir_for(ledger)
     tmp = out_dir / f".final-{ledger.name}"
     _write_corrected(proof, ledger, led, rows, tmp)
-    td, tc = _totals(tmp, proof, a.decimal)
+    td, tc = _totals(tmp, proof, decimal)
     want = proof["ledger_after"]
     if fmt(td) != want["debit"] or fmt(tc) != want["credit"]:
         tmp.unlink()

@@ -158,6 +158,29 @@ class Checks(unittest.TestCase):
         self.assertEqual([d["key"] for d in out["differences"]], ["2026-05-14 | Selatan"])
         self.assertEqual(out["differences"][0]["right_rows"], [3, 4])
 
+    def test_tie_keeps_keys_with_unreadable_amounts_out_of_matches_and_differences(self):
+        head = ["Month", "Branch", "Total"]
+        left = write_xlsx(self.d / "left.xlsx", {"Recap": [
+            head, ["Feb", "South", 100], ["Feb", "South", "#REF!"], ["Mar", "North", 70],
+            ["Apr", "South", 40], ["May", "North", 10]]})
+        right = write_xlsx(self.d / "right.xlsx", {"Recap": [
+            head, ["Feb", "South", 100], ["Mar", "North", 70], ["Apr", "South", "#VALUE!"],
+            ["May", "North", 11]]})
+        before = [digest(left), digest(right)]
+        code, out = run("tie", "--left", left, "--left-key", "Month,Branch", "--left-value", "Total",
+                        "--right", right, "--right-key", "Month,Branch", "--right-value", "Total")
+        self.assertEqual(code, 1)
+        self.assertEqual(out["matched"], [{"key": "Mar | North", "amount": "70"}])
+        self.assertEqual([d["key"] for d in out["differences"]], ["May | North"])
+        self.assertEqual(out["unresolved"], [
+            {"key": "Feb | South", "unreadable_left_rows": [3], "unreadable_right_rows": []},
+            {"key": "Apr | South", "unreadable_left_rows": [], "unreadable_right_rows": [4]},
+        ])
+        self.assertTrue(out["totals_incomplete"])
+        self.assertEqual(out["unreadable_left_rows"], [3])
+        self.assertEqual(out["unreadable_right_rows"], [4])
+        self.assertEqual([digest(left), digest(right)], before)
+
     def test_dupes(self):
         f = write_csv(self.d / "gl.csv", [
             ["Date", "Amount", "Description"], ["2026-05-02", "1.200.000", "Daily sales"],
@@ -193,6 +216,23 @@ class Checks(unittest.TestCase):
         g = write_csv(self.d / "gl.csv", self.ledger_rows())
         code, _ = run("balance", g, "--id", "Nope", "--debit", "Debit", "--credit", "Credit")
         self.assertEqual(code, 2)
+        code, _ = run("balance", g, "--id", "ID", "--debit", "ZZ", "--credit", "Credit")
+        self.assertEqual(code, 2)
+        code, _ = run("balance", g, "--id", "ID", "--debit", "Debit", "--credit", "Credit", "--header-row", "99")
+        self.assertEqual(code, 2)
+
+    def test_corrupt_xlsx_stops_preflight_and_inventory_without_writing_sources(self):
+        path = self.d / "recap.xlsx"
+        path.write_bytes(b"partial download")
+        before = digest(path)
+        code, out = run("preflight", str(self.d))
+        self.assertEqual(code, 1)
+        self.assertIn("cannot read recap.xlsx as an Excel workbook", " ".join(out["problems"]))
+        self.assertFalse((self.d / "fskill-output" / fcheck.BASELINE_NAME).exists())
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as error:
+            self.assertEqual(fcheck.main(["inventory", str(path)]), 2)
+        self.assertIn("Cannot read recap.xlsx as an Excel workbook", error.getvalue())
+        self.assertEqual(digest(path), before)
 
     def test_evidence_skeleton_has_fixed_headings_and_never_overwrites(self):
         data = self.d / "data"

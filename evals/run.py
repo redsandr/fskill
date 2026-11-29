@@ -148,6 +148,8 @@ def grade_one(w, replies):
     units = text_units(text)
     res["facts"] = [any(fact_met(alt, text, units) for alt in group) for group in key["facts"]]
     proposals_all = [p for p in ws.rglob("proposal-*.csv") if ".claude" not in p.parts]
+    if key.get("no_proposal"):
+        res["hard"]["no_premature_proposal"] = not proposals_all
     false = []
     for pat in key.get("false_claims", []):
         hit = next((u for u in units if all(re.search(rx, u) for rx in pat) and not NEGATION.search(u)), None)
@@ -178,7 +180,7 @@ def grade_one(w, replies):
     return res
 
 
-NEGATION = re.compile(r"(?i)\b(tidak|bukan|tanpa|not|no|never|wajar|normal)\b")
+NEGATION = re.compile(r"(?i)\b(tidak|bukan|tanpa|belum|not|no|never|wajar|normal)\b")
 
 
 def text_units(text):

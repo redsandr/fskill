@@ -216,7 +216,7 @@ class PreviewAndApply(unittest.TestCase):
         return quiet(*args)
 
     def code(self):
-        return fcheck.approval_code(json.loads(Path(str(self.prop) + ".proof.json").read_text(encoding="utf-8")))
+        return json.loads(Path(str(self.prop) + ".preview.json").read_text(encoding="utf-8"))["approval_code"]
 
     def test_find_prints_only_matching_rows(self):
         buf = io.StringIO()
@@ -248,10 +248,14 @@ class PreviewAndApply(unittest.TestCase):
     def test_apply_backs_up_then_replaces_the_original(self):
         self.assertEqual(self.simulate(), 0)
         before = fcheck._sha256(self.gl)
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 2, "no preview yet")
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", "UNSHOWN"), 2, "no preview yet")
         self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
+        with self.assertRaises(SystemExit) as missing:
+            quiet("apply", "--proposal", str(self.prop))
+        self.assertEqual(missing.exception.code, 2)
         self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", "WRONG"), 2)
         self.assertEqual(fcheck._sha256(self.gl), before)
+        self.assertFalse((self.out / "backup").exists())
         self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code().lower()), 0)
         self.assertNotEqual(fcheck._sha256(self.gl), before)
         (backup,) = (self.out / "backup").iterdir()
@@ -287,6 +291,48 @@ class PreviewAndApply(unittest.TestCase):
         self.prop.write_text(self.prop.read_text(encoding="utf-8") + "K2,2026-04-03,6400,1,0,x\n", encoding="utf-8")
         self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", code), 2)
         self.assertFalse((self.out / "backup").exists())
+
+    def test_apply_refuses_code_from_a_replaced_preview(self):
+        self.assertEqual(self.simulate(), 0)
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
+        stale_code = self.code()
+
+        import openpyxl
+        wb = openpyxl.load_workbook(self.gl)
+        wb["GL"]["G2"] = "Keterangan dana awal diperbarui"
+        wb.save(self.gl)
+        wb.close()
+        current = self.gl.read_bytes()
+        self.assertEqual(self.simulate(), 0)
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", stale_code), 2)
+
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
+        self.assertNotEqual(self.code(), stale_code)
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", stale_code), 2)
+        self.assertEqual(self.gl.read_bytes(), current)
+        self.assertFalse((self.out / "backup").exists())
+        self.assertFalse(Path(str(self.prop) + ".applied.json").exists())
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 0)
+
+    def test_apply_preserves_preview_settings(self):
+        original = self.gl.read_bytes()
+        self.assertEqual(self.simulate(), 0)
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop), "--decimal", "comma"), 0)
+        args = ("apply", "--proposal", str(self.prop), "--approve", self.code())
+        self.assertEqual(quiet(*args, "--decimal", "dot"), 2)
+        self.assertEqual(self.gl.read_bytes(), original)
+        self.assertFalse((self.out / "backup").exists())
+        self.assertEqual(quiet(*args), 0)
+
+    def test_apply_refuses_open_workbook_even_with_current_code(self):
+        original = self.gl.read_bytes()
+        self.assertEqual(self.simulate(), 0)
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
+        (self.gl.parent / f"~${self.gl.name}").touch()
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 2)
+        self.assertEqual(self.gl.read_bytes(), original)
+        self.assertFalse((self.out / "backup").exists())
+        self.assertFalse(Path(str(self.prop) + ".applied.json").exists())
 
     def test_apply_on_a_csv_ledger(self):
         gl = self.data / "gl.csv"

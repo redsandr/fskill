@@ -98,7 +98,7 @@ Supaya dapat email setiap ada versi baru, buka [repositori](https://github.com/r
 
 ## Hasil uji
 
-Dalam perbandingan 12 kasus fiktif pada Claude Haiku, fskill menguji kelima usulan koreksi terhadap buku besar dan membuat lembar bukti untuk semua kasus. Penggunaan token total sekitar 23% lebih tinggi dalam perbandingan tersebut. Cara pengujian dan batas hasilnya ada di [catatan evaluasi](evals/RESULTS.md). Askboss punya enam skenario uji percakapan beberapa giliran di `evals/askboss.py`; skenario itu belum dijalankan dengan agent, jadi belum ada hasilnya.
+Dalam perbandingan 12 kasus fiktif pada Claude Haiku, fskill menguji kelima usulan koreksi terhadap buku besar dan membuat lembar bukti untuk semua kasus. Penggunaan token total sekitar 23% lebih tinggi dalam perbandingan tersebut. Catatan evaluasi juga memuat uji awal Askboss dengan Codex beserta batas pengukurannya. [Catatan evaluasi](evals/RESULTS.md)
 
 ![Hasil evaluasi 12 kasus fiktif dengan dan tanpa fskill.](assets/results.svg)
 
