@@ -24,7 +24,13 @@ One sentence: what the user wants to know or change, for which entity and period
 
 ### 2. Inventory the data
 
-Run the inventory check on every file the user gave you:
+First check that the work can run safely on the data folder:
+
+```
+python <skill>/checks/fcheck.py preflight <data folder>
+```
+
+Fix or report every PROBLEM before going on, and pass each NOTE to the user in plain words (for example a file still open in Excel). It also records how the source files look now. Then run the inventory check on every file the user gave you:
 
 ```
 python <skill>/checks/fcheck.py inventory <file> [<file> ...]
@@ -97,7 +103,7 @@ It also traces every amount in the sheet back to a source cell, a check, a `calc
 python <skill>/checks/fcheck.py integrity <data folder>
 ```
 
-Run it once right after the inventory as well, so it records how the files looked when you started. Fix what it reports before you reply. If Python is not available, copy [the template](../references/evidence-sheet.md) by hand. The sheet always says what was **not** checked. Anything in the sheet's tax section also appears in your reply, with the advice to confirm with a tax consultant.
+Fix what it reports before you reply. If Python is not available, copy [the template](../references/evidence-sheet.md) by hand. The sheet always says what was **not** checked. Anything in the sheet's tax section also appears in your reply, with the advice to confirm with a tax consultant.
 
 Before sending, reread your reply and the sheet once: remove any half-finished sentence or self-correction, check that each "too high" or "too low" points the right way, and remove tool talk such as command names, "simulasi lolos" or "lolos pemeriksaan kelengkapan". Say what was checked and what it showed instead ("buku besar tetap seimbang setelah koreksi").
 

@@ -70,6 +70,7 @@ Instruksi tertulis bisa terlewat. Skrip tidak. Jadi hal-hal yang penting dijalan
 
 | Perintah | Mencegah |
 |---|---|
+| `preflight` | Mulai bekerja di folder yang tidak bisa dibaca cek, atau yang membuat data berisiko |
 | `inventory` | Menganalisis tanpa tahu datanya lengkap atau tidak |
 | `balance` | Melewatkan jurnal yang debit dan kreditnya berbeda |
 | `tie` | Menebak asal selisih dua laporan |
@@ -84,6 +85,8 @@ Instruksi tertulis bisa terlewat. Skrip tidak. Jadi hal-hal yang penting dijalan
 | `integrity` | File sumber berubah selama pengerjaan tanpa ada yang sadar |
 
 Tidak ada perintah yang mengubah file yang dibacanya. Semua hanya menulis di dalam `fskill-output/`: lembar bukti, bukti simulasi usulan, catatan sidik (hash) file sumber, dan `run-log.jsonl`, satu baris per perintah berisi sidik file masukan dan hasil lengkapnya. Catatan itu adalah rantai bukti: `verify-report` menelusuri setiap angka di lembar bukti sampai ke sel sumber atau hasil cek yang tercatat. Kalau Python tidak ada, setiap perintah punya cara manual di [checks/README.md](../checks/README.md).
+
+Untuk batasan yang dijaga langsung oleh Claude Code (file Excel tidak bisa diubah, menulis hanya di `fskill-output/`, tanpa akses web), pakai pengaturan di [templates/](../templates/README.md).
 
 ## Bagaimana fskill diuji
 

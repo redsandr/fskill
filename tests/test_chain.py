@@ -118,3 +118,48 @@ class Chain(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Preflight(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.data = Path(self.tmp.name) / "data"
+        self.data.mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_json(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+            code = fcheck.main(["--json", "preflight", str(self.data)])
+        return code, json.loads(buf.getvalue())
+
+    def test_empty_folder_is_a_problem(self):
+        code, out = self.run_json()
+        self.assertEqual(code, 1)
+        self.assertTrue(out["problems"])
+
+    def test_ready_folder_records_baseline_and_flags_open_excel(self):
+        (self.data / "gl.csv").write_text("No,Debit,Kredit\nJ1,1,1\n", encoding="utf-8")
+        (self.data / "~$buku.xlsx").write_text("lock", encoding="utf-8")
+        code, out = self.run_json()
+        self.assertEqual(code, 0, out)
+        self.assertTrue(any("open in Excel" in n for n in out["notes"]))
+        self.assertTrue((self.data / "fskill-output" / fcheck.BASELINE_NAME).exists())
+        self.assertEqual(quiet("integrity", str(self.data)), 0)
+
+    def test_data_inside_a_git_repository_is_noted(self):
+        (Path(self.tmp.name) / ".git").mkdir()
+        (self.data / "gl.csv").write_text("No,Debit,Kredit\nJ1,1,1\n", encoding="utf-8")
+        _, out = self.run_json()
+        self.assertTrue(any("git repository" in n for n in out["notes"]))
+
+
+class PermissionsTemplate(unittest.TestCase):
+    def test_template_blocks_excel_edits_and_web(self):
+        cfg = json.loads((ROOT / "templates" / "claude-settings.json").read_text(encoding="utf-8"))["permissions"]
+        for rule in ("Edit(**/*.xlsx)", "Write(**/*.xlsx)", "WebFetch", "WebSearch", "Bash(git push:*)"):
+            self.assertIn(rule, cfg["deny"])
+        self.assertIn("Write(**/fskill-output/**)", cfg["allow"])
+        self.assertFalse(set(cfg["allow"]) & set(cfg["deny"]))

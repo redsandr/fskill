@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Bash(python .claude/skills/fskill/checks/fcheck.py:*)",
+      "Bash(python3 .claude/skills/fskill/checks/fcheck.py:*)",
+      "Edit(**/fskill-output/**)",
+      "Write(**/fskill-output/**)"
+    ],
+    "ask": [
+      "Bash(python:*)",
+      "Bash(python3:*)",
+      "Bash(py:*)"
+    ],
+    "deny": [
+      "Edit(**/*.xlsx)",
+      "Edit(**/*.xlsm)",
+      "Edit(**/*.xls)",
+      "Write(**/*.xlsx)",
+      "Write(**/*.xlsm)",
+      "Write(**/*.xls)",
+      "WebFetch",
+      "WebSearch",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(rm:*)",
+      "Bash(del:*)",
+      "Bash(Remove-Item:*)",
+      "Bash(git push:*)"
+    ]
+  }
+}

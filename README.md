@@ -13,6 +13,7 @@ How a job flows, why the checks are scripts, and how it is tested: [docs/how-it-
 ## What it does
 
 - **Never touches your source files.** It works on copies and writes its output to `fskill-output/`.
+- **Safer setup.** [templates/](templates/README.md) has Claude Code settings that block editing Excel files, web access and deleting, and allow writing only in `fskill-output/`.
 - **No figure without a source.** Every number points to a file, sheet and row, or the command that produced it.
 - **Inventory first.** It lists what data you gave, which period it covers and what is missing, before any analysis.
 - **Proposes, then waits.** Corrections come as journals with evidence. Nothing is applied until you approve that journal.

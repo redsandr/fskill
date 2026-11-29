@@ -13,6 +13,7 @@ Alur satu pekerjaan, alasan cek dibuat sebagai skrip, dan cara skill ini diuji: 
 ## Yang dilakukan
 
 - **Tidak pernah mengubah file sumber.** Agent bekerja di salinan dan menyimpan hasil di folder `fskill-output/`.
+- **Pengaturan lebih aman.** [templates/](templates/README.md) berisi pengaturan Claude Code yang memblokir pengubahan file Excel, akses web dan penghapusan, dan hanya mengizinkan menulis di `fskill-output/`.
 - **Tidak ada angka tanpa sumber.** Setiap angka menunjuk ke file, sheet, dan baris, atau perintah yang menghasilkannya.
 - **Daftar data dulu.** Sebelum analisis, agent mencatat data apa yang ada, periodenya, dan apa yang kurang.
 - **Usulkan, lalu tunggu.** Koreksi diajukan sebagai jurnal beserta buktinya, dan tidak diterapkan sebelum kamu setujui.

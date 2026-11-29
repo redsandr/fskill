@@ -70,6 +70,7 @@ Written instructions can be skipped; scripts cannot. What matters runs as a comm
 
 | Command | Prevents |
 |---|---|
+| `preflight` | Starting work on a folder the checks cannot read, or that puts the data at risk |
 | `inventory` | Analysing without knowing whether the data is complete |
 | `balance` | Missing a journal whose debits and credits differ |
 | `tie` | Guessing where a difference between two reports comes from |
@@ -84,6 +85,8 @@ Written instructions can be skipped; scripts cannot. What matters runs as a comm
 | `integrity` | A source file changed during the work without anyone noticing |
 
 No command changes the files it reads. They write only inside `fskill-output/`: the evidence sheet, proofs of proposals, a hash baseline of the source files, and `run-log.jsonl`, one line per command with its inputs' hashes and its full output. The log is the evidence chain: `verify-report` follows every amount in the sheet back to a source cell or a logged output. Without Python, each command has a manual equivalent in [checks/README.md](../checks/README.md).
+
+For limits that Claude Code itself enforces (no editing of Excel files, writing only in `fskill-output/`, no web access), use the settings in [templates/](../templates/README.md).
 
 ## How fskill is tested
 

@@ -814,7 +814,7 @@ def cmd_evidence(a):
 
 LOG_NAME = "run-log.jsonl"
 BASELINE_NAME = "sources.sha256.json"
-NOT_TRACING = {"mask", "scale", "evidence", "integrity", "verify-report"}
+NOT_TRACING = {"mask", "scale", "evidence", "integrity", "verify-report", "preflight"}
 
 
 def output_dir_for(path):
@@ -848,7 +848,7 @@ def _inputs_of(a):
         return [a.file, a.proposal] + ([split_source(a.coa)[0]] if a.coa else [])
     if a.cmd == "evidence":
         return [a.check or a.data_folder] if (a.check or a.data_folder) else []
-    if a.cmd in ("calc", "scale", "integrity"):
+    if a.cmd in ("calc", "scale", "integrity", "preflight"):
         return [getattr(a, "data", None) or getattr(a, "data_folder", None)] if (
             getattr(a, "data", None) or getattr(a, "data_folder", None)) else []
     if a.cmd == "verify-report":
@@ -926,6 +926,73 @@ def cmd_integrity(a):
             print(f"  NOTE: {n}")
         if not problems:
             print("  Source files unchanged.")
+    return 1 if problems else 0
+
+
+SUPPORTED = (".xlsx", ".xlsm", ".csv", ".tsv")
+
+
+def cmd_preflight(a):
+    """Before any work: can the checks run on this folder, and is there anything that puts the data at risk?"""
+    folder = Path(a.data_folder).resolve()
+    problems, notes = [], []
+    if sys.version_info < (3, 10):
+        problems.append(f"Python {sys.version.split()[0]} is too old; the checks need 3.10 or newer")
+    if not folder.is_dir():
+        raise DataError(f"Data folder not found: {a.data_folder}")
+    files = source_files(folder)
+    usable = [p for p in files if p.suffix.lower() in SUPPORTED and not p.name.startswith("~$")]
+    other = [p for p in files if p not in usable and not p.name.startswith("~$")]
+    if not usable:
+        problems.append("no .xlsx, .xlsm or .csv file in the folder")
+    if any(p.suffix.lower() in (".xlsx", ".xlsm") for p in usable):
+        try:
+            import openpyxl  # noqa: F401
+        except ImportError:
+            problems.append("Excel files need openpyxl: pip install openpyxl (or export the sheets to CSV)")
+    for p in files:
+        if p.name.startswith("~$"):
+            notes.append(f"{p.name[2:]} looks open in Excel; close it so the checks read the saved version")
+    for p in usable:
+        try:
+            with open(p, "rb") as f:
+                f.read(1)
+        except OSError as e:
+            problems.append(f"cannot read {p.name}: {e.strerror or e}")
+    if other:
+        notes.append("not read by the checks: " + ", ".join(p.name for p in other[:10]) +
+                     (f" and {len(other) - 10} more" if len(other) > 10 else ""))
+    out = folder / "fskill-output"
+    try:
+        out.mkdir(exist_ok=True)
+        probe = out / ".write-test"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+    except OSError as e:
+        problems.append(f"cannot write to {out}: {e.strerror or e}")
+    for q in (folder, *folder.parents):
+        if (q / ".git").exists():
+            notes.append(f"the data is inside a git repository ({q}); keep fskill-output and the data out of "
+                         "commits, or move the data elsewhere")
+            break
+    if any(part.lower().startswith(("onedrive", "dropbox", "google drive", "icloud")) for part in folder.parts):
+        notes.append("the folder is synced to the cloud; sync can lock or replace files while you work")
+    base = out / BASELINE_NAME
+    if not problems and not base.exists():
+        base.write_text(json.dumps({str(p): _sha256(p) for p in files}, indent=2, ensure_ascii=False),
+                        encoding="utf-8")
+        notes.append(f"recorded how {len(files)} source file(s) look now, so integrity can prove they stay unchanged")
+    report = {"folder": str(folder), "files": [p.name for p in usable], "problems": problems, "notes": notes}
+    if a.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    else:
+        print(f"{folder}: {len(usable)} file(s) the checks can read")
+        for p in problems:
+            print(f"  PROBLEM: {p}")
+        for n in notes:
+            print(f"  NOTE: {n}")
+        if not problems:
+            print("  Ready.")
     return 1 if problems else 0
 
 
@@ -1196,6 +1263,10 @@ def main(argv=None):
     s.add_argument("sheet")
     common(s, header=False)
 
+    s = sub.add_parser("preflight", help="before any work: can the checks run here, and is the data at risk")
+    s.add_argument("data_folder")
+    common(s, header=False)
+
     a = p.parse_args(argv)
     for name in ("json", "decimal"):
         if not hasattr(a, name):
@@ -1205,7 +1276,7 @@ def main(argv=None):
     handler = {"inventory": cmd_inventory, "balance": cmd_balance, "tie": cmd_tie,
                "negative": cmd_negative, "dupes": cmd_dupes, "mask": cmd_mask, "evidence": cmd_evidence,
                "scale": cmd_scale, "simulate": cmd_simulate, "calc": cmd_calc, "integrity": cmd_integrity,
-               "verify-report": cmd_verify_report}[a.cmd]
+               "verify-report": cmd_verify_report, "preflight": cmd_preflight}[a.cmd]
     tee = _Tee(sys.stdout)
     try:
         with contextlib.redirect_stdout(tee):
