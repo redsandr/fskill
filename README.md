@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/redsandr/fskill/actions/workflows/ci.yml"><img src="https://github.com/redsandr/fskill/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.2.0-e1f998?style=flat-square&labelColor=171b19" alt="Release v0.2.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.3.0-e1f998?style=flat-square&labelColor=171b19" alt="Release v0.3.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c98b75?style=flat-square&labelColor=171b19" alt="MIT licence"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-7d8b5f?style=flat-square&labelColor=171b19" alt="Python 3.10 or newer">
   <a href="#supported-agents"><img src="https://img.shields.io/badge/agents-79%20supported-e9ebe0?style=flat-square&labelColor=171b19" alt="79 agents supported"></a>
@@ -25,7 +25,7 @@
 <table align="center">
   <tr>
     <td align="center" width="180"><h2>9</h2><sub>HARD RULES</sub></td>
-    <td align="center" width="180"><h2>13</h2><sub>READ-ONLY CHECKS</sub></td>
+    <td align="center" width="180"><h2>16</h2><sub>CHECKS AND TOOLS</sub></td>
     <td align="center" width="180"><h2>79</h2><sub>SUPPORTED AGENTS</sub></td>
     <td align="center" width="180"><h2>0</h2><sub>SOURCE FILES CHANGED</sub></td>
   </tr>
@@ -80,6 +80,8 @@ An AI assistant left to itself is quick and often right about finance questions.
 | Forecasts a year from five months at full confidence | Labels it a rough estimate, backtests it, gives three scenarios including a decline |
 | Puts names and salaries in a summary for a group chat | Masks names; a group summary carries totals and counts only |
 | Leaves no record of what was checked | Ends with an evidence sheet, including what was not checked |
+| Reads whole sheets into the conversation | Searches for the rows it needs, so long ledgers cost little |
+| Rewrites first, then asks if it was right | Shows a preview first; changes are written only after you approve |
 
 ## How it works
 
@@ -94,6 +96,10 @@ Every job follows the same eight steps in [modules/core.md](modules/core.md). Th
 </p>
 
 Instructions alone can be skipped, so fskill protects the books in three layers. The method says what to do. The checks fail when it was not done: an evidence sheet with an amount that cannot be traced, or a correction that was never proven against the ledger, is rejected. The agent host enforces the rest through the [safety settings](#safety-settings).
+
+**Preview, then apply.** A correction is first proven against the ledger, then shown as an HTML preview with its balances before and after and an approval code. Only when you approve it in the conversation does the agent write it, and only into `fskill-output/<ledger>.corrected.xlsx`; your original file is never changed. If the preview is not right, say what to change and a new one is made, so nothing is rewritten by trial and error.
+
+**Search, not scroll.** The agent reads your books through `inventory`, the checks and `find`, which print only the rows that matter. A ledger of thousands of rows never has to pass through the conversation, which keeps answers fast and token use low.
 
 ## What you get back
 
@@ -519,6 +525,9 @@ The example cases run blind on Claude Haiku, Sonnet and Opus, with Haiku as the 
 | `evidence` | Creates the evidence sheet and checks that it is complete |
 | `verify-report` | Traces every amount in the evidence sheet to its source |
 | `integrity` | Proves the source files did not change during the work |
+| `find` | Prints only the rows that match a text, an amount or a row range, so a ledger is never read whole |
+| `preview` | Builds an HTML page of a proven correction with its approval code; writes nothing to the books |
+| `apply` | After you approve, writes the correction into a corrected copy of the ledger; the original is never changed |
 
 ```
 fskill/

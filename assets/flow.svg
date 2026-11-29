@@ -45,9 +45,9 @@
         <text x="255.6" y="132">preflight</text><text x="255.6" y="152">inventory</text>
         <text x="489.2" y="132">tie, balance</text><text x="489.2" y="152">totals first</text>
         <text x="722.8" y="132">negative, dupes</text><text x="722.8" y="152">to the first wrong row</text>
-        <text x="956.4" y="132">a new journal,</text><text x="956.4" y="152">proven by simulate</text>
+        <text x="956.4" y="132">simulate, then</text><text x="956.4" y="152">an HTML preview</text>
         <text x="22" y="302" fill="#2c312d">from the user,</text><text x="22" y="322" fill="#2c312d">in the conversation</text>
-        <text x="255.6" y="302">on a copy, then</text><text x="255.6" y="322">rerun the checks</text>
+        <text x="255.6" y="302">a corrected copy;</text><text x="255.6" y="322">original untouched</text>
         <text x="489.2" y="302">evidence</text><text x="489.2" y="322">verify-report</text>
         <text x="722.8" y="302">one check that would</text><text x="722.8" y="322">have caught it</text>
       </g>

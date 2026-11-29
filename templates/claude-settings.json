@@ -10,6 +10,7 @@
       "Write(**/fskill-output/**)"
     ],
     "ask": [
+      "Bash(*fcheck.py apply*)",
       "Bash(python:*)",
       "Bash(python3:*)",
       "Bash(py:*)"

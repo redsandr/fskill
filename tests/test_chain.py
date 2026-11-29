@@ -177,3 +177,90 @@ class TraceFiles(unittest.TestCase):
             sheet.write_text("# Lembar bukti\n\n" + "".join(f"## {h}\n\n{v}\n\n" for h, v in body.items()),
                              encoding="utf-8")
             self.assertEqual(fcheck.trace_report(sheet)["untraced"], [])
+
+
+class PreviewAndApply(unittest.TestCase):
+    def setUp(self):
+        import openpyxl
+        self.tmp = tempfile.TemporaryDirectory()
+        self.data = Path(self.tmp.name) / "data"
+        self.out = self.data / "fskill-output"
+        self.out.mkdir(parents=True)
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "GL"
+        for row in (["No", "Tanggal", "Akun", "Nama Akun", "Debit", "Kredit", "Keterangan"],
+                    ["J1", "2026-04-01", "1104", "Kas Kecil", 2000000, 0, "Dana awal"],
+                    ["J1", "2026-04-01", "1102", "Bank", 0, 2000000, "Dana awal"],
+                    ["J2", "2026-04-02", "6400", "Beban Kecil", 120000, 0, "Beli gula"],
+                    ["J2", "2026-04-02", "1104", "Kas Kecil", 0, 120000, "Beli gula"]):
+            ws.append(row)
+        self.gl = self.data / "gl.xlsx"
+        wb.save(self.gl)
+        self.prop = self.out / "proposal-kk.csv"
+        self.prop.write_text("Jurnal,Tanggal,Akun,Debit,Kredit,Keterangan\n"
+                             "K1,2026-04-03,6400,250000,0,Beli galon\nK1,2026-04-03,1104,0,250000,Beli galon\n",
+                             encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def simulate(self):
+        return quiet("simulate", str(self.gl), "--sheet", "GL", "--proposal", str(self.prop), "--account", "Akun",
+                     "--debit", "Debit", "--credit", "Kredit", "--date", "Tanggal")
+
+    def code(self):
+        return fcheck.approval_code(json.loads(Path(str(self.prop) + ".proof.json").read_text(encoding="utf-8")))
+
+    def test_find_prints_only_matching_rows(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(fcheck.main(["find", str(self.gl), "--text", "gula", "--cols", "No,Akun"]), 0)
+        self.assertIn("2 matching row(s)", buf.getvalue())
+        self.assertNotIn("Dana awal", buf.getvalue())
+        self.assertEqual(quiet("find", str(self.gl), "--amount", "120.000"), 0)
+        self.assertEqual(quiet("find", str(self.gl), "--rows", "2-3"), 0)
+        self.assertEqual(quiet("find", str(self.gl), "--text", "tidak ada"), 1)
+        self.assertEqual(quiet("find", str(self.gl)), 2)
+
+    def test_preview_needs_a_proven_proposal(self):
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 2)
+        self.assertEqual(self.simulate(), 0)
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop), "--title", "Galon"), 0)
+        page = (self.out / "preview-kk.html").read_text(encoding="utf-8")
+        self.assertIn(self.code(), page)
+        self.assertIn("250,000", page)
+        self.assertIn("nothing has been posted", page)
+
+    def test_apply_writes_a_corrected_copy_only_with_the_right_code(self):
+        self.assertEqual(self.simulate(), 0)
+        before = fcheck._sha256(self.gl)
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", "WRONG"), 2)
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code().lower()), 0)
+        copy = self.out / "gl.corrected.xlsx"
+        self.assertTrue(copy.exists())
+        self.assertEqual(fcheck._sha256(self.gl), before, "the source ledger must not change")
+        t = fcheck.Table(str(copy), "GL", None, ())
+        self.assertEqual(len(t.rows), 6)
+        last = t.rows[-1][1]
+        self.assertEqual(last[t.col("Nama Akun")], "Kas Kecil")
+        self.assertEqual(quiet("balance", str(copy), "--sheet", "GL", "--id", "No", "--debit", "Debit",
+                               "--credit", "Kredit"), 0)
+        self.assertTrue(Path(str(self.prop) + ".applied.json").exists())
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 2)
+
+    def test_apply_refuses_a_proposal_changed_after_the_preview(self):
+        self.assertEqual(self.simulate(), 0)
+        code = self.code()
+        self.prop.write_text(self.prop.read_text(encoding="utf-8") + "K2,2026-04-03,6400,1,0,x\n", encoding="utf-8")
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", code), 2)
+        self.assertFalse((self.out / "gl.corrected.xlsx").exists())
+
+    def test_apply_on_a_csv_ledger(self):
+        gl = self.data / "gl.csv"
+        gl.write_text("No,Akun,Debit,Kredit\nJ1,1104,100,0\nJ1,1102,0,100\n", encoding="utf-8")
+        self.assertEqual(quiet("simulate", str(gl), "--proposal", str(self.prop), "--account", "Akun",
+                               "--debit", "Debit", "--credit", "Kredit"), 0)
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 0)
+        text = (self.out / "gl.corrected.csv").read_text(encoding="utf-8")
+        self.assertIn("K1,6400,250000,0", text)

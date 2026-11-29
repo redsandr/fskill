@@ -83,6 +83,9 @@ Instruksi tertulis bisa terlewat. Skrip tidak. Jadi hal-hal yang penting dijalan
 | `calc` | Hitungan di kepala yang tidak bisa dicek ulang |
 | `verify-report` | Angka di lembar bukti yang tidak berasal dari sel sumber atau hasil cek |
 | `integrity` | File sumber berubah selama pengerjaan tanpa ada yang sadar |
+| `find` | Membaca seluruh sheet ke dalam percakapan, yang lambat dan boros |
+| `preview` | Mengubah pembukuan sebelum pengguna melihat koreksinya |
+| `apply` | Menulis koreksi yang belum disetujui, atau menulis ke file asli |
 
 Tidak ada perintah yang mengubah file yang dibacanya. Semua hanya menulis di dalam `fskill-output/`: lembar bukti, bukti simulasi usulan, catatan sidik (hash) file sumber, dan `run-log.jsonl`, satu baris per perintah berisi sidik file masukan dan hasil lengkapnya. Catatan itu adalah rantai bukti: `verify-report` menelusuri setiap angka di lembar bukti sampai ke sel sumber atau hasil cek yang tercatat. Kalau Python tidak ada, setiap perintah punya cara manual di [checks/README.md](../checks/README.md).
 

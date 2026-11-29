@@ -83,6 +83,9 @@ Written instructions can be skipped; scripts cannot. What matters runs as a comm
 | `calc` | Arithmetic done in the head, which cannot be checked |
 | `verify-report` | An amount in the evidence sheet that no source cell or check produced |
 | `integrity` | A source file changed during the work without anyone noticing |
+| `find` | Reading whole sheets into the conversation, which is slow and costly |
+| `preview` | Changing books before the user has seen the correction |
+| `apply` | Writing a correction that was not approved, or into the original file |
 
 No command changes the files it reads. They write only inside `fskill-output/`: the evidence sheet, proofs of proposals, a hash baseline of the source files, and `run-log.jsonl`, one line per command with its inputs' hashes and its full output. The log is the evidence chain: `verify-report` follows every amount in the sheet back to a source cell or a logged output. Without Python, each command has a manual equivalent in [checks/README.md](../checks/README.md).
 

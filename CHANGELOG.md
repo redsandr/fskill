@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (2026-11-29)
+
+- Preview, then apply. `preview` turns a proven proposal into an HTML page with its balances before and after and an approval code, and writes nothing to the books. `apply` runs only with that code, after the user approves in the conversation, and writes the correction into `fskill-output/<ledger>.corrected.xlsx`; the original file is never changed. It refuses a proposal or ledger that changed after `simulate`, checks the copy's totals against the proof, and leaves a record beside the proposal.
+- `find` prints only the rows that match a text, an amount or a row range, so ledgers are searched instead of read whole.
+- The method uses preview and apply in steps 5 and 6, and `find` for reading data. The safety settings ask before `apply`. The grader fails any test run that applies a correction.
+
 ## 0.2.0 (2026-11-29)
 
 - The installer supports 79 agents, including Pi, Hermes Agent, OpenCode, Goose, Windsurf, Kiro, Droid, Amp, Cline, Roo Code, Qwen Code, Warp and Zed, with short aliases. Agent ids and folders follow the open skills CLI.

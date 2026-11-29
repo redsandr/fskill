@@ -13,6 +13,7 @@ Copy the file to `.claude/settings.json` in the folder where you start Claude Co
 | Allow reading, and running `fcheck.py` | The checks run without a prompt each time |
 | Allow writing only inside `fskill-output/` | Evidence sheets and proposals are saved without a prompt |
 | Ask before any other Python script | You see every script the agent writes before it runs |
+| Ask before `fcheck.py apply` | Claude Code asks you before a corrected copy of the ledger is written, on top of the approval code |
 | Deny editing or writing Excel files | Ledgers and workbooks cannot be changed by the editing tools |
 | Deny web access, deleting and `git push` | Data cannot be sent out or removed by those commands |
 

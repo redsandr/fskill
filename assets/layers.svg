@@ -30,8 +30,8 @@
     <text x="475.5" y="290" font-size="46" font-weight="600" letter-spacing="-2">Checks</text>
     <text x="477.5" y="322" font-family="Instrument Serif, Georgia, Times New Roman, serif" font-style="italic" font-size="22">when it was not done</text>
     <g font-family="DM Sans, Helvetica Neue, Arial, sans-serif" font-size="15">
-      <text x="477.5" y="368">Thirteen read-only commands, each</text>
-      <text x="477.5" y="390">logged. An untraced amount or an</text>
+      <text x="477.5" y="368">Sixteen commands, each logged.</text>
+      <text x="477.5" y="390">An untraced amount or an</text>
       <text x="477.5" y="412">unproven correction fails.</text>
     </g>
     <text x="477.5" y="456" font-family="JetBrains Mono, Consolas, Menlo, monospace" font-size="12.5" fill="#3a2420">checks/fcheck.py</text>

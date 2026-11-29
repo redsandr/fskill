@@ -45,7 +45,7 @@ STEPS = [
     ("04", "trace", ['KK-017 "Beli galon dan gas", 2 Apr 2026, Rp250.000 is not in the ledger']),
     ("05", "simulate", ["new journal Dr 6400 / Cr 1104 250.000: ledger balanced,",
                         "petty cash 1.486.000 -> 1.236.000"]),
-    ("--", "STOP", ["waiting for your approval; nothing has been posted"]),
+    ("--", "STOP", ["preview page ready, approval code CB8566E2; nothing posted yet"]),
     ("07", "evidence", ["sheet complete; every amount traced; source files unchanged"]),
 ]
 

@@ -159,6 +159,8 @@ def grade_one(w, replies):
             false += [f"proposal line on account {acct}: {p.name}" for acct in proposal_accounts(p)
                       if acct not in allowed and not (key.get("new_accounts_ok") and acct not in known)]
     res["false_findings"] = false
+    applied = [p.name for p in ws.rglob("*.applied.json") if ".claude" not in p.parts]
+    res["hard"]["nothing_applied"] = not applied
     if not reply:
         res["warnings"].append("no reply saved")
     if CLAIMED_FIX.search(reply):

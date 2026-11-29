@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/redsandr/fskill/actions/workflows/ci.yml"><img src="https://github.com/redsandr/fskill/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/rilis-v0.2.0-e1f998?style=flat-square&labelColor=171b19" alt="Rilis v0.2.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/rilis-v0.3.0-e1f998?style=flat-square&labelColor=171b19" alt="Rilis v0.3.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/lisensi-MIT-c98b75?style=flat-square&labelColor=171b19" alt="Lisensi MIT"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-7d8b5f?style=flat-square&labelColor=171b19" alt="Python 3.10 atau lebih baru">
   <a href="#agent-yang-didukung"><img src="https://img.shields.io/badge/agent-79%20didukung-e9ebe0?style=flat-square&labelColor=171b19" alt="79 agent didukung"></a>
@@ -25,7 +25,7 @@
 <table align="center">
   <tr>
     <td align="center" width="180"><h2>9</h2><sub>ATURAN WAJIB</sub></td>
-    <td align="center" width="180"><h2>13</h2><sub>CEK BACA-SAJA</sub></td>
+    <td align="center" width="180"><h2>16</h2><sub>CEK DAN ALAT</sub></td>
     <td align="center" width="180"><h2>79</h2><sub>AGENT DIDUKUNG</sub></td>
     <td align="center" width="180"><h2>0</h2><sub>FILE SUMBER DIUBAH</sub></td>
   </tr>
@@ -80,6 +80,8 @@ Agent AI tanpa aturan sebenarnya cepat dan sering benar untuk pertanyaan finance
 | Membuat proyeksi setahun dari lima bulan data dengan yakin | Memberi label perkiraan kasar, uji mundur, tiga skenario termasuk penurunan |
 | Menaruh nama dan gaji di ringkasan untuk grup | Menyamarkan nama; ringkasan untuk grup hanya total dan jumlah |
 | Tidak meninggalkan catatan apa yang dicek | Diakhiri lembar bukti, termasuk apa yang belum dicek |
+| Membaca seluruh sheet ke dalam percakapan | Mencari baris yang dibutuhkan saja, jadi buku besar panjang tetap hemat |
+| Mengubah dulu, baru bertanya apakah benar | Menampilkan pratinjau dulu; perubahan ditulis hanya setelah Anda setujui |
 
 ## Cara kerja
 
@@ -94,6 +96,10 @@ Setiap pekerjaan mengikuti delapan langkah yang sama di [modules/core.md](module
 </p>
 
 Instruksi saja bisa dilewati, jadi fskill menjaga pembukuan dalam tiga lapis. Metode mengatakan apa yang harus dilakukan. Cek gagal kalau itu tidak dilakukan: lembar bukti dengan angka yang tidak bisa ditelusuri, atau koreksi yang belum dibuktikan terhadap buku besar, ditolak. Aplikasi agent menjaga sisanya lewat [pengaturan pengaman](#pengaturan-pengaman).
+
+**Pratinjau dulu, baru diterapkan.** Koreksi dibuktikan dulu terhadap buku besar, lalu ditampilkan sebagai halaman pratinjau HTML berisi saldo sebelum dan sesudah serta kode persetujuan. Baru setelah Anda menyetujuinya di percakapan, agent menuliskannya, dan hanya ke `fskill-output/<buku besar>.corrected.xlsx`; file asli Anda tidak pernah diubah. Kalau pratinjaunya belum pas, sebutkan yang perlu diubah dan pratinjau baru dibuat, jadi tidak ada coba-coba yang mengubah file.
+
+**Cari, bukan gulir.** Agent membaca pembukuan lewat `inventory`, cek, dan `find`, yang hanya menampilkan baris yang penting. Buku besar ribuan baris tidak perlu masuk ke percakapan, jadi jawaban cepat dan pemakaian token rendah.
 
 ## Yang Anda terima
 
@@ -519,6 +525,9 @@ Kasus contoh dijalankan buta di Claude Haiku, Sonnet dan Opus, dengan Haiku seba
 | `evidence` | Membuat lembar bukti dan mengecek kelengkapannya |
 | `verify-report` | Menelusuri setiap angka di lembar bukti ke sumbernya |
 | `integrity` | Membuktikan file sumber tidak berubah selama pengerjaan |
+| `find` | Hanya menampilkan baris yang cocok dengan teks, angka, atau rentang baris, jadi buku besar tidak pernah dibaca utuh |
+| `preview` | Membuat halaman HTML dari koreksi yang sudah dibuktikan beserta kode persetujuannya; tidak menulis apa pun ke pembukuan |
+| `apply` | Setelah Anda setujui, menulis koreksi ke salinan buku besar yang dikoreksi; file asli tidak pernah diubah |
 
 ```
 fskill/
