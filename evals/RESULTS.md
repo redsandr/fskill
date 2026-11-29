@@ -31,6 +31,10 @@ Results of the fictional cases in this folder, newest last. "Hard" is the share 
 6. Labels such as "measured" and tool names leak into replies for finance staff; correction dates drift from the period of the error; short trends get extrapolated at full strength.
 7. The smallest model held back a proposal while waiting for a fact the user must confirm; the rule now says to prove one proposal per case right away. Phrases such as "lolos pemeriksaan kelengkapan" still appear in some replies.
 
+## Regrading with stricter keys
+
+Rounds k to m regraded with the current answer keys (`--rekey`): recall stays 96 to 100%. Precision found two proposal lines outside the case's accounts; one of them, moving the grinder to a fixed asset, was a real problem built into the case by accident and is now allowed. Every one of these runs fails the new traced-figures rule, because they ran before the run log existed; the next round is the first real measure of it. The clean-data cases have not been run yet.
+
 ## Not yet done
 
 - Two or three finance people outside the maintainers using it on fictional data.
