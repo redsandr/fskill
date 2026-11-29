@@ -61,3 +61,16 @@ class AnswerKeys(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Examples(unittest.TestCase):
+    def test_make_example_writes_files_and_refuses_to_overwrite(self):
+        import contextlib, io, tempfile
+        sys.path.insert(0, str(ROOT / "examples"))
+        import make_example
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(make_example.main(["kas", tmp]), 0)
+            self.assertTrue((Path(tmp) / "kas" / "buku-besar-2026.xlsx").exists())
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                make_example.main(["kas", tmp])
+        self.assertEqual(len(make_example.examples()), len(cases.CASES))

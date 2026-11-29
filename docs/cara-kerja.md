@@ -107,6 +107,6 @@ Syarat rilis ada di [evals/README.md](../evals/README.md).
 - Daftar rahasia tidak pernah ikut di-push. Kalau daftar itu tidak ditemukan, pemeriksaan gagal, bukan dilewati.
 - CI di GitHub menjalankan tes dan pemeriksaan pola umum di setiap push. Pemeriksaan daftar rahasia hanya berjalan di komputer pengelola.
 
-## Bagaimana fskill bertambah
+## Menambah modul
 
-Modul khusus (rekonsiliasi, tutup buku, proyeksi, dan seterusnya) hanya dibuat dari **masalah nyata** yang sudah diselesaikan. Pelajarannya ditulis ulang dengan contoh rekaan, disetujui pengelola, diberi kasus uji, lalu baru masuk ke skill.
+Modul khusus ditulis dari masalah nyata yang sudah diselesaikan: pelajarannya ditulis ulang dengan contoh rekaan, diberi kasus uji sendiri, lalu dimasukkan setelah kasus itu lulus.

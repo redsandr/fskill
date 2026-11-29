@@ -69,9 +69,3 @@ All 12 cases, once each, on Haiku: one arm with no skill, one with fskill. Same 
 What this says: on finding problems, plain Claude is already good; the skill adds little to detection and nothing to precision. The difference is in what happens around the finding: personal data kept out of a group chat, no edits to posted entries, every correction proven, forecasts with a backtest and a real low case, tax flagged, nothing written outside the data folder, and an evidence sheet whose every amount traces to a source. The cost is about a quarter more tokens and twice the time.
 
 Limits: one run per arm, one model, a grader written by the skill's author, and working agents that share one scratch folder. The run also found a flaw in the trace (cells of a CSV the agent wrote were read as one number) and a gap in `negative` (it did not print the lowest balance), both fixed.
-
-## Not yet done
-
-- Two or three finance people outside the maintainers using it on fictional data.
-- A reviewer from another vendor's model.
-- Specialised modules, which are built only from real problems.

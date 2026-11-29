@@ -107,6 +107,6 @@ The release bar is in [evals/README.md](../evals/README.md).
 - The blocklist is never pushed. If it is missing, the check fails instead of passing silently.
 - CI on GitHub runs the tests and the generic-pattern scan on every push; the private-blocklist scan runs only on the maintainer's machine.
 
-## How fskill grows
+## Adding a module
 
-Specialised modules (reconciliation, month-end close, forecasting and so on) are built only from **real problems** that have been solved. The lesson is rewritten with fictional examples, approved by the maintainer, given test cases, and only then added to the skill.
+A specialised module is written from a real problem that has been solved: the lesson is rewritten with fictional examples, given its own test cases, and added once those pass.

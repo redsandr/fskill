@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0 (2026-11-29)
+
+First version for outside testers.
+
+- Core method with nine hard rules and eight steps for every finance job.
+- Read-only checks: `preflight`, `inventory`, `balance`, `tie`, `negative`, `dupes`, `simulate`, `calc`, `scale`, `mask`, `evidence`, `verify-report`, `integrity`.
+- Run log and evidence chain: every amount in an evidence sheet traces to a source cell, a logged check, a `calc` or a file in `fskill-output/`.
+- Safety settings template for Claude Code.
+- Twelve fictional examples, seven with planted errors and five with correct books and a decoy.
+- On the twelve cases, Claude Haiku with fskill kept every hard rule, found 95% of planted facts and made no false finding.

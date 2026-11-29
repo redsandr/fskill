@@ -32,15 +32,15 @@ python evals/run.py grade --run <neutral-name>
 
 Add `--rekey` to grade an older run with the current answer keys.
 
-### Isolated runs (needs a logged-in Claude Code CLI)
+### Isolated runs
 
 ```
 python evals/run.py execute --run <neutral-name> --models w1=haiku,w2=sonnet,w3=opus --parallel 3
 ```
 
-Each workspace runs as its own Claude Code process: a fresh session with its own temp folder, only project settings, no MCP servers, no web tools, no subagents, and tool permissions limited to reading, writing and Python. Final replies are saved verbatim to `replies/`, and the raw output to `raw/`. The CLI must be logged in once (`claude` then `/login`); set `FSKILL_CLAUDE` when it is not on `PATH`.
+Each workspace runs as its own Claude Code process: a fresh session with its own temp folder, only project settings, no MCP servers, no web tools, no subagents, and tool permissions limited to reading, writing and Python. Final replies are saved verbatim to `replies/`, and the raw output to `raw/`. This needs a logged-in Claude Code CLI; set `FSKILL_CLAUDE` when it is not on `PATH`.
 
-### Subagent runs (when the CLI cannot be logged in)
+### Subagent runs
 
 Run at most about seven working agents at a time: the account's concurrency and usage limits stop larger batches. Working agents launched from one session share that session's scratch folder and can overwrite each other's helper scripts, and they can read anything left there, so keep it free of private data and treat odd numbers in a reply as a possible collision before blaming the skill.
 

@@ -8,3 +8,4 @@ evals/runs/
 *.pdf
 blocklist*.txt
 .env
+catatan-pribadi/

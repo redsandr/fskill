@@ -5,21 +5,15 @@ description: "Evidence-first method for finance work on real data: bookkeeping a
 
 # fskill
 
-Read [modules/core.md](modules/core.md) in full before touching any figure. It holds the method every job follows and the hard rules. Then open the module that fits the task.
+Read [modules/core.md](modules/core.md) in full before touching any figure. It holds the method and the hard rules, and it covers every kind of finance job this skill is for:
 
-| Module | Use for | Status |
-|---|---|---|
-| [core](modules/core.md) | Every job: method, hard rules, evidence sheet | Ready |
-| bookkeeping | Journals, chart of accounts, posting errors | Planned |
-| reconciliation | Bank, intercompany and sub-ledger reconciliation | Planned |
-| month-end-close | Adjusting entries, accruals, period locks | Planned |
-| statements | Balance sheet, income statement, cash flow, equity | Planned |
-| migration | Moving books between spreadsheets or systems | Planned |
-| budgeting | Budgets and budget-versus-actual | Planned |
-| forecasting | Projections of revenue, cost and cash | Planned |
-| analysis | Variance, ratio, branch and product analysis | Planned |
-
-For a Planned module, follow core alone; do not mention module status to the user.
+- bookkeeping and journals, chart of accounts, posting errors,
+- bank, intercompany and sub-ledger reconciliation,
+- month-end close: adjusting entries, accruals, period locks,
+- financial statements,
+- moving books between spreadsheets or systems,
+- budgets, budget-versus-actual and forecasts,
+- variance, ratio, branch and product analysis.
 
 ## Principles
 
