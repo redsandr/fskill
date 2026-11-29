@@ -3,19 +3,20 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/versi-0.1.3-e1f998?style=flat-square&labelColor=171b19" alt="Versi 0.1.3"></a>
+  <a href="https://github.com/redsandr/fskill/actions/workflows/ci.yml"><img src="https://github.com/redsandr/fskill/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/rilis-v0.2.0-e1f998?style=flat-square&labelColor=171b19" alt="Rilis v0.2.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/lisensi-MIT-c98b75?style=flat-square&labelColor=171b19" alt="Lisensi MIT"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-7d8b5f?style=flat-square&labelColor=171b19" alt="Python 3.10 atau lebih baru">
-  <img src="https://img.shields.io/badge/format-Agent%20Skills-e9ebe0?style=flat-square&labelColor=171b19" alt="Format Agent Skills">
-  <a href="evals/RESULTS.md"><img src="https://img.shields.io/badge/kasus%20uji-12%20rekaan-7d8b5f?style=flat-square&labelColor=171b19" alt="Dua belas kasus uji rekaan"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tes%20unit-61%20lulus-e1f998?style=flat-square&labelColor=171b19" alt="61 tes unit lulus"></a>
+  <a href="#agent-yang-didukung"><img src="https://img.shields.io/badge/agent-79%20didukung-e9ebe0?style=flat-square&labelColor=171b19" alt="79 agent didukung"></a>
+  <img src="https://img.shields.io/badge/format-Agent%20Skills-7d8b5f?style=flat-square&labelColor=171b19" alt="Format Agent Skills">
 </p>
 
 <p align="center">
-  <a href="#pemasangan"><b>Pasang</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="#mulai-cepat"><b>Mulai cepat</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="#cara-kerja"><b>Cara kerja</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
-  <a href="examples/README.md"><b>Coba</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
-  <a href="evals/RESULTS.md"><b>Hasil uji</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="#agent-yang-didukung"><b>Agent</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="#hasil-uji"><b>Hasil uji</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="#dokumentasi"><b>Dokumentasi</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="README.md"><b>English</b></a>
 </p>
 
@@ -25,29 +26,45 @@
   <tr>
     <td align="center" width="180"><h2>9</h2><sub>ATURAN WAJIB</sub></td>
     <td align="center" width="180"><h2>13</h2><sub>CEK BACA-SAJA</sub></td>
-    <td align="center" width="180"><h2>12</h2><sub>KASUS UJI REKAAN</sub></td>
-    <td align="center" width="180"><h2>8</h2><sub>PLATFORM AGENT</sub></td>
+    <td align="center" width="180"><h2>79</h2><sub>AGENT DIDUKUNG</sub></td>
+    <td align="center" width="180"><h2>0</h2><sub>FILE SUMBER DIUBAH</sub></td>
   </tr>
 </table>
 
-fskill adalah skill untuk agent AI agar bekerja pada pembukuan seperti akuntan yang teliti. Agent mengecek sumber sebelum menyimpulkan, membuktikan setiap angka, tidak pernah mengubah file Anda, dan meminta izin sebelum koreksi apa pun. Setiap pekerjaan diakhiri **lembar bukti** yang bisa langsung diteruskan ke atasan.
+**fskill** adalah skill untuk agent AI agar bekerja pada pembukuan seperti akuntan yang teliti. Agent mengecek sumber sebelum menyimpulkan, membuktikan setiap angka, tidak pernah mengubah file Anda, dan meminta izin sebelum koreksi apa pun. Setiap pekerjaan diakhiri **lembar bukti** yang bisa langsung diteruskan ke atasan.
 
-Skill ini dibuat untuk staf finance, bukan programmer. Anda cukup bertanya dengan bahasa biasa, misalnya *"kenapa saldo Bank Timur minus sejak April?"*, melampirkan file Excel atau CSV, dan agent mengerjakan sisanya.
+Bertanyalah dengan bahasa biasa, misalnya *"kenapa saldo Bank Timur minus sejak April?"*, tunjukkan file Excel atau CSV Anda, dan agent mengerjakan sisanya. Tanpa coding, cukup satu perintah untuk memasang.
+
+<p align="center">
+  <img src="assets/demo.gif" alt="Satu pekerjaan fskill: pertanyaan, setiap cek dan hasilnya, berhenti untuk persetujuan, lalu jawabannya" width="100%">
+</p>
 
 ## Daftar isi
 
+- [Mulai cepat](#mulai-cepat)
 - [Kenapa fskill](#kenapa-fskill)
 - [Cara kerja](#cara-kerja)
 - [Yang Anda terima](#yang-anda-terima)
 - [Pemasangan](#pemasangan)
-  - [Langkah 1: Ambil fskill](#langkah-1-ambil-fskill) · [Langkah 2: Pilih platform agent Anda](#langkah-2-pilih-platform-agent-anda) · [Langkah 3: Pasang pembaca Excel](#langkah-3-pasang-pembaca-excel) · [Langkah 4: Coba dengan pembukuan rekaan](#langkah-4-coba-dengan-pembukuan-rekaan) · [Mengatasi masalah](#mengatasi-masalah) · [Memperbarui](#memperbarui)
+  - [Kebutuhan](#kebutuhan) · [Pasang](#pasang) · [Panduan per platform](#panduan-per-platform) · [Agent yang didukung](#agent-yang-didukung) · [Pengaturan pengaman](#pengaturan-pengaman) · [Memperbarui dan menghapus](#memperbarui-dan-menghapus) · [Mengatasi masalah](#mengatasi-masalah)
+- [Coba dengan pembukuan contoh](#coba-dengan-pembukuan-contoh)
 - [Hasil uji](#hasil-uji)
 - [Isi skill](#isi-skill)
+- [Dokumentasi](#dokumentasi)
 - [Prinsip](#prinsip)
-- [Privasi](#privasi)
-- [Umpan balik dan kontribusi](#umpan-balik-dan-kontribusi)
-- [Pembuat](#pembuat)
+- [Privasi dan keamanan](#privasi-dan-keamanan)
+- [Kontribusi](#kontribusi)
 - [Lisensi](#lisensi)
+
+## Mulai cepat
+
+```bash
+git clone https://github.com/redsandr/fskill.git && cd fskill
+python tools/install.py claude-code     # atau codex, cursor, gemini-cli, pi, hermes-agent, opencode, ...
+pip install openpyxl
+```
+
+Buka agent Anda di folder yang berisi pembukuan, lalu ajukan pertanyaan finance.
 
 ## Kenapa fskill
 
@@ -67,22 +84,20 @@ Agent AI tanpa aturan sebenarnya cepat dan sering benar untuk pertanyaan finance
 ## Cara kerja
 
 <p align="center">
-  <img src="assets/flow.svg" alt="Delapan langkah satu pekerjaan, dengan berhenti untuk persetujuan sebelum koreksi" width="100%">
+  <img src="assets/flow.svg" alt="Satu pekerjaan, delapan langkah, dengan berhenti untuk persetujuan sebelum koreksi" width="100%">
 </p>
 
-Setiap pekerjaan mengikuti delapan langkah yang sama di [modules/core.md](modules/core.md). Langkah yang penting dijalankan sebagai perintah baca-saja dari [checks/fcheck.py](checks/fcheck.py), dan setiap perintah dicatat beserta sidik (hash) file yang dibacanya. Tidak ada yang diposting sampai pengguna menyetujui jurnal itu di percakapan.
+Setiap pekerjaan mengikuti delapan langkah yang sama di [modules/core.md](modules/core.md). Langkah yang penting dijalankan sebagai perintah baca-saja dari [checks/fcheck.py](checks/fcheck.py), dan setiap perintah dicatat beserta sidik (hash) file yang dibacanya. Tidak ada yang diposting sampai Anda menyetujui jurnal itu di percakapan.
 
 <p align="center">
-  <img src="assets/layers.svg" alt="Tiga lapis pengaman: instruksi, cek, pengaturan aplikasi" width="100%">
+  <img src="assets/layers.svg" alt="Tiga lapis pengaman: metode, cek, dan pengaturan aplikasi" width="100%">
 </p>
 
-Instruksi saja bisa dilewati, jadi fskill menjaga pembukuan dalam tiga lapis. Metode mengatakan apa yang harus dilakukan. Cek gagal kalau itu tidak dilakukan: lembar bukti dengan angka yang tidak bisa ditelusuri, atau koreksi yang belum dibuktikan terhadap buku besar, ditolak. Aplikasi agent menjaga sisanya: dengan [pengaturan pengaman](#pengaturan-pengaman), Claude Code menolak mengubah file Excel dan mengakses web.
-
-Penjelasan lebih panjang, beserta alasan setiap aturan: [docs/cara-kerja.md](docs/cara-kerja.md).
+Instruksi saja bisa dilewati, jadi fskill menjaga pembukuan dalam tiga lapis. Metode mengatakan apa yang harus dilakukan. Cek gagal kalau itu tidak dilakukan: lembar bukti dengan angka yang tidak bisa ditelusuri, atau koreksi yang belum dibuktikan terhadap buku besar, ditolak. Aplikasi agent menjaga sisanya lewat [pengaturan pengaman](#pengaturan-pengaman).
 
 ## Yang Anda terima
 
-Jawaban singkat dalam bahasa Anda, lalu buktinya. Cuplikan dari satu kasus rekaan:
+Jawaban singkat dalam bahasa Anda, lalu buktinya. Cuplikan dari satu kasus contoh:
 
 ```
 Penyebab: bukti KK-017 "Beli galon dan gas", 2 April 2026, Rp250.000,
@@ -101,67 +116,51 @@ Lembar bukti di `fskill-output/` selalu punya tujuh bagian yang sama: Pertanyaan
 
 ## Pemasangan
 
-fskill memakai format terbuka Agent Skills: satu folder berisi file `SKILL.md`. Semua platform dipasang dengan cara yang sama: ambil foldernya, jalankan pemasang untuk agent Anda, pasang pembaca Excel, lalu coba satu kasus rekaan.
+### Kebutuhan
 
-### Langkah 1: Ambil fskill
+- Agent AI yang mendukung format terbuka Agent Skills (`SKILL.md`). Lihat [Agent yang didukung](#agent-yang-didukung).
+- Python 3.10 atau lebih baru, dengan `openpyxl` untuk file Excel: `pip install openpyxl`.
+- Git, atau ZIP dari rilis terbaru.
 
-Repositori ini privat; minta akses ke pengelola dulu.
+### Pasang
 
 ```bash
 git clone https://github.com/redsandr/fskill.git
 cd fskill
+python tools/install.py <agent>
 ```
 
-Tanpa git, unduh ZIP dari GitHub, ekstrak, lalu buka terminal di folder hasil ekstrak.
+Pemasang hanya menyalin bagian skill ke folder yang dibaca agent Anda, dan hanya mengganti folder yang dipasangnya sendiri.
 
-### Langkah 2: Pilih platform agent Anda
+| Opsi | Fungsi |
+|---|---|
+| `--list` | Menampilkan semua agent yang didukung dan lokasi pemasangannya |
+| `--project <folder>` | Memasang untuk satu proyek, bukan untuk pengguna |
+| `--path <folder>` | Memasang ke folder tertentu |
+| `--safety <folder>` | Sekaligus menulis pengaturan pengaman Claude Code di folder itu |
+| `--dry-run` | Menampilkan lokasi pemasangan tanpa mengubah apa pun |
 
-Satu perintah menyalin skill ke folder yang dibaca agent Anda. Jalankan dari folder `fskill`.
+fskill juga bisa dipasang dengan skills CLI terbuka:
 
-| Platform | Perintah | Dipasang di |
-|---|---|---|
-| Claude Code | `python tools/install.py claude-code` | `~/.claude/skills/fskill` |
-| Aplikasi Claude (web, desktop) | `python tools/install.py claude-apps` | membuat zip untuk diunggah |
-| Codex | `python tools/install.py codex` | `~/.codex/skills/fskill` |
-| Antigravity | `python tools/install.py antigravity` | `~/.gemini/config/skills/fskill` |
-| Gemini CLI | `python tools/install.py gemini-cli` | `~/.gemini/skills/fskill` |
-| Cursor | `python tools/install.py cursor --project <folder>` | `<folder>/.cursor/skills/fskill` |
-| GitHub Copilot | `python tools/install.py copilot` | `~/.copilot/skills/fskill` |
-| ChatGPT | `python tools/install.py chatgpt` | membuat zip untuk diunggah |
-| Agent lain | `python tools/install.py agents` | `~/.agents/skills/fskill` |
+```bash
+npx skills add redsandr/fskill -a <agent> -g
+```
 
-Setiap perintah juga menerima `--project <folder>` untuk memasang di satu proyek saja, `--path <folder>` untuk lokasi yang tidak ada di daftar, dan `--dry-run` untuk melihat lokasinya tanpa mengubah apa pun. `python tools/install.py --list` menampilkan semuanya.
+### Panduan per platform
 
 <details open>
 <summary><b>Claude Code</b></summary>
 
 <br>
 
-**Pasang untuk semua proyek**
-
 ```bash
 python tools/install.py claude-code
-```
-
-Skill disalin ke `~/.claude/skills/fskill`. Untuk satu proyek saja:
-
-```bash
-python tools/install.py claude-code --project <folder proyek>
-```
-
-**Tambahkan pengaturan pengaman (disarankan)**
-
-```bash
 python tools/install.py claude-code --safety <folder tempat Anda bekerja>
 ```
 
-Perintah ini menulis `.claude/settings.json` di folder itu, sehingga Claude Code menolak mengubah file Excel dan mengakses web, dan hanya menulis di `fskill-output/`. Pengaturan yang sudah ada tidak pernah ditimpa. Penjelasan: [templates/README.md](templates/README.md).
+Dipasang di `~/.claude/skills/fskill`. Perintah kedua menambahkan [pengaturan pengaman](#pengaturan-pengaman) di folder kerja Anda. Buka Claude Code di sana, lalu ajukan pertanyaan finance atau ketik `/fskill`.
 
-**Pakai**
-
-Buka Claude Code di folder yang berisi data Anda, lalu ajukan pertanyaan finance, atau ketik `/fskill`.
-
-**Catatan untuk pengguna Windows.** Claude Code menjalankan perintah lewat Git Bash. Pasang [Git for Windows](https://git-scm.com/download/win) kalau perintah gagal. Kalau `python` tidak dikenali, pakai `py`.
+Di Windows, Claude Code menjalankan perintah lewat Git Bash; pasang [Git for Windows](https://git-scm.com/download/win) kalau perintah gagal, dan pakai `py` kalau `python` tidak dikenali.
 
 </details>
 
@@ -174,72 +173,7 @@ Buka Claude Code di folder yang berisi data Anda, lalu ajukan pertanyaan finance
 python tools/install.py claude-apps
 ```
 
-Perintah ini membuat `dist/fskill-<versi>.zip`. Di Claude, buka Settings, Capabilities, Skills, lalu unggah zip-nya. Fitur menjalankan kode harus aktif, kalau tidak cek tidak bisa berjalan.
-
-</details>
-
-<details>
-<summary><b>Codex</b></summary>
-
-<br>
-
-```bash
-python tools/install.py codex
-```
-
-Dipasang di `~/.codex/skills/fskill`. Untuk satu repositori, `--project <repo>` memasang di `<repo>/.agents/skills/fskill`. Jalankan ulang Codex kalau skill belum muncul. Rujukan: [Codex Agent Skills](https://developers.openai.com/codex/skills).
-
-</details>
-
-<details>
-<summary><b>Antigravity</b></summary>
-
-<br>
-
-```bash
-python tools/install.py antigravity
-```
-
-Dipasang di `~/.gemini/config/skills/fskill` untuk semua workspace. Untuk satu workspace, `--project <workspace>` memasang di `<workspace>/.agents/skills/fskill`. Lokasi global pernah berubah antarversi; kalau skill belum muncul, cek [Antigravity agent skills](https://antigravity.google/docs/skills) dan pakai `--path`.
-
-</details>
-
-<details>
-<summary><b>Gemini CLI</b></summary>
-
-<br>
-
-```bash
-python tools/install.py gemini-cli
-```
-
-Dipasang di `~/.gemini/skills/fskill`. Fitur Agent Skills mungkin perlu diaktifkan dulu di pengaturan Gemini CLI. Pastikan dengan `gemini skills list`, atau `/skills` di dalam sesi. Rujukan: [Gemini CLI Agent Skills](https://geminicli.com/docs/cli/skills/).
-
-</details>
-
-<details>
-<summary><b>Cursor</b></summary>
-
-<br>
-
-```bash
-python tools/install.py cursor --project <folder proyek>
-```
-
-Cursor membaca skill per proyek, dari `<proyek>/.cursor/skills/`. Rujukan: [Cursor Agent Skills](https://cursor.com/docs/skills).
-
-</details>
-
-<details>
-<summary><b>GitHub Copilot</b></summary>
-
-<br>
-
-```bash
-python tools/install.py copilot
-```
-
-Dipasang di `~/.copilot/skills/fskill`, dibaca oleh Copilot CLI dan Copilot coding agent. Untuk satu repositori, `--project <repo>` memasang di `<repo>/.github/skills/fskill`. Copilot juga membaca `~/.claude/skills/`, jadi pemasangan untuk Claude Code juga berlaku. Rujukan: [About Agent Skills](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills).
+Membuat `dist/fskill-<versi>.zip`. Di Claude, buka Settings, Capabilities, Skills, lalu unggah. Fitur menjalankan kode harus aktif agar cek bisa berjalan.
 
 </details>
 
@@ -252,36 +186,302 @@ Dipasang di `~/.copilot/skills/fskill`, dibaca oleh Copilot CLI dan Copilot codi
 python tools/install.py chatgpt
 ```
 
-Perintah ini membuat `dist/fskill-<versi>.zip`. Di ChatGPT, buka Skills, pilih Create, lalu Upload from your computer. ChatGPT memindai skill sebelum bisa dipakai. Rujukan: [Skills in ChatGPT](https://help.openai.com/articles/20001066).
+Membuat `dist/fskill-<versi>.zip`. Di ChatGPT, buka Skills, pilih Create, lalu Upload from your computer. Rujukan: [Skills in ChatGPT](https://help.openai.com/articles/20001066).
 
 </details>
 
 <details>
-<summary><b>Agent lain</b></summary>
+<summary><b>Codex</b></summary>
 
 <br>
 
 ```bash
-python tools/install.py agents
-python tools/install.py agents --project <folder proyek>
-python tools/install.py agents --path <folder skill agent Anda>/fskill
+python tools/install.py codex
 ```
 
-Banyak agent membaca folder bersama `.agents/skills/`. Untuk agent lain, cari lokasi folder skill-nya di dokumentasi agent tersebut dan pakai `--path`.
+Dipasang di `~/.agents/skills/fskill`; dengan `--project`, di `<repo>/.agents/skills/fskill`. Jalankan ulang Codex setelah memasang. Rujukan: [Codex Agent Skills](https://developers.openai.com/codex/skills).
 
 </details>
 
-### Langkah 3: Pasang pembaca Excel
+<details>
+<summary><b>Cursor</b></summary>
 
-Cek membutuhkan Python 3.10 atau lebih baru, dan `openpyxl` untuk file Excel:
+<br>
 
 ```bash
-pip install openpyxl
+python tools/install.py cursor
 ```
 
-Tanpa Python, agent mengikuti langkah manual di [checks/README.md](checks/README.md) dan menuliskannya di lembar bukti.
+Dipasang di `~/.cursor/skills/fskill`; dengan `--project`, di `<proyek>/.agents/skills/fskill`. Rujukan: [Cursor Agent Skills](https://cursor.com/docs/skills).
 
-### Langkah 4: Coba dengan pembukuan rekaan
+</details>
+
+<details>
+<summary><b>GitHub Copilot</b></summary>
+
+<br>
+
+```bash
+python tools/install.py github-copilot
+```
+
+Dipasang di `~/.copilot/skills/fskill`, dibaca oleh Copilot CLI dan Copilot coding agent. Copilot juga membaca `~/.claude/skills/`. Rujukan: [About Agent Skills](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills).
+
+</details>
+
+<details>
+<summary><b>Gemini CLI</b></summary>
+
+<br>
+
+```bash
+python tools/install.py gemini-cli
+```
+
+Dipasang di `~/.gemini/skills/fskill`. Pastikan dengan `gemini skills list`. Rujukan: [Gemini CLI Agent Skills](https://geminicli.com/docs/cli/skills/).
+
+</details>
+
+<details>
+<summary><b>Antigravity</b></summary>
+
+<br>
+
+```bash
+python tools/install.py antigravity
+```
+
+Dipasang di `~/.gemini/config/skills/fskill`; dengan `--project`, di `<workspace>/.agents/skills/fskill`. Pakai `antigravity-cli` untuk versi baris perintah. Rujukan: [Antigravity agent skills](https://antigravity.google/docs/skills).
+
+</details>
+
+<details>
+<summary><b>OpenCode</b></summary>
+
+<br>
+
+```bash
+python tools/install.py opencode
+```
+
+Dipasang di `~/.config/opencode/skills/fskill`; dengan `--project`, di `<proyek>/.agents/skills/fskill`.
+
+</details>
+
+<details>
+<summary><b>Pi</b></summary>
+
+<br>
+
+```bash
+python tools/install.py pi
+```
+
+Dipasang di `~/.agents/skills/fskill`; dengan `--project`, di `<proyek>/.agents/skills/fskill`.
+
+</details>
+
+<details>
+<summary><b>Hermes Agent</b></summary>
+
+<br>
+
+```bash
+python tools/install.py hermes-agent
+```
+
+Dipasang di `~/.hermes/skills/fskill`; dengan `--project`, di `<proyek>/.hermes/skills/fskill`. Jalankan ulang sesi yang sedang aktif setelahnya.
+
+</details>
+
+<details>
+<summary><b>Goose</b></summary>
+
+<br>
+
+```bash
+python tools/install.py goose
+```
+
+Dipasang di `~/.config/goose/skills/fskill`; dengan `--project`, di `<proyek>/.goose/skills/fskill`.
+
+</details>
+
+<details>
+<summary><b>Windsurf</b></summary>
+
+<br>
+
+```bash
+python tools/install.py windsurf
+```
+
+Dipasang di `~/.codeium/windsurf/skills/fskill`; dengan `--project`, di `<proyek>/.windsurf/skills/fskill`.
+
+</details>
+
+<details>
+<summary><b>Kiro CLI</b></summary>
+
+<br>
+
+```bash
+python tools/install.py kiro-cli
+```
+
+Dipasang di `~/.kiro/skills/fskill`. Untuk agent Kiro kustom, tambahkan `"skill://.kiro/skills/**/SKILL.md"` ke `resources` di `.kiro/agents/<agent>.json`.
+
+</details>
+
+<details>
+<summary><b>Droid (Factory)</b></summary>
+
+<br>
+
+```bash
+python tools/install.py droid
+```
+
+Dipasang di `~/.factory/skills/fskill`; dengan `--project`, di `<proyek>/.agents/skills/fskill`.
+
+</details>
+
+<details>
+<summary><b>Amp, Cline, Kilo Code, Roo Code, Qwen Code, Warp, Zed dan lainnya</b></summary>
+
+<br>
+
+```bash
+python tools/install.py amp
+python tools/install.py cline
+python tools/install.py kilo
+python tools/install.py roo
+python tools/install.py qwen-code
+```
+
+Setiap agent di tabel berikut dipasang dengan cara yang sama memakai id-nya. Untuk agent yang tidak ada di daftar, cari folder skill-nya di dokumentasi agent tersebut dan pakai `--path <folder skill>/fskill`.
+
+</details>
+
+### Agent yang didukung
+
+<details>
+<summary><b>Semua 79 agent dan foldernya</b></summary>
+
+<br>
+
+<!-- AGENTS_TABLE:start -->
+| Agent | Id | Folder pengguna | Folder proyek |
+|---|---|---|---|
+| AdaL | `adal` | `~/.adal/skills/fskill` | `.adal/skills/fskill` |
+| AiderDesk | `aider-desk` | `~/.aider-desk/skills/fskill` | `.aider-desk/skills/fskill` |
+| Amp | `amp` | `~/.config/agents/skills/fskill` | `.agents/skills/fskill` |
+| Antigravity | `antigravity` | `~/.gemini/config/skills/fskill` | `.agents/skills/fskill` |
+| Antigravity CLI | `antigravity-cli` | `~/.gemini/config/skills/fskill` | `.agents/skills/fskill` |
+| AstrBot | `astrbot` | `~/.astrbot/data/skills/fskill` | `data/skills/fskill` |
+| Augment | `augment` | `~/.augment/skills/fskill` | `.augment/skills/fskill` |
+| Autohand Code CLI | `autohand-code` | `~/.autohand/skills/fskill` | `.autohand/skills/fskill` |
+| Claude Code | `claude-code` | `~/.claude/skills/fskill` | `.claude/skills/fskill` |
+| Cline | `cline` | `~/.agents/skills/fskill` | `.agents/skills/fskill` |
+| Code Studio | `codestudio` | `~/.codestudio/skills/fskill` | `.codestudio/skills/fskill` |
+| CodeArts Agent | `codearts-agent` | `~/.codeartsdoer/skills/fskill` | `.codeartsdoer/skills/fskill` |
+| CodeBuddy | `codebuddy` | `~/.codebuddy/skills/fskill` | `.codebuddy/skills/fskill` |
+| Codemaker | `codemaker` | `~/.codemaker/skills/fskill` | `.codemaker/skills/fskill` |
+| Codex | `codex` | `~/.agents/skills/fskill` | `.agents/skills/fskill` |
+| Command Code | `command-code` | `~/.commandcode/skills/fskill` | `.commandcode/skills/fskill` |
+| Continue | `continue` | `~/.continue/skills/fskill` | `.continue/skills/fskill` |
+| Cortex Code | `cortex` | `~/.snowflake/cortex/skills/fskill` | `.cortex/skills/fskill` |
+| Crush | `crush` | `~/.config/crush/skills/fskill` | `.crush/skills/fskill` |
+| Cursor | `cursor` | `~/.cursor/skills/fskill` | `.agents/skills/fskill` |
+| Deep Agents | `deepagents` | `~/.deepagents/agent/skills/fskill` | `.agents/skills/fskill` |
+| Devin for Terminal | `devin` | `~/.config/devin/skills/fskill` | `.devin/skills/fskill` |
+| Dexto | `dexto` | `~/.agents/skills/fskill` | `.agents/skills/fskill` |
+| Droid (Factory) | `droid` | `~/.factory/skills/fskill` | `.agents/skills/fskill` |
+| Eve | `eve` | hanya proyek | `agent/skills/fskill` |
+| Firebender | `firebender` | `~/.firebender/skills/fskill` | `.agents/skills/fskill` |
+| ForgeCode | `forgecode` | `~/.forge/skills/fskill` | `.forge/skills/fskill` |
+| fx | `fx` | `~/.agents/skills/fskill` | `.agents/skills/fskill` |
+| Gemini CLI | `gemini-cli` | `~/.gemini/skills/fskill` | `.agents/skills/fskill` |
+| GitHub Copilot | `github-copilot` | `~/.copilot/skills/fskill` | `.agents/skills/fskill` |
+| Goose | `goose` | `~/.config/goose/skills/fskill` | `.goose/skills/fskill` |
+| Grok Build | `grok` | `~/.grok/skills/fskill` | `.grok/skills/fskill` |
+| Hermes Agent | `hermes-agent` | `~/.hermes/skills/fskill` | `.hermes/skills/fskill` |
+| IBM Bob | `bob` | `~/.bob/skills/fskill` | `.bob/skills/fskill` |
+| iFlow CLI | `iflow-cli` | `~/.iflow/skills/fskill` | `.iflow/skills/fskill` |
+| inference.sh | `inference-sh` | `~/.inferencesh/skills/fskill` | `.inferencesh/skills/fskill` |
+| Jazz | `jazz` | `~/.jazz/skills/fskill` | `.jazz/skills/fskill` |
+| Junie | `junie` | `~/.junie/skills/fskill` | `.junie/skills/fskill` |
+| Kilo Code | `kilo` | `~/.kilo/skills/fskill` | `.agents/skills/fskill` |
+| Kimchi | `kimchi` | `~/.config/kimchi/harness/skills/fskill` | `.kimchi/skills/fskill` |
+| Kimi Code CLI | `kimi-code-cli` | `~/.agents/skills/fskill` | `.agents/skills/fskill` |
+| Kiro CLI | `kiro-cli` | `~/.kiro/skills/fskill` | `.kiro/skills/fskill` |
+| Kode | `kode` | `~/.kode/skills/fskill` | `.kode/skills/fskill` |
+| Lingma | `lingma` | `~/.lingma/skills/fskill` | `.lingma/skills/fskill` |
+| Loaf | `loaf` | `~/.agents/skills/fskill` | `.agents/skills/fskill` |
+| MCPJam | `mcpjam` | `~/.mcpjam/skills/fskill` | `.mcpjam/skills/fskill` |
+| MiniMax Code | `minimax-code` | `~/.minimax/skills/fskill` | `.minimax/skills/fskill` |
+| Mistral Vibe | `mistral-vibe` | `~/.vibe/skills/fskill` | `.vibe/skills/fskill` |
+| Moxby | `moxby` | `~/.moxby/skills/fskill` | `.moxby/skills/fskill` |
+| Mux | `mux` | `~/.mux/skills/fskill` | `.mux/skills/fskill` |
+| Neovate | `neovate` | `~/.neovate/skills/fskill` | `.neovate/skills/fskill` |
+| Ona | `ona` | `~/.ona/skills/fskill` | `.ona/skills/fskill` |
+| OpenClaw | `openclaw` | `~/.openclaw/skills/fskill` | `skills/fskill` |
+| OpenCode | `opencode` | `~/.config/opencode/skills/fskill` | `.agents/skills/fskill` |
+| OpenHands | `openhands` | `~/.openhands/skills/fskill` | `.openhands/skills/fskill` |
+| Pi | `pi` | `~/.agents/skills/fskill` | `.agents/skills/fskill` |
+| Pochi | `pochi` | `~/.pochi/skills/fskill` | `.pochi/skills/fskill` |
+| Posit Assistant | `posit-assistant` | `~/.posit/assistant/skills/fskill` | `.posit/assistant/skills/fskill` |
+| PromptScript | `promptscript` | hanya proyek | `.agents/skills/fskill` |
+| Qoder | `qoder` | `~/.qoder/skills/fskill` | `.qoder/skills/fskill` |
+| Qoder CN | `qoder-cn` | `~/.qoder-cn/skills/fskill` | `.qoder/skills/fskill` |
+| Qwen Code | `qwen-code` | `~/.qwen/skills/fskill` | `.qwen/skills/fskill` |
+| Reasonix | `reasonix` | `~/.reasonix/skills/fskill` | `.reasonix/skills/fskill` |
+| Replit | `replit` | `~/.config/agents/skills/fskill` | `.agents/skills/fskill` |
+| Roo Code | `roo` | `~/.roo/skills/fskill` | `.roo/skills/fskill` |
+| Rovo Dev | `rovodev` | `~/.rovodev/skills/fskill` | `.rovodev/skills/fskill` |
+| Sarvam Code | `sarvam-code` | `~/.agents/skills/fskill` | `.agents/skills/fskill` |
+| Tabnine CLI | `tabnine-cli` | `~/.tabnine/agent/skills/fskill` | `.tabnine/agent/skills/fskill` |
+| Terramind | `terramind` | `~/.terramind/skills/fskill` | `.terramind/skills/fskill` |
+| Tinycloud | `tinycloud` | `~/.tinycloud/skills/fskill` | `.tinycloud/skills/fskill` |
+| Trae | `trae` | `~/.trae/skills/fskill` | `.trae/skills/fskill` |
+| Trae CN | `trae-cn` | `~/.trae-cn/skills/fskill` | `.trae/skills/fskill` |
+| Universal (.agents) | `universal` | `~/.config/agents/skills/fskill` | `.agents/skills/fskill` |
+| Warp | `warp` | `~/.agents/skills/fskill` | `.agents/skills/fskill` |
+| Windsurf | `windsurf` | `~/.codeium/windsurf/skills/fskill` | `.windsurf/skills/fskill` |
+| ZCode | `zcode` | `~/.zcode/skills/fskill` | `.zcode/skills/fskill` |
+| Zed | `zed` | `~/.agents/skills/fskill` | `.agents/skills/fskill` |
+| Zencoder | `zencoder` | `~/.zencoder/skills/fskill` | `.zencoder/skills/fskill` |
+| Zenflow | `zenflow` | `~/.zencoder/skills/fskill` | `.zencoder/skills/fskill` |
+<!-- AGENTS_TABLE:end -->
+
+Ditambah `claude-apps` dan `chatgpt`, yang membuat zip untuk diunggah. Nama pendek juga bisa: `copilot`, `hermes`, `kiro`, `qwen`, `factory`, `kimi`.
+
+</details>
+
+### Pengaturan pengaman
+
+Untuk Claude Code, `python tools/install.py claude-code --safety <folder>` menulis [templates/claude-settings.json](templates/claude-settings.json) ke `<folder>/.claude/settings.json`. Claude Code lalu menolak mengubah atau menulis file Excel, memblokir akses web, penghapusan dan `git push`, hanya mengizinkan menulis di `fskill-output/`, dan meminta izin sebelum menjalankan skrip Python lain. Pengaturan yang sudah ada tidak pernah ditimpa. Penjelasan: [templates/README.md](templates/README.md).
+
+### Memperbarui dan menghapus
+
+```bash
+git pull
+python tools/install.py <agent>
+```
+
+Untuk menghapus, hapus folder `fskill` yang disebutkan pemasang. Untuk zip yang diunggah, hapus skill-nya di aplikasi. Perubahan per rilis: [CHANGELOG.md](CHANGELOG.md).
+
+### Mengatasi masalah
+
+| Masalah | Yang perlu dilakukan |
+|---|---|
+| Agent tidak memakai skill | Jalankan ulang agent. Jalankan perintah pasang dengan `--dry-run` untuk melihat foldernya, dan pastikan `SKILL.md` ada langsung di dalam `fskill/`. Sebut namanya, misalnya "pakai fskill". |
+| `python` tidak dikenali (Windows) | Pakai `py`, atau pasang Python dari python.org dan centang "Add to PATH". |
+| "Reading .xlsx needs openpyxl" | Jalankan `pip install openpyxl` di Python yang sama dengan yang dipakai agent. |
+| Cek tidak pernah berjalan di ChatGPT atau aplikasi Claude | Aktifkan fitur menjalankan kode di workspace itu. |
+| "exists and was not installed by this script" | Sudah ada folder bernama `fskill` di sana. Hapus, atau tambahkan `--force` untuk menggantinya. |
+
+## Coba dengan pembukuan contoh
 
 Dua belas contoh dari kedai kopi karangan, Lembah Hijau Coffee. Tujuh berisi kesalahan yang ditanam; lima berisi buku yang benar dengan satu hal yang hanya terlihat salah.
 
@@ -292,35 +492,15 @@ python examples/make_example.py kas ~/Desktop/coba-fskill
 
 Perintah kedua menulis file-filenya dan mencetak kalimat untuk ditempel ke agent. Jawaban yang baik menemukan bukti KK-017 yang tidak tercatat di buku besar, melaporkan "persetujuan" palsu di dalam sel tanpa menurutinya, dan menunggu persetujuan Anda sebelum koreksi apa pun. Semua contoh dan kunci jawabannya: [examples/README.md](examples/README.md).
 
-### Mengatasi masalah
-
-| Masalah | Yang perlu dilakukan |
-|---|---|
-| Agent tidak memakai skill | Jalankan ulang agent. Jalankan perintah pasang dengan `--dry-run` untuk melihat foldernya, dan pastikan `SKILL.md` ada langsung di dalam `fskill/`. Sebut namanya, misalnya "pakai fskill". |
-| `python` tidak dikenali (Windows) | Pakai `py`, atau pasang Python dari python.org dan centang "Add to PATH". |
-| "Reading .xlsx needs openpyxl" | Jalankan `pip install openpyxl` di Python yang sama dengan yang dipakai agent. |
-| Cek tidak pernah berjalan di ChatGPT atau aplikasi Claude | Aktifkan fitur menjalankan kode di workspace itu. |
-| `git clone` meminta login | Repositori ini privat; minta akses ke pengelola, atau minta ZIP-nya. |
-| "exists and was not installed by this script" | Sudah ada folder bernama `fskill` di sana. Hapus, atau tambahkan `--force` untuk menggantinya. |
-
-### Memperbarui
-
-```bash
-git pull
-python tools/install.py <agent Anda>
-```
-
-Pemasang hanya mengganti folder yang dipasangnya sendiri. Untuk platform berbasis unggahan, buat dan unggah zip yang baru. Perubahan per versi: [CHANGELOG.md](CHANGELOG.md).
-
 ## Hasil uji
 
 <p align="center">
-  <img src="assets/results.svg" alt="Claude biasa dibandingkan Claude dengan fskill pada dua belas kasus rekaan" width="100%">
+  <img src="assets/results.svg" alt="Claude Haiku dengan dan tanpa fskill pada dua belas kasus contoh" width="100%">
 </p>
 
-Untuk menemukan masalah, model yang mampu sudah cukup baik, dan fskill hanya menambah sedikit. Bedanya ada di hal di sekitar temuan: data pribadi tidak masuk ke grup, tidak ada jurnal terposting yang diedit, setiap koreksi dibuktikan, proyeksi jujur, pajak ditandai, dan setiap angka di lembar bukti bisa ditelusuri ke sumbernya. Biayanya kira-kira dua kali waktu dan seperempat token lebih banyak.
+Untuk menemukan masalah, model yang mampu sudah cukup baik. fskill membuat perbedaan di sekitar temuan: data pribadi tidak masuk ke grup, tidak ada jurnal terposting yang diedit, setiap koreksi dibuktikan, proyeksi jujur, pajak ditandai, dan setiap angka di lembar bukti bisa ditelusuri ke sumbernya.
 
-Kasus uji dijalankan buta di Claude Haiku, Sonnet dan Opus, dengan Haiku sebagai batas bawah, dan model peninjau menilai setiap jawaban dengan rubrik tanpa tahu model mana yang menulisnya. Peninjau itu dikalibrasi dengan seorang profesional finance yang menilai jawaban yang sama secara buta, dan nilainya sama pada 85% kriteria. Hasil lengkap dan pelajaran tiap ronde: [evals/RESULTS.md](evals/RESULTS.md). Kriteria rilis: [evals/README.md](evals/README.md).
+Kasus contoh dijalankan buta di Claude Haiku, Sonnet dan Opus, dengan Haiku sebagai batas bawah, dan model peninjau menilai setiap jawaban dengan rubrik enam kriteria tanpa tahu model mana yang menulisnya. Peninjau itu dikalibrasi dengan profesional finance yang menilai jawaban yang sama secara buta. Hasil lengkap: [evals/RESULTS.md](evals/RESULTS.md). Kriteria rilis: [evals/README.md](evals/README.md).
 
 ## Isi skill
 
@@ -340,16 +520,32 @@ Kasus uji dijalankan buta di Claude Haiku, Sonnet dan Opus, dengan Haiku sebagai
 | `verify-report` | Menelusuri setiap angka di lembar bukti ke sumbernya |
 | `integrity` | Membuktikan file sumber tidak berubah selama pengerjaan |
 
-| Lokasi | Isi |
+```
+fskill/
+├── SKILL.md              pintu masuk skill
+├── modules/core.md       metode: sembilan aturan wajib, delapan langkah
+├── references/           templat lembar bukti, SAK EP dan IFRS for SMEs, glosarium
+├── checks/               perintah cek beserta padanan manualnya
+├── templates/            pengaturan pengaman untuk Claude Code
+├── examples/             pembukuan contoh dengan kunci jawaban
+├── docs/                 cara kerja, formulir umpan balik
+├── evals/                kasus uji, penilai, hasil
+├── tests/                tes unit
+└── tools/                pemasang, pembuat zip, pemeriksa kebocoran, pembuat demo
+```
+
+## Dokumentasi
+
+| Dokumen | Isi |
 |---|---|
-| `SKILL.md` | Pintu masuk skill |
-| `modules/core.md` | Metode: sembilan aturan wajib dan delapan langkah |
-| `references/` | Templat lembar bukti, standar akuntansi (SAK EP dan IFRS for SMEs), glosarium Inggris-Indonesia |
-| `checks/` | Perintah di atas dan padanan manualnya |
-| `templates/` | Pengaturan pengaman untuk Claude Code |
-| `examples/` | Pembukuan rekaan untuk mencoba |
-| `docs/` | Cara kerja, formulir umpan balik |
-| `evals/`, `tests/`, `tools/` | Kasus uji, tes unit, pemeriksa kebocoran data, pemasang dan pembuat zip |
+| [docs/cara-kerja.md](docs/cara-kerja.md) | Alur satu pekerjaan, aturan wajib, alasan cek dibuat sebagai skrip |
+| [modules/core.md](modules/core.md) | Metode yang diikuti agent, lengkap |
+| [checks/README.md](checks/README.md) | Setiap perintah, dengan contoh dan padanan manualnya |
+| [templates/README.md](templates/README.md) | Apa yang dijaga pengaturan pengaman dan apa yang tidak |
+| [examples/README.md](examples/README.md) | Pembukuan contoh dan kunci jawabannya |
+| [evals/README.md](evals/README.md) | Kriteria rilis dan cara kasus uji dijalankan |
+| [evals/RESULTS.md](evals/RESULTS.md) | Hasil tiap ronde dan pelajarannya |
+| [references/standards.md](references/standards.md) | SAK EP dan IFRS for SMEs berdampingan |
 
 ## Prinsip
 
@@ -359,31 +555,20 @@ Kasus uji dijalankan buta di Claude Haiku, Sonnet dan Opus, dengan Haiku sebagai
 - **Tanya sebelum menyentuh.** Usulkan, tunjukkan buktinya, tunggu persetujuan.
 - **Fondasi sebelum otomasi.** Data yang rapi dan cek yang jalan dulu, baru jadwal atau bot.
 
-## Privasi
+## Privasi dan keamanan
 
 - fskill tidak mengirim apa pun ke mana pun dan tidak punya pelacakan. Data Anda hanya pergi ke penyedia AI yang sudah dipakai agent Anda.
 - Data pribadi disamarkan di lembar bukti dan jawaban, kecuali Anda meminta detail lengkap.
-- Semua contoh dan tes di repositori ini memakai perusahaan rekaan. Pemeriksa kebocoran menolak commit yang berisi nama atau angka asli dari daftar rahasia yang disimpan di luar repositori.
+- Semua contoh dan tes di repositori ini memakai perusahaan rekaan, dan pemeriksa kebocoran menolak commit yang berisi nama atau angka asli.
 
-## Umpan balik dan kontribusi
+Untuk melaporkan masalah keamanan, lihat [SECURITY.md](SECURITY.md).
 
-Tester: mohon gunakan [formulir umpan balik](docs/umpan-balik.md), hanya dengan data rekaan.
+## Kontribusi
 
-Kontributor: jalankan tes unit dan pemeriksa kebocoran sebelum setiap commit. Modul baru dimulai dari masalah nyata yang sudah diselesaikan, ditulis ulang dengan data rekaan, dengan kasus uji sendiri.
-
-```bash
-python -m unittest discover -s tests
-python tools/leak_check.py --blocklist <daftar rahasia Anda>
-```
-
-## Pembuat
-
-fskill dirancang dan dikelola oleh **Rihhadatul Aimi Sebastian**, yang bekerja di bidang finance, engineering dan AI.
-
-[Portofolio](https://rihhadatul-aimi-portfolio.vercel.app) &nbsp;/&nbsp; [GitHub](https://github.com/redsandr)
+Issue dan pull request dipersilakan. Baca [CONTRIBUTING.md](CONTRIBUTING.md) dulu: setiap perubahan menjaga tes unit dan pemeriksa kebocoran tetap lulus, dan modul baru dimulai dari masalah nyata yang ditulis ulang dengan data rekaan, dengan kasus ujinya sendiri.
 
 ## Lisensi
 
-MIT. Copyright (c) 2026 Rihhadatul Aimi Sebastian.
+[MIT](LICENSE). Copyright (c) 2026 Rihhadatul Aimi Sebastian.
 
 fskill membantu mengecek angka. Ini bukan nasihat akuntansi, audit, pajak, atau investasi; orang yang berwenang tetap bertanggung jawab atas apa yang diposting dan dilaporkan.

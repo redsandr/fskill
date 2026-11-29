@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (2026-11-29)
+
+- The installer supports 79 agents, including Pi, Hermes Agent, OpenCode, Goose, Windsurf, Kiro, Droid, Amp, Cline, Roo Code, Qwen Code, Warp and Zed, with short aliases. Agent ids and folders follow the open skills CLI.
+- Animated demo of one job, rendered by `tools/make_demo_gif.py`.
+- README rebuilt as a release page: quick start, requirements, install options, platform guides, the full agent table generated from the installer, update and uninstall, documentation index.
+- CONTRIBUTING.md and SECURITY.md.
+
 ## 0.1.3 (2026-11-29)
 
 - New visual identity for the README and diagrams: near-black and paper tones, a lime accent, olive and terracotta cards, editorial headings with a serif italic accent.

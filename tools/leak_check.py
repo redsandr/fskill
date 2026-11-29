@@ -22,6 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "fskill-output"}
 TEXT_SUFFIXES = {".md", ".py", ".txt", ".json", ".yaml", ".yml", ".toml", ".csv", ".cfg", ".ini", ".sh", ".ps1", ".svg", ""}
+# images in assets/ are rendered by scripts in tools/, so the scripts are what get checked
+GENERATED_IMAGES = {".gif", ".png"}
 ALLOW_FILE = ROOT / "tools" / "leak-allow.txt"
 
 PATTERNS = [
@@ -126,6 +128,8 @@ def main(argv=None):
         for value, rx in terms:
             if rx.search(rel) and value not in allow:
                 findings.append(f"{rel}: file name contains blocked term '{value}'")
+        if rel.startswith("assets/") and f.suffix.lower() in GENERATED_IMAGES:
+            continue
         if f.suffix.lower() not in TEXT_SUFFIXES and f.name not in ("LICENSE", ".gitignore"):
             findings.append(f"{rel}: binary or unknown file type; commit generators, not data files")
             continue

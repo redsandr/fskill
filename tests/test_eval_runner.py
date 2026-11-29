@@ -128,3 +128,21 @@ class Installer(unittest.TestCase):
     def test_every_agent_has_a_project_folder(self):
         for name, (user, proj, note) in self.install.AGENTS.items():
             self.assertTrue(proj.endswith("skills"), name)
+
+
+class ReadmeAgentTables(unittest.TestCase):
+    def test_readme_tables_match_the_installer(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import install
+        for name, lang in (("README.md", "en"), ("README.id.md", "id")):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            start = text.index("<!-- AGENTS_TABLE:start -->") + len("<!-- AGENTS_TABLE:start -->")
+            end = text.index("<!-- AGENTS_TABLE:end -->")
+            self.assertEqual(text[start:end].strip(), install.agents_markdown(lang), name)
+            self.assertIn(f"{len(install.AGENTS)}%20", text, f"{name} badge count")
+
+    def test_every_alias_points_to_a_known_agent(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import install
+        for alias, target in install.ALIASES.items():
+            self.assertIn(target, install.AGENTS, alias)
