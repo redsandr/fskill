@@ -120,3 +120,64 @@ The release bar is in [evals/README.md](../evals/README.md).
 ## Adding a module
 
 A specialised module is written from a real problem that has been solved: the lesson is rewritten with fictional examples, given its own test cases, and added once those pass.
+
+## Architecture
+
+<p align="center">
+  <img src="../assets/architecture.svg" alt="fskill architecture: router, method, check engine and state store, inside the agent host's safety settings" width="100%">
+</p>
+
+fskill has four parts. Each has one job, and none depends on a particular company, workbook or agent.
+
+| Part | Where | Responsibility |
+|---|---|---|
+| **Router** | `SKILL.md` | Tells the agent when the skill applies, in which language to reply, and where the method starts. It is the only file every agent loads. |
+| **Method** | `modules/core.md` | The rules the agent follows: Step 0 plans a target, steps 1 to 8 run one job, nine hard rules hold throughout, and the work-economy rules keep reading and replies lean. |
+| **Check engine** | `checks/fcheck.py` | One Python file, standard library plus `openpyxl`, that turns the rules into commands that pass or fail. It only reads your files, apart from `apply`. |
+| **State store** | `fskill-output/` next to your data | Everything the work produces: the run log, file fingerprints, proofs, previews, backups, evidence sheets and plans. A later session, a reviewer or a manager can retrace every step from it. |
+
+For Claude Code, the optional [safety settings](installation.md#safety-settings) restrict editing tools and web access around these four parts. Permission behavior on other hosts depends on their settings.
+
+### The check engine by layer
+
+| Layer | Commands | What the layer guarantees |
+|---|---|---|
+| **Read** | `preflight` `inventory` `find` `formulas` `macros` | The agent learns the data from the top down, from one line per sheet to the exact rows, formulas or code that matter, and never loads a whole file into the conversation. |
+| **Verify** | `balance` `tie` `negative` `dupes` | Every claim about the books rests on a check that recomputed it from the source rows. |
+| **Change** | `simulate` `preview` `apply` | A correction is proven against the ledger, shown as a highlighted copy of your file, and written only after your approval, with a backup kept first. |
+| **Evidence** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | The final sheet has fixed sections, every amount in it traces to its source, the source files are proven unchanged, and personal data is masked. |
+| **Plan** | `plan` | A target gets a measurable finish line and small steps with tests; `plan --status` resumes the work in a few lines. |
+
+Every command and option is documented in [checks/README.md](../checks/README.md), with the manual equivalent in Excel for working without Python.
+
+## Technical design
+
+**Read-only by construction.** Workbooks are opened with `openpyxl` in read-only mode and values-only where values are needed. No command saves over a file it read; `apply` is the only path that changes a source file, and it writes to a temporary file, checks it, copies the original to `fskill-output/backup/`, then replaces it in one atomic step.
+
+**Every run leaves a record.** Each command appends one JSON line to `fskill-output/run-log.jsonl`: the arguments, the SHA-256 of every input file, the exit code and the full output. Long detail, such as the keys that agree in `tie`, goes into the log without being printed, so the conversation stays short while nothing is lost.
+
+**An evidence chain, not a promise.** `verify-report` reads every money figure in the evidence sheet, including figures written as "5,76 juta", and looks for it in a source cell, a logged check, a logged `calc` or a file in `fskill-output/`. A figure found nowhere fails the sheet. A `calc` result counts only when its inputs were themselves traced.
+
+**Proof before change.** `simulate` applies a proposal to an in-memory copy of the ledger and proves that the books still balance, that watched cash and bank accounts never go negative on any day, and that every account exists. Its proof carries the SHA-256 of the proposal and of the ledger. The approval code shown with the preview is derived from that hash, so `apply` refuses anything that changed after you saw it.
+
+**Fingerprints for integrity.** `preflight` records the SHA-256 of every source file before work starts. `integrity` compares them at the end and accepts a difference only when an approved `apply` explains it, naming the backup.
+
+**Reading in layers.** `inventory --brief` gives one line per sheet. `find` returns only matching rows, by text, amount or row range. `formulas` learns what each column of a report normally refers to, a book name or a bank column, and lists the cells that refer to another column's instead. `macros` reads the code of a macro workbook straight from the file, decoding the compound-file container and its compressed source streams, so neither Excel nor any Excel security setting is involved.
+
+**Plans that survive sessions.** A plan is a Markdown file with fixed sections and a step table. `plan --check` checks for a measurable finish line, a named owner and completion condition for each step, and an evidence reference for finished steps. It does not currently verify that the referenced evidence file exists. `plan --status` condenses the work into a short card for a later session.
+
+**Portable.** The method is plain Markdown in the open Agent Skills format, and the engine is one Python 3.10+ file with a single third-party dependency. The installer copies only these parts into the folder each agent reads.
+
+```
+fskill/
+├── SKILL.md              router
+├── modules/core.md       method
+├── checks/               check engine and its manual equivalents
+├── references/           evidence sheet template, SAK EP and IFRS for SMEs, glossary
+├── templates/            safety settings for the agent host
+├── examples/             example books with an answer key
+├── docs/                 how it works, feedback form
+├── evals/                test cases, grader, results
+├── tests/                unit tests
+└── tools/                installer, packager, leak checker, demo renderer
+```

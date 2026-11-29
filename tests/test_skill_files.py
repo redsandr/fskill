@@ -60,19 +60,18 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class ReadmeMatchesEngine(unittest.TestCase):
-    """The README's command count and command lists come from the engine, not from memory."""
+class ArchitectureMatchesEngine(unittest.TestCase):
+    """Keep the architecture guides in step with the check engine."""
 
     def commands(self):
         source = (ROOT / "checks" / "fcheck.py").read_text(encoding="utf-8")
         return set(re.findall(r'add_parser\("([\w-]+)"', source))
 
-    def test_command_count_and_layers(self):
+    def test_layers_list_every_command_once(self):
         cmds = self.commands()
-        for name in ("README.md", "README.id.md"):
-            text = (ROOT / name).read_text(encoding="utf-8")
-            self.assertIn(f"<h2>{len(cmds)}</h2>", text, f"{name}: command count in the key figures")
-            start = text.index("| Layer |") if name == "README.md" else text.index("| Lapisan |")
+        for name, header in (("how-it-works.md", "| Layer |"), ("cara-kerja.md", "| Lapisan |")):
+            text = (ROOT / "docs" / name).read_text(encoding="utf-8")
+            start = text.index(header)
             table = text[start:text.index("\n\n", start)]
-            listed = set(re.findall(r"`([\w-]+)`", table))
-            self.assertEqual(listed, cmds, f"{name}: architecture table lists every command once")
+            listed = re.findall(r"`([\w-]+)`", table)
+            self.assertCountEqual(listed, cmds, f"{name}: architecture table lists every command once")

@@ -130,12 +130,12 @@ class Installer(unittest.TestCase):
             self.assertTrue(proj.endswith("skills"), name)
 
 
-class ReadmeAgentTables(unittest.TestCase):
-    def test_readme_tables_match_the_installer(self):
+class InstallationAgentTables(unittest.TestCase):
+    def test_installation_tables_match_the_installer(self):
         sys.path.insert(0, str(ROOT / "tools"))
         import install
-        for name, lang in (("README.md", "en"), ("README.id.md", "id")):
-            text = (ROOT / name).read_text(encoding="utf-8")
+        for name, lang in (("installation.md", "en"), ("pemasangan.md", "id")):
+            text = (ROOT / "docs" / name).read_text(encoding="utf-8")
             start = text.index("<!-- AGENTS_TABLE:start -->") + len("<!-- AGENTS_TABLE:start -->")
             end = text.index("<!-- AGENTS_TABLE:end -->")
             self.assertEqual(text[start:end].strip(), install.agents_markdown(lang), name)

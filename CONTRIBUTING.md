@@ -34,16 +34,16 @@ Keep your blocklist outside the repository. CI runs the tests on Windows and Ubu
 | A change to the method in `modules/core.md` | A test case in `evals/` that shows the behaviour, and a line in `evals/RESULTS.md` once it has run |
 | A new module | A real problem that was solved, rewritten with fictional data, with its own test cases that pass on Claude Haiku |
 | A new agent in the installer | The agent's skills folder from its official documentation, added to `tools/install.py`; then refresh the README tables |
-| Diagrams or the demo | Edit the SVG in `assets/`, or the renderer `tools/make_demo_gif.py`, and render again |
+| Diagrams or demos | Edit the SVG in `assets/` or the relevant renderer under `tools/`, then render again |
 
-Refresh the README agent tables after changing `tools/install.py`:
+Refresh the installation guide tables after changing `tools/install.py`:
 
 ```bash
 python tools/install.py --markdown en
 python tools/install.py --markdown id
 ```
 
-and paste each output between the `AGENTS_TABLE` markers in `README.md` and `README.id.md`. A unit test fails while they differ.
+Paste each output between the `AGENTS_TABLE` markers in `docs/installation.md` and `docs/pemasangan.md`. A unit test compares the tables with the installer output.
 
 ## Pull requests
 

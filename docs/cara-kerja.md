@@ -116,3 +116,64 @@ Syarat rilis ada di [evals/README.md](../evals/README.md).
 ## Menambah modul
 
 Modul khusus ditulis dari masalah nyata yang sudah diselesaikan: pelajarannya ditulis ulang dengan contoh rekaan, diberi kasus uji sendiri, lalu dimasukkan setelah kasus itu lulus.
+
+## Arsitektur
+
+<p align="center">
+  <img src="../assets/architecture.svg" alt="Arsitektur fskill: router, metode, mesin cek, dan penyimpan jejak, di dalam pengaturan pengaman aplikasi agent" width="100%">
+</p>
+
+fskill punya empat bagian. Masing-masing punya satu tugas, dan tidak ada yang bergantung pada perusahaan, workbook, atau agent tertentu.
+
+| Bagian | Lokasi | Tugas |
+|---|---|---|
+| **Router** | `SKILL.md` | Memberi tahu agent kapan skill dipakai, bahasa jawabannya, dan dari mana metode dimulai. Ini satu-satunya file yang selalu dimuat agent. |
+| **Metode** | `modules/core.md` | Aturan yang diikuti agent: Langkah 0 untuk merencanakan target, langkah 1 sampai 8 untuk satu pekerjaan, sembilan aturan wajib, dan aturan hemat kerja agar membaca dan menjawab tetap ringkas. |
+| **Mesin cek** | `checks/fcheck.py` | Satu file Python, pustaka standar ditambah `openpyxl`, yang mengubah aturan menjadi perintah yang lulus atau gagal. Hanya membaca file Anda, kecuali `apply`. |
+| **Penyimpan jejak** | `fskill-output/` di samping data | Semua hasil kerja: catatan kerja, sidik file, bukti, pratinjau, cadangan, lembar bukti, dan rencana. Sesi berikutnya, peninjau, atau atasan bisa menelusuri ulang setiap langkah darinya. |
+
+Untuk Claude Code, [pengaturan pengaman](pemasangan.md#pengaturan-pengaman) opsional membatasi alat edit dan akses web di sekitar empat bagian ini. Perilaku izin pada aplikasi lain mengikuti pengaturannya masing-masing.
+
+### Mesin cek per lapisan
+
+| Lapisan | Perintah | Yang dijamin |
+|---|---|---|
+| **Baca** | `preflight` `inventory` `find` `formulas` `macros` | Agent mengenal data dari atas ke bawah, dari satu baris per sheet sampai baris, rumus, atau kode yang penting, tanpa pernah memuat seluruh file ke percakapan. |
+| **Periksa** | `balance` `tie` `negative` `dupes` | Setiap pernyataan tentang pembukuan bersandar pada cek yang menghitung ulang dari baris sumber. |
+| **Ubah** | `simulate` `preview` `apply` | Koreksi dibuktikan terhadap buku besar, ditampilkan sebagai salinan file Anda dengan baris baru ditandai, dan baru ditulis setelah Anda setujui, dengan cadangan disimpan dulu. |
+| **Bukti** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | Lembar akhir punya bagian tetap, setiap angkanya bisa ditelusuri ke sumber, file sumber terbukti tidak berubah, dan data pribadi disamarkan. |
+| **Rencana** | `plan` | Target diberi ukuran selesai yang bisa diukur dan langkah kecil dengan cek; `plan --status` melanjutkan pekerjaan dalam beberapa baris. |
+
+Setiap perintah dan opsinya dijelaskan di [checks/README.md](../checks/README.md), beserta padanan manualnya di Excel untuk bekerja tanpa Python.
+
+## Desain teknis
+
+**Hanya membaca, sejak dirancang.** Workbook dibuka dengan `openpyxl` dalam mode baca-saja, dan hanya nilai bila yang dibutuhkan nilai. Tidak ada perintah yang menyimpan ulang file yang dibacanya; `apply` satu-satunya jalan yang mengubah file sumber, dan ia menulis ke file sementara, mengeceknya, menyalin file asli ke `fskill-output/backup/`, lalu menggantinya dalam satu langkah.
+
+**Setiap perintah meninggalkan catatan.** Setiap perintah menambah satu baris JSON di `fskill-output/run-log.jsonl`: argumen, SHA-256 setiap file masukan, kode keluar, dan hasil lengkapnya. Detail panjang, seperti daftar kunci yang cocok di `tie`, masuk ke catatan tanpa ditampilkan, jadi percakapan tetap pendek tanpa ada yang hilang.
+
+**Rantai bukti, bukan janji.** `verify-report` membaca setiap angka uang di lembar bukti, termasuk yang ditulis "5,76 juta", lalu mencarinya di sel sumber, cek yang tercatat, `calc` yang tercatat, atau file di `fskill-output/`. Angka yang tidak ditemukan di mana pun membuat lembar gagal. Hasil `calc` hanya dihitung bila angka masukannya sendiri tertelusur.
+
+**Bukti sebelum perubahan.** `simulate` menerapkan usulan pada salinan buku besar di memori dan membuktikan bahwa pembukuan tetap seimbang, akun kas dan bank yang diawasi tidak pernah minus di hari mana pun, dan setiap akun ada. Buktinya menyimpan SHA-256 usulan dan buku besar. Kode persetujuan di pratinjau diturunkan dari sidik itu, jadi `apply` menolak apa pun yang berubah setelah Anda melihatnya.
+
+**Sidik file untuk keutuhan.** `preflight` mencatat SHA-256 setiap file sumber sebelum pekerjaan dimulai. `integrity` membandingkannya di akhir dan hanya menerima perbedaan yang dijelaskan oleh `apply` yang disetujui, lengkap dengan nama cadangannya.
+
+**Membaca berlapis.** `inventory --brief` memberi satu baris per sheet. `find` hanya mengembalikan baris yang cocok, berdasarkan teks, angka, atau rentang baris. `formulas` mempelajari apa yang biasa dirujuk setiap kolom laporan, nama buku atau kolom bank, lalu menampilkan sel yang merujuk milik kolom lain. `macros` membaca kode workbook bermakro langsung dari file, dengan membongkar wadah compound file dan aliran kodenya yang terkompresi, jadi tidak melibatkan Excel maupun pengaturan keamanannya.
+
+**Rencana yang bertahan lintas sesi.** Rencana adalah file Markdown dengan bagian tetap dan tabel langkah. `plan --check` memeriksa ukuran selesai, penanggung jawab dan syarat selesai tiap langkah, serta rujukan bukti untuk langkah yang selesai. Saat ini alat belum memeriksa apakah file bukti yang dirujuk benar-benar ada. `plan --status` meringkas pekerjaan untuk sesi berikutnya.
+
+**Mudah dibawa.** Metodenya Markdown biasa dalam format terbuka Agent Skills, dan mesinnya satu file Python 3.10+ dengan satu dependensi pihak ketiga. Pemasang hanya menyalin bagian ini ke folder yang dibaca tiap agent.
+
+```
+fskill/
+├── SKILL.md              router
+├── modules/core.md       metode
+├── checks/               mesin cek dan padanan manualnya
+├── references/           templat lembar bukti, SAK EP dan IFRS for SMEs, glosarium
+├── templates/            pengaturan pengaman untuk aplikasi agent
+├── examples/             pembukuan contoh dengan kunci jawaban
+├── docs/                 cara kerja, formulir umpan balik
+├── evals/                kasus uji, penilai, hasil
+├── tests/                tes unit
+└── tools/                pemasang, pembuat zip, pemeriksa kebocoran, pembuat demo
+```

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add a short Excel migration demo in English and Indonesian and a command to try the fictional case.
+- Rewrite both READMEs around common tasks, an example result, and a short path to try fskill. Move platform setup and architecture details to the guides.
 
 ## 0.7.0 (2026-11-29)
 
