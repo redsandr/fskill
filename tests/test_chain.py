@@ -113,7 +113,9 @@ class Chain(unittest.TestCase):
             fcheck.main(["tie", "--left", str(self.gl), "--left-key", "Akun", "--left-value", "Kredit",
                          "--left-where", "Akun=4100", "--right", str(other), "--right-key", "Akun",
                          "--right-value", "Total"])
-        self.assertIn("same 4100: 6,994,567", buf.getvalue())
+        self.assertIn("1 key(s) agree", buf.getvalue())
+        self.assertNotIn("same 4100", buf.getvalue(), "matching keys stay out of the conversation")
+        self.assertIn("same 4100: 6,994,567", fcheck.read_log(self.out)[-1]["output"], "but are kept in the run log")
 
 
 if __name__ == "__main__":
@@ -367,3 +369,61 @@ Tidak ada.
     def test_outline_is_at_most_seven(self):
         bad = self.GOOD.replace("3. Telusuri selisih", "\n".join(f"{i}. Bagian {i}" for i in range(3, 10)))
         self.assertTrue(any("7 or fewer" in p for p in fcheck.check_plan(self.write(bad))[0]))
+
+
+class Economy(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_vba_decompression(self):
+        chunk = bytes([0x08]) + b"abc" + (0x2003).to_bytes(2, "little")
+        header = (0xB000 | (len(chunk) + 2 - 3)).to_bytes(2, "little")
+        self.assertEqual(fcheck._ovba_decompress(b"\x01" + header + chunk), b"abcabcabc")
+
+    def test_vba_refuses_a_file_without_a_project(self):
+        import openpyxl
+        path = self.dir / "plain.xlsx"
+        openpyxl.Workbook().save(path)
+        self.assertEqual(quiet("vba", str(path)), 2)
+
+    def test_formulas_flags_a_cell_naming_another_columns_book(self):
+        import openpyxl
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Arus"
+        for r in range(1, 11):
+            ws.cell(row=r, column=2, value=f'=SUMIFS(D!$E:$E,D!$B:$B,"UTARA",D!$C:$C,$A{r})')
+            book = "UTARA" if r == 5 else "SELATAN"
+            ws.cell(row=r, column=3, value=f'=SUMIFS(D!$E:$E,D!$B:$B,"{book}",D!$C:$C,$A{r})')
+        path = self.dir / "arus.xlsx"
+        wb.save(path)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(fcheck.main(["formulas", str(path), "--sheet", "Arus"]), 1)
+        self.assertIn("ODD C5", buf.getvalue())
+        self.assertNotIn("ODD B", buf.getvalue())
+
+    def test_inventory_brief_is_one_line_per_sheet(self):
+        gl = self.dir / "gl.csv"
+        gl.write_text("Tanggal,Akun,Debit\n2026-01-01,1101,5\n2026-01-02,1101,6\n", encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            fcheck.main(["inventory", "--brief", str(gl)])
+        lines = [l for l in buf.getvalue().splitlines() if l.strip()]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("2 rows", lines[0])
+
+    def test_plan_status_is_a_short_card(self):
+        plan = self.dir / "plan-x.md"
+        plan.write_text(Plan.GOOD, encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(fcheck.main(["plan", "--status", str(plan)]), 0)
+        out = buf.getvalue()
+        self.assertLessEqual(len(out.splitlines()), 15)
+        self.assertIn("Next: 2.", out)
+        self.assertIn("Steps: done 1", out)

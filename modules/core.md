@@ -154,6 +154,15 @@ Before sending, reread your reply and the sheet once: remove any half-finished s
 
 If the problem could happen again, propose one concrete check that would have caught it (a script rule, a spreadsheet validation, a step in the close checklist). Prefer a check that flags an entry for review over one that blocks it: two identical entries can both be real. Propose; do not install it without approval.
 
+## Work economy
+
+Every line read into the conversation and every line written back costs time and money. Work in layers, and keep the rest in files.
+
+1. **Read in layers.** Start with `inventory --brief` (one line per sheet), then `find` for the rows that matter, `formulas` for the formulas of a sheet, and `vba` for a macro workbook. Open exact rows or one procedure only after the layer above shows where to look. Never print a whole sheet, log or module.
+2. **Let the checks summarise.** Checks print totals and problems; long lists such as the keys that agree go to the run log, where `verify-report` still finds them. Ask for detail with an option (`--show-matched`, `--json`) only when you need it.
+3. **Reply short.** Lead with the answer or the decision the user must make, in a few lines and at most one small table. The evidence sheet and the plan hold the detail; name the file instead of copying it into the reply. Do not repeat what the user already said or what an earlier reply already showed.
+4. **Resume from the plan.** For work that spans sessions, start with `plan --status <plan>` instead of rereading earlier messages, and update the plan after every step so the next session can do the same.
+
 ## Running checks
 
 Scripts live in `checks/` beside this skill. They need Python 3.10+ and, for `.xlsx` files, `openpyxl` (`pip install openpyxl`). They only read files. If Python is not available, follow the manual steps in [checks/README.md](../checks/README.md) and say in the evidence sheet that the check was done by hand.

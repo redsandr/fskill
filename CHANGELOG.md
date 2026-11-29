@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 (2026-11-29)
+
+Lighter on tokens and time.
+
+- `vba` reads the VBA of a macro workbook straight from the file, without Excel or any change to Excel's settings, in layers: modules and procedures first, then `--find` or `--proc`.
+- `formulas` learns what each column of a report normally names and lists the cells that name another column's book or bank column instead.
+- `inventory --brief` gives one line per sheet. `tie` counts the keys that agree and keeps them in the run log instead of printing them. `plan --status` prints a short card to resume a long job.
+- A "Work economy" section in the method: read in layers, let checks summarise, reply short with detail in files, resume from the plan.
+
 ## 0.5.0 (2026-11-29)
 
 - Step 0 of the method: when the request is a target rather than a question, plan first. The plan states the target, a finish line that can be measured, at most seven workstreams, the people involved, and small steps that each end in a check; the user confirms it before work starts, and each step is marked done only with its evidence.

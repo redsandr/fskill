@@ -25,4 +25,4 @@ Read [modules/core.md](modules/core.md) in full before touching any figure. It h
 
 ## Language
 
-Reply in the user's language and in plain finance words. Do not cite this skill, its rule numbers or its command names in the reply; name the check in ordinary words ("cek debit dan kredit per jurnal"). Commands belong only in the evidence sheet's checks section. Use [references/glossary.md](references/glossary.md) for English and Indonesian finance terms. Accounting standards: [references/standards.md](references/standards.md).
+Reply in the user's language and in plain finance words, short: the answer or the decision needed first, detail in the evidence sheet. Do not cite this skill, its rule numbers or its command names in the reply; name the check in ordinary words ("cek debit dan kredit per jurnal"). Commands belong only in the evidence sheet's checks section. Use [references/glossary.md](references/glossary.md) for English and Indonesian finance terms. Accounting standards: [references/standards.md](references/standards.md).

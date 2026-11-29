@@ -88,6 +88,8 @@ Written instructions can be skipped; scripts cannot. What matters runs as a comm
 | `verify-report` | An amount in the evidence sheet that no source cell or check produced |
 | `integrity` | A source file changed during the work without anyone noticing |
 | `plan` | Working toward a big target without a finish line, an owner per step, or proof that each step is done |
+| `vba` | Opening a macro workbook in Excel, or changing Excel settings, just to read its code |
+| `formulas` | A report column that quietly reads another book's figures |
 | `find` | Reading whole sheets into the conversation, which is slow and costly |
 | `preview` | Changing books before the user has seen the correction |
 | `apply` | Changing the books without approval, or without a backup |

@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/redsandr/fskill/actions/workflows/ci.yml"><img src="https://github.com/redsandr/fskill/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/rilis-v0.5.0-e1f998?style=flat-square&labelColor=171b19" alt="Rilis v0.5.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/rilis-v0.6.0-e1f998?style=flat-square&labelColor=171b19" alt="Rilis v0.6.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/lisensi-MIT-c98b75?style=flat-square&labelColor=171b19" alt="Lisensi MIT"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-7d8b5f?style=flat-square&labelColor=171b19" alt="Python 3.10 atau lebih baru">
   <a href="#agent-yang-didukung"><img src="https://img.shields.io/badge/agent-79%20didukung-e9ebe0?style=flat-square&labelColor=171b19" alt="79 agent didukung"></a>
@@ -25,7 +25,7 @@
 <table align="center">
   <tr>
     <td align="center" width="180"><h2>9</h2><sub>ATURAN WAJIB</sub></td>
-    <td align="center" width="180"><h2>17</h2><sub>CEK DAN ALAT</sub></td>
+    <td align="center" width="180"><h2>19</h2><sub>CEK DAN ALAT</sub></td>
     <td align="center" width="180"><h2>79</h2><sub>AGENT DIDUKUNG</sub></td>
     <td align="center" width="180"><h2>0</h2><sub>PERUBAHAN TANPA IZIN</sub></td>
   </tr>
@@ -100,6 +100,8 @@ Instruksi saja bisa dilewati, jadi fskill menjaga pembukuan dalam tiga lapis. Me
 **Pratinjau dulu, baru diterapkan.** Koreksi dibuktikan dulu terhadap buku besar. Lalu fskill menulis file pratinjau di samping data Anda, `fskill-output/<buku besar>.preview.xlsx`: salinan lengkap buku besar dengan baris baru yang ditandai warna, dan satu sheet berisi daftar perubahan serta kode persetujuan. File asli Anda tidak tersentuh selama Anda mengeceknya. Setelah Anda setujui di percakapan, fskill menyimpan file asli ke `fskill-output/backup/`, lalu menggantinya dengan versi yang sudah dikoreksi. Kalau pratinjaunya belum pas, sebutkan yang perlu diubah dan pratinjau baru dibuat, jadi pembukuan Anda tidak pernah diubah dengan coba-coba.
 
 **Target dibuatkan rencana.** Ajukan pertanyaan, fskill menjawabnya. Berikan target, misalnya *"rekap dari VBA baru harus sama dengan referensi supaya staf bisa berhenti pakai workbook lama"*, dan fskill membuat rencana dulu: target dalam satu kalimat, ukuran selesai yang bisa diukur (selisih 0 di setiap sheet), paling banyak tujuh bagian kerja, siapa mengerjakan apa, dan langkah kecil yang masing-masing diakhiri cek. Anda menyetujui rencananya; lalu fskill mengerjakan langkah demi langkah dan menandai selesai hanya dengan buktinya.
+
+**Hemat token.** fskill membaca berlapis: satu baris per sheet dulu, lalu hanya baris, rumus, atau prosedur VBA yang penting. Cek menampilkan ringkasan dan menyimpan daftar panjang di catatan kerja. Jawaban dimulai dengan intinya dan detailnya ada di lembar bukti dan rencana, dan pekerjaan panjang dilanjutkan dari kartu rencana lima belas baris, bukan dari seluruh percakapan.
 
 **Cari, bukan gulir.** Agent membaca pembukuan lewat `inventory`, cek, dan `find`, yang hanya menampilkan baris yang penting. Buku besar ribuan baris tidak perlu masuk ke percakapan, jadi jawaban cepat dan pemakaian token rendah.
 
@@ -528,6 +530,8 @@ Kasus contoh dijalankan buta di Claude Haiku, Sonnet dan Opus, dengan Haiku seba
 | `verify-report` | Menelusuri setiap angka di lembar bukti ke sumbernya |
 | `integrity` | Membuktikan file sumber tidak berubah selama pengerjaan |
 | `plan` | Untuk target, bukan pertanyaan: membuat rencana (target, ukuran selesai, garis besar, peran, langkah kecil) dan mengecek setiap langkah punya cek dan setiap langkah selesai punya bukti |
+| `vba` | Membaca VBA workbook bermakro langsung dari file, berlapis: daftar modul dan prosedur, lalu hanya baris yang diminta |
+| `formulas` | Menemukan sel yang rumusnya menyebut buku atau kolom bank milik kolom lain, kesalahan salin-tempel yang umum di laporan |
 | `find` | Hanya menampilkan baris yang cocok dengan teks, angka, atau rentang baris, jadi buku besar tidak pernah dibaca utuh |
 | `preview` | Menulis salinan buku besar dengan baris usulan yang ditandai warna, untuk Anda buka dan cek; file asli tidak tersentuh |
 | `apply` | Setelah Anda menyetujui pratinjau, menyimpan file asli sebagai cadangan, lalu menggantinya dengan versi yang sudah dikoreksi |
