@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 (2026-11-29)
+
+- `tools/install.py` installs the skill for Claude Code, Codex, Antigravity, Gemini CLI, Cursor, GitHub Copilot or any agent that reads `.agents/skills/`, builds the upload zip for ChatGPT and the Claude apps, and can write the Claude Code safety settings. It replaces only a folder it installed itself.
+- README installation rebuilt as four steps, with one section per agent platform, troubleshooting and updating.
+
 ## 0.1.1 (2026-11-29)
 
 - README in English and Indonesian with diagrams of the job flow, the three layers of protection and the test results.

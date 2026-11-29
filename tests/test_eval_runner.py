@@ -88,3 +88,43 @@ class Packaging(unittest.TestCase):
         self.assertIn("fskill/SKILL.md", names)
         self.assertIn("fskill/checks/fcheck.py", names)
         self.assertFalse(any(part in n for n in names for part in ("evals/", "tests/", "__pycache__", "catatan")))
+
+
+class Installer(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import install
+        self.install = install
+
+    def test_installs_only_the_skill_and_updates_its_own_folder(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            target = self.install.target_for("codex", project=tmp)
+            self.assertEqual(target, (Path(tmp) / ".agents" / "skills" / "fskill").resolve())
+            self.install.install(target)
+            self.assertTrue((target / "SKILL.md").exists())
+            self.assertTrue((target / "checks" / "fcheck.py").exists())
+            self.assertFalse((target / "evals").exists())
+            self.install.install(target)
+            self.assertTrue((target / self.install.MARKER).exists())
+
+    def test_refuses_a_folder_it_did_not_install(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            foreign = Path(tmp) / "fskill"
+            foreign.mkdir()
+            (foreign / "notes.md").write_text("mine", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                self.install.install(foreign)
+            self.assertTrue((foreign / "notes.md").exists())
+
+    def test_safety_settings_never_overwrite(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            self.install.write_safety(tmp)
+            with self.assertRaises(SystemExit):
+                self.install.write_safety(tmp)
+
+    def test_every_agent_has_a_project_folder(self):
+        for name, (user, proj, note) in self.install.AGENTS.items():
+            self.assertTrue(proj.endswith("skills"), name)
