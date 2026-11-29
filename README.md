@@ -1,31 +1,58 @@
+![fskill. Check the source and show where the figures came from.](assets/banner.svg)
+
 # fskill
 
 **Check your Excel or CSV books with an AI agent and see where the numbers came from.**
 
 Use fskill when a balance looks wrong, two reports disagree, or your team wants to move to a new workbook. Give the agent the files and ask in your own words. You get a short answer, the source rows behind it, and an evidence sheet you can share with a reviewer.
 
-[Watch the demo](#demo-switching-to-a-new-excel-file) · [Try it with sample data](#quick-start) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
-
-## Demo: Switching to a new Excel file
-
-**Can our team start using the new sales report?** In this fictional case, the new February total for the South branch is **Rp4,330,500 lower**. fskill traces the gap to a sale on 14 February. The team can keep using the old report while it checks the correction.
-
-![Three scenes compare the February totals, trace the difference to the 14 February sale, and show what to check before switching.](assets/migration-en.gif)
-
-[Try this case with the same fictional files](#quick-start).
+[Watch the demos](#demos) · [Try it with sample data](#quick-start) · [Evaluation](#evaluation) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
 
 ## What you get back
 
-- **A finding you can check.** For example, receipt KK-017 for Rp250,000 appears on row 18 of the petty cash log and is missing from the ledger.
+- **A finding you can check.** See the file, sheet, or row behind the answer.
 - **A preview when a correction is needed.** The agent shows the proposed journal and its effect on the balance. In fskill’s correction workflow, the agent asks you to approve the preview before applying it.
 - **An evidence sheet.** It records the files, checks, findings and open questions so someone else can review the work.
 
-<details>
-<summary>Watch the petty cash example</summary>
+## Demos
+
+The examples use fictional workbooks. The three newer GIFs have Indonesian screen text, with English summaries below.
+
+### Find a missing petty cash receipt
+
+Receipt KK-017 for Rp250,000 appears on row 18 of the petty cash log and is missing from the ledger. Watch fskill trace the gap, test a proposed journal and stop for approval.
 
 ![The agent traces a missing petty cash receipt, tests a correcting journal, and waits for approval.](assets/demo.gif)
 
-</details>
+### Get an answer before a meeting
+
+“Please sort out these Excel files. I have a meeting soon.” The demo follows a manual check across the ledger and cashier report, then shows three illustrative chat replies. With fskill, the agent compares both files and prepares a briefing that identifies the duplicated sale and the journal behind it. The proposed reversal waits for approval.
+
+![A cursor opens two spreadsheets and highlights figures. The fskill terminal reports a duplicated Rp5,760,000 sale and waits for approval.](assets/demo-meeting.gif)
+
+### Keep large workbooks out of the chat
+
+The daily sales sheet has 180 rows. fskill shows a summary for each sheet, reports five matching totals and one difference, then opens the source row behind it. The animated **16% to 20%** meter illustrates remaining context in a hypothetical run. See the [evaluation](#evaluation) for measured usage across cases.
+
+![A full data view shrinks into summaries and one source row while the illustrative remaining context meter rises from 16% to 20%.](assets/demo-context.gif)
+
+### Demo: Switching to a new Excel file
+
+“The old workbook is slow. Can the team switch without changing the reported figures?” fskill proposes a finish line and breaks the work into tasks. After staff approve the plan, the agent finds a missing 14 February sale worth Rp4,330,500. The corrected preview matches all six month and branch totals. Staff then record their decision to switch in this example.
+
+![In one terminal, the plan advances from approval through investigation and retesting to the staff decision to switch.](assets/demo-terminal-migration.gif)
+
+[Try the same fictional workbooks](#quick-start).
+
+## How it works
+
+The agent checks which files and periods are available, compares figures, then follows any difference back to the source rows. For larger jobs, it saves a plan and links completed steps to evidence. Results, previews and plans go in `fskill-output/` next to the data.
+
+![Workflow from the initial question and source checks to preview, approval, and evidence.](assets/flow.svg)
+
+**Where the safeguards come from.** The method specifies when the agent asks for approval. The check scripts verify figures and proposed changes. Optional Claude Code settings add restrictions at the app level. File handling on other hosts follows their own permissions and settings. [Read the security notes](SECURITY.md).
+
+![Three layers of safeguards: the method, check scripts, and optional host settings.](assets/layers.svg)
 
 ## Quick start
 
@@ -46,15 +73,26 @@ python examples/make_example.py migrasi ./fskill-example
 
 **3. Ask the agent.** Open or restart it, point it to `fskill-example/migrasi`, and paste the question printed by the command. You can also ask, “Use fskill to compare the old and new sales reports. Where do they differ, and can the team switch yet?”
 
-Try `kas` instead of `migrasi` for the petty cash case. See [all 13 fictional examples and their answer key](examples/README.md).
+Use `kas` for the petty cash case or `mei` for the meeting demo. See [all 13 fictional examples and their answer key](examples/README.md).
 
-## How it works
+## Evaluation
 
-The agent establishes which files and periods it can check, compares the figures, then follows differences back to the source rows. For larger jobs like moving to a new workbook, it saves a plan with a clear finish line and evidence references for completed steps. The agent keeps results, previews and plans in `fskill-output/` next to the data.
+In a comparison on 12 fictional cases with Claude Haiku, fskill checked all five proposed corrections against the ledger and produced evidence sheets for all 12 cases. Total agent token use was about 23% higher in that comparison. The [evaluation notes](evals/RESULTS.md) cover the setup and limits.
 
-In a 12-case evaluation with Claude Haiku and fictional books, the agent checked all five proposed corrections against the ledger and produced evidence sheets for all 12 cases. The [evaluation results](evals/RESULTS.md) include runtime, token use and the limits of the comparison.
+![Evaluation results from 12 fictional cases with and without fskill.](assets/results.svg)
 
-The check scripts run locally in the agent’s working environment. Your AI app’s settings govern how it handles the data it sees. See [security and reporting](SECURITY.md).
+## Architecture
+
+<details>
+<summary>See the parts behind the workflow</summary>
+
+The skill tells the agent when to use the method. The check scripts run the comparisons, and the output folder holds results and previews for later review. The host restrictions shown in the diagram refer to the optional Claude Code settings.
+
+![How the skill, method, check engine, output folder, and host settings fit together.](assets/architecture.svg)
+
+[Read the architecture guide](docs/how-it-works.md#architecture).
+
+</details>
 
 ## Documentation
 

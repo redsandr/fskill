@@ -1,31 +1,58 @@
+![fskill. Cek sumber dan tunjukkan dari mana angkanya berasal.](assets/banner.svg)
+
 # fskill
 
 **Cek pembukuan Excel atau CSV dengan agent AI, lalu lihat dari mana angkanya berasal.**
 
 Pakai fskill saat saldo terlihat janggal, dua laporan berbeda, atau timmu mau pindah ke workbook baru. Berikan file dan ajukan pertanyaan dengan bahasa sehari-hari. Kamu mendapat jawaban singkat, baris sumber yang bisa diperiksa, dan lembar bukti yang bisa dibagikan ke peninjau atau atasan.
 
-[Lihat demo](#demo-pindah-ke-file-excel-baru) · [Coba dengan data contoh](#mulai-cepat) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
-
-## Demo: Pindah ke file Excel baru
-
-**Staf sudah bisa pakai rekap yang baru?** Dalam contoh fiktif ini, total Februari Cabang Selatan di rekap baru **lebih rendah Rp4.330.500**. fskill menelusuri selisihnya ke penjualan tanggal 14 Februari. Staf bisa tetap pakai rekap lama sambil memeriksa hasil perbaikan.
-
-![Tiga adegan membandingkan total Februari, menelusuri selisih ke penjualan 14 Februari, dan menunjukkan yang perlu dicek sebelum pindah.](assets/migration-id.gif)
-
-[Coba kasus ini dengan file fiktif yang sama](#mulai-cepat).
+[Lihat demo](#demo) · [Coba dengan data contoh](#mulai-cepat) · [Hasil uji](#hasil-uji) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
 
 ## Yang kamu dapat
 
-- **Temuan yang bisa diperiksa.** Misalnya, bukti kas kecil KK-017 senilai Rp250.000 ada di baris 18 log kas kecil dan belum tercatat di buku besar.
+- **Temuan yang bisa diperiksa.** Lihat file, sheet, atau baris sumber di balik jawabannya.
 - **Pratinjau jika perlu koreksi.** Agent menunjukkan usulan jurnal dan dampaknya pada saldo. Dalam alur koreksi fskill, agent meminta kamu menyetujui pratinjaunya sebelum menerapkan koreksi.
 - **Lembar bukti.** Isinya daftar file, pemeriksaan, temuan, dan hal yang masih perlu dikonfirmasi supaya orang lain bisa meninjau hasilnya.
 
-<details>
-<summary>Lihat contoh kas kecil</summary>
+## Demo
+
+Keempat demo memakai data fiktif.
+
+### Menelusuri bukti kas kecil
+
+Bukti KK-017 senilai Rp250.000 ada di baris 18 log kas kecil dan belum masuk buku besar. Lihat bagaimana fskill menelusuri selisihnya, menguji usulan jurnal, lalu menunggu persetujuan.
 
 ![Agent menelusuri bukti kas kecil yang hilang, menguji jurnal koreksi, dan menunggu persetujuan.](assets/demo.gif)
 
-</details>
+### Menyiapkan bahan rapat
+
+“Tolong beresin file Excel ini, sebentar lagi ada rapat.” Demo mengikuti pemeriksaan manual di buku besar dan rekap kasir, lalu menampilkan tiga contoh jawaban chat. Dengan fskill, agent membandingkan kedua file dan menyiapkan ringkasan yang menunjuk penjualan ganda beserta jurnal sumbernya. Usulan koreksi menunggu persetujuan.
+
+![Kursor membuka dua spreadsheet dan menyorot angka. Terminal fskill menemukan penjualan ganda senilai Rp5.760.000 dan menunggu persetujuan.](assets/demo-meeting.gif)
+
+### Membatasi isi workbook yang masuk ke chat
+
+Sheet penjualan harian berisi 180 baris. fskill menampilkan ringkasan tiap sheet, melaporkan lima total yang cocok dan satu selisih, lalu membuka baris sumber yang menjelaskan selisih itu. Meter **16% ke 20%** menggambarkan sisa ruang konteks dalam simulasi. Untuk pemakaian yang diukur, lihat [hasil uji](#hasil-uji).
+
+![Data diringkas menjadi beberapa temuan dan satu baris sumber. Meter simulasi menunjukkan sisa ruang konteks naik dari 16% menjadi 20%.](assets/demo-context.gif)
+
+### Demo: Pindah ke file Excel baru
+
+“File Excel lama berat. Bisa bantu tim pindah ke file baru tanpa bikin angka laporan berubah?” fskill mengusulkan ukuran selesai dan memecah pekerjaan jadi beberapa tugas. Setelah staf setuju dengan rencananya, agent menemukan penjualan 14 Februari senilai Rp4.330.500 yang belum masuk. Pratinjau hasil perbaikan cocok untuk keenam total per bulan dan cabang. Di akhir contoh, staf mencatat keputusan untuk pindah.
+
+![Dalam satu tampilan terminal, rencana bergerak dari persetujuan ke pemeriksaan, uji ulang, dan keputusan staf untuk pindah.](assets/demo-terminal-migration.gif)
+
+[Coba dengan file fiktif yang sama](#mulai-cepat).
+
+## Cara kerja
+
+Agent memeriksa file dan periode yang tersedia, mencocokkan angka, lalu menelusuri selisih sampai ke baris sumber. Untuk pekerjaan besar, agent menyimpan rencana dan mencatat rujukan bukti untuk langkah yang selesai. Hasil, pratinjau, dan rencana masuk ke `fskill-output/` di samping data.
+
+![Alur dari pertanyaan awal dan pemeriksaan sumber sampai pratinjau, persetujuan, dan lembar bukti.](assets/flow.svg)
+
+**Dari mana pengamannya?** Metode menentukan kapan agent perlu meminta persetujuan. Skrip memeriksa angka dan usulan perubahan. Pengaturan opsional di Claude Code menambah pembatasan pada tingkat aplikasi. Penanganan file di aplikasi lain mengikuti pengaturan izinnya. [Baca catatan keamanan](SECURITY.md).
+
+![Tiga lapis pengaman: metode kerja, skrip pemeriksaan, dan pengaturan aplikasi opsional.](assets/layers.svg)
 
 ## Mulai cepat
 
@@ -46,15 +73,26 @@ python examples/make_example.py migrasi ./fskill-example
 
 **3. Tanyakan ke agent.** Buka atau mulai ulang agent, arahkan ke `fskill-example/migrasi`, lalu tempel pertanyaan yang muncul. Kamu juga bisa tanya, “Pakai fskill untuk bandingkan rekap penjualan lama dan baru. Selisihnya di mana, dan staf sudah bisa pindah belum?”
 
-Ganti `migrasi` dengan `kas` untuk mencoba kasus kas kecil. Lihat [13 contoh fiktif dan kunci jawabannya](examples/README.md).
+Ganti `migrasi` dengan `kas` untuk kasus kas kecil atau `mei` untuk demo bahan rapat. Lihat [13 contoh fiktif dan kunci jawabannya](examples/README.md).
 
-## Cara kerja
+## Hasil uji
 
-Agent menentukan file dan periode yang bisa diperiksa, mencocokkan angka, lalu menelusuri selisih ke baris sumber. Untuk pekerjaan besar seperti pindah workbook, agent menyimpan rencana dengan ukuran selesai dan rujukan bukti untuk tiap langkah yang selesai. Hasil, pratinjau, dan rencana disimpan di folder `fskill-output/` di samping data.
+Dalam perbandingan 12 kasus fiktif pada Claude Haiku, fskill menguji kelima usulan koreksi terhadap buku besar dan membuat lembar bukti untuk semua kasus. Penggunaan token total sekitar 23% lebih tinggi dalam perbandingan tersebut. Cara pengujian dan batas hasilnya ada di [catatan evaluasi](evals/RESULTS.md).
 
-Dalam evaluasi 12 kasus fiktif dengan Claude Haiku dan fskill, agent menguji kelima usulan koreksi terhadap buku besar dan membuat lembar bukti untuk semua kasus. Rincian waktu, penggunaan token, dan batas perbandingannya ada di [hasil evaluasi](evals/RESULTS.md).
+![Hasil evaluasi 12 kasus fiktif dengan dan tanpa fskill.](assets/results.svg)
 
-Skrip pemeriksaan berjalan di lingkungan kerja agent. Cara aplikasi AI menangani data yang dibacanya mengikuti pengaturan aplikasi tersebut. Lihat [informasi keamanan dan pelaporan](SECURITY.md).
+## Arsitektur
+
+<details>
+<summary>Lihat bagian di balik alur kerja</summary>
+
+Skill memberi tahu agent kapan metode dipakai. Skrip menjalankan pemeriksaan, sementara folder hasil menyimpan temuan dan pratinjau untuk ditinjau kembali. Pembatasan aplikasi pada diagram merujuk pada pengaturan opsional Claude Code.
+
+![Hubungan antara skill, metode, skrip pemeriksaan, folder hasil, dan pengaturan aplikasi.](assets/architecture.svg)
+
+[Baca panduan arsitektur](docs/cara-kerja.md#arsitektur).
+
+</details>
 
 ## Dokumentasi
 
