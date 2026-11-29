@@ -265,6 +265,8 @@ def calibrate(a):
     out = runs / f"calibration-{a.review}"
     sheet_path = out / "kalibrasi.xlsx"
     if a.compare:
+        if a.sheet:
+            sheet_path = Path(a.sheet)
         return compare_calibration(sheet_path, review)
     import openpyxl
     from openpyxl.styles import Alignment, Font
@@ -434,6 +436,7 @@ def main():
     s.add_argument("--review", required=True, help="name of a saved review, e.g. review-kl")
     s.add_argument("--n", type=int, default=10)
     s.add_argument("--compare", action="store_true", help="compare the filled sheet with the reviewer")
+    s.add_argument("--sheet", help="the filled sheet, when saved under another name")
     s = sub.add_parser("execute", help="run each workspace as an isolated Claude Code process")
     s.add_argument("--run", required=True)
     s.add_argument("--models", required=True, help="label=model pairs, e.g. w1=haiku,w2=sonnet")

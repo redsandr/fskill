@@ -35,6 +35,16 @@ Results of the fictional cases in this folder, newest last. "Hard" is the share 
 
 Rounds k to m regraded with the current answer keys (`--rekey`): recall stays 96 to 100%. Precision found two proposal lines outside the case's accounts; one of them, moving the grinder to a fixed asset, was a real problem built into the case by accident and is now allowed. Every one of these runs fails the new traced-figures rule, because they ran before the run log existed; the next round is the first real measure of it. The clean-data cases have not been run yet.
 
+## Reviewer calibration
+
+A finance person scored 10 answers from rounds k and l blind, on the same rubric. The reviewer agreed on 51 of 60 scores (85%): higher than the person 3 times, lower 6 times, so it is not lenient overall. Where they differed:
+
+- The reviewer took points for tool names in the reply; the person did not. Tool names are now a note, not a lost point.
+- The reviewer accepted one-sided correcting journals; the person pointed out that many systems reject a journal that does not balance on its own. The method now says so in the proposal and offers the alternative the system accepts.
+- The reviewer missed a duplicate called "measured" in the evidence sheet before any bank statement confirmed it.
+
+Other lessons from the person's notes, now in the method: give totals for the period asked, not the whole file; build forecast averages from totals and make the low case a real decline; in a small team a masked name with a job title or salary still identifies the person, so a summary for a group gives totals and counts; a correction that depends on a policy or a new account asks for the policy first; prevention checks flag rather than block. The person judged the petty-cash option to post the expense to 5100 a reasonable conditional option, and was unsure about moving the grinder to a new fixed-asset account without a capitalisation policy; neither counts as a false finding.
+
 ## Not yet done
 
 - Two or three finance people outside the maintainers using it on fictional data.
