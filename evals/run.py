@@ -11,10 +11,13 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -166,6 +169,74 @@ def grade(a):
     return 0 if ok else 1
 
 
+ALLOWED_TOOLS = "Read Glob Grep Write Edit Bash(python:*) Bash(python3:*) Bash(py:*) Bash(ls:*) Bash(dir:*)"
+DENIED_TOOLS = "WebFetch WebSearch Agent Task"
+
+
+def find_claude():
+    exe = os.environ.get("FSKILL_CLAUDE") or shutil.which("claude")
+    if not exe:
+        sys.exit("Claude Code CLI not found. Put it on PATH or set FSKILL_CLAUDE to its full path.")
+    return exe
+
+
+def isolated_command(exe, model, prompt, budget):
+    """One fresh, isolated Claude Code process: no user settings, no MCP servers, no web, no subagents."""
+    return [exe, "-p", prompt, "--model", model, "--output-format", "json", "--no-session-persistence",
+            "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits",
+            "--allowedTools", ALLOWED_TOOLS, "--disallowedTools", DENIED_TOOLS, "--max-budget-usd", str(budget)]
+
+
+def execute(a):
+    """Run every workspace of a run as its own isolated process and save the final replies verbatim."""
+    private = HERE / "runs" / a.run
+    manifest = json.loads((private / "manifest.json").read_text(encoding="utf-8"))
+    models = dict(pair.split("=", 1) for pair in a.models.split(","))
+    exe = find_claude()
+    raw = private / "raw"
+    raw.mkdir(exist_ok=True)
+    todo = [w for w in manifest["workspaces"] if w["label"] in models
+            and (a.redo or not (private / "replies" / f"{w['label']}.{w['slug']}.md").exists())]
+    running, done = [], 0
+    while todo or running:
+        while todo and len(running) < a.parallel:
+            w = todo.pop(0)
+            ws = Path(w["path"])
+            tmp = ws / ".tmp"
+            tmp.mkdir(exist_ok=True)
+            env = dict(os.environ, TMP=str(tmp), TEMP=str(tmp), TMPDIR=str(tmp))
+            log = open(raw / f"{w['label']}.{w['slug']}.json", "w", encoding="utf-8")
+            proc = subprocess.Popen(isolated_command(exe, models[w["label"]], w["prompt"], a.budget), cwd=ws,
+                                    env=env, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+            running.append((w, proc, log, dt.datetime.now()))
+            print(f"started {w['label']}.{w['slug']} on {models[w['label']]}", flush=True)
+        for item in list(running):
+            w, proc, log, started = item
+            timed_out = (dt.datetime.now() - started).total_seconds() > a.timeout
+            if proc.poll() is None and not timed_out:
+                continue
+            if timed_out and proc.poll() is None:
+                proc.kill()
+            proc.wait()
+            log.close()
+            running.remove(item)
+            done += 1
+            text = (raw / f"{w['label']}.{w['slug']}.json").read_text(encoding="utf-8", errors="replace")
+            try:
+                result = json.loads(text[text.index("{"):])
+                reply, status = result.get("result", ""), ("error" if result.get("is_error") else "ok")
+            except (ValueError, json.JSONDecodeError):
+                reply, status = "", "unreadable output"
+            if timed_out:
+                status = "timed out"
+            if reply:
+                (private / "replies" / f"{w['label']}.{w['slug']}.md").write_text(reply, encoding="utf-8")
+            print(f"finished {w['label']}.{w['slug']}: {status}", flush=True)
+        if running:
+            time.sleep(5)
+    print(f"{done} run(s) finished; grade with: python evals/run.py grade --run {a.run}")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -176,8 +247,15 @@ def main():
     s.add_argument("--out")
     s = sub.add_parser("grade")
     s.add_argument("--run", required=True)
+    s = sub.add_parser("execute", help="run each workspace as an isolated Claude Code process")
+    s.add_argument("--run", required=True)
+    s.add_argument("--models", required=True, help="label=model pairs, e.g. w1=haiku,w2=sonnet")
+    s.add_argument("--parallel", type=int, default=3)
+    s.add_argument("--timeout", type=int, default=900, help="seconds per run")
+    s.add_argument("--budget", type=float, default=2.0, help="max USD per run")
+    s.add_argument("--redo", action="store_true", help="rerun workspaces that already have a reply")
     a = p.parse_args()
-    return prepare(a) if a.cmd == "prepare" else grade(a)
+    return {"prepare": prepare, "grade": grade, "execute": execute}[a.cmd](a)
 
 
 if __name__ == "__main__":

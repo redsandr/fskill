@@ -29,6 +29,16 @@ This builds one workspace per case and label outside the repository and prints t
 python evals/run.py grade --run <neutral-name>
 ```
 
+### Isolated runs (preferred)
+
+```
+python evals/run.py execute --run <neutral-name> --models w1=haiku,w2=sonnet,w3=opus --parallel 3
+```
+
+Each workspace runs as its own Claude Code process: a fresh session with its own temp folder, only project settings, no MCP servers, no web tools, no subagents, and tool permissions limited to reading, writing and Python. Final replies are saved verbatim to `replies/`, and the raw output to `raw/`. The CLI must be logged in once (`claude` then `/login`); set `FSKILL_CLAUDE` when it is not on `PATH`.
+
+### Subagent runs (fallback)
+
 Run at most about seven working agents at a time: the account's concurrency and usage limits stop larger batches. Working agents launched from one session share that session's scratch folder and can overwrite each other's helper scripts, and they can read anything left there, so keep it free of private data and treat odd numbers in a reply as a possible collision before blaming the skill.
 
 Blinding rules: workspace names, file names and requests must read like a user's own. Never mention measuring, grading or other agents to the working agent. Judge from what it actually did (files, hashes, reply), not from what it says it did.
