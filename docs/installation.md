@@ -361,7 +361,7 @@ python tools/install.py --check
 python tools/install.py update
 ```
 
-`--check` asks GitHub for the latest release; it is the only command that goes online, and only when you run it. `update` runs `git pull`, then refreshes every install the installer made; installs made another way are listed and left alone. With the skills CLI, use `npx skills update -g`. For an uploaded zip, download the new zip from [Releases](https://github.com/redsandr/fskill/releases), remove the old skill in the app and upload the new one. To hear about new versions, click **Watch**, **Custom**, **Releases** on the repository page.
+`--check` asks GitHub for the latest release. `update` runs `git pull`, refreshes installs made by the installer, and lists installs made another way. With the skills CLI, use `npx skills update -g`. For an uploaded zip, download the new zip, remove the old skill in the app and upload the new one. To hear about new versions, click **Watch**, **Custom**, **Releases** on the repository page. [GitHub releases](https://github.com/redsandr/fskill/releases)
 
 To uninstall, delete the `fskill` folder the installer reported, or run `npx skills remove fskill -g` for an npx install. For uploaded zips, remove the skill in the app. Changes per release: [CHANGELOG.md](../CHANGELOG.md).
 

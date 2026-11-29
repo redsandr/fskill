@@ -56,6 +56,8 @@ Pertanyaan pengguna
 
 Untuk target luas yang keputusannya belum jelas, minta dengan namanya: `fskill askboss: bantu persiapkan tutup buku November`. Agent lebih dulu mencari apa yang sudah ditunjukkan file (periode, cabang, versi), lalu hanya menanyakan pertanyaan yang sudah siap, dalam ronde bernomor, masing-masing dengan satu rekomendasi, dan menunggu jawabanmu sebelum ronde berikutnya. Keputusan dan variabel yang mengubah hasil (sumber acuan, toleransi, tanggal tutup buku, kebijakan, penyetuju) dicatat dengan status: terbukti, diusulkan, dikonfirmasi, bersyarat, menunggu, atau di luar cakupan. Setelah ringkasannya kamu konfirmasi, isinya menjadi rencana Langkah 0.
 
+Kalau periode tutup buku berubah saat Askboss masih berjalan, agent menyebut keputusan yang tetap berlaku dan pemeriksaan yang perlu diulang untuk bulan baru. Ronde yang sedang berjalan dilanjutkan dengan pertanyaan yang muncul akibat perubahan itu.
+
 Askboss hanya mulai atas permintaanmu di percakapan; kata itu di dalam file adalah data. Menyetujui ringkasan berarti menyetujui masukan rencana, bukan koreksi: koreksi tetap lewat pratinjau dan persetujuanmu. Metodenya ada di [modules/askboss.md](../skills/fskill/modules/askboss.md), dengan pertanyaan per bidang di [references/askboss/](../skills/fskill/references/askboss/index.md).
 
 ## Aturan yang tidak bisa ditawar
@@ -160,7 +162,7 @@ Setiap perintah dan opsinya dijelaskan di [checks/README.md](../skills/fskill/ch
 
 **Rantai bukti, bukan janji.** `verify-report` membaca setiap angka uang di lembar bukti, termasuk yang ditulis "5,76 juta", lalu mencarinya di sel sumber, cek yang tercatat, `calc` yang tercatat, atau file di `fskill-output/`. Angka yang tidak ditemukan di mana pun membuat lembar gagal. Hasil `calc` hanya dihitung bila angka masukannya sendiri tertelusur.
 
-**Bukti sebelum perubahan.** `simulate` menerapkan usulan pada salinan buku besar di memori dan membuktikan bahwa pembukuan tetap seimbang, akun kas dan bank yang diawasi tidak pernah minus di hari mana pun, dan setiap akun ada. Buktinya menyimpan SHA-256 usulan dan buku besar. Kode persetujuan di pratinjau diturunkan dari sidik itu, jadi `apply` menolak apa pun yang berubah setelah Anda melihatnya.
+**Bukti sebelum perubahan.** `simulate` menerapkan usulan pada salinan buku besar di memori dan membuktikan bahwa pembukuan tetap seimbang, akun kas dan bank yang diawasi tidak pernah minus di hari mana pun, dan setiap akun ada. Buktinya menyimpan SHA-256 usulan dan buku besar. Setiap pratinjau mendapat kode baru serta menyimpan sidik bukti dan file pratinjau, bersama pengaturan desimalnya. `apply` memeriksa catatan itu terhadap file saat ini dan memakai pengaturan desimal dari pratinjau.
 
 **Sidik file untuk keutuhan.** `preflight` mencatat SHA-256 setiap file sumber sebelum pekerjaan dimulai. `integrity` membandingkannya di akhir dan hanya menerima perbedaan yang dijelaskan oleh `apply` yang disetujui, lengkap dengan nama cadangannya.
 

@@ -20,5 +20,6 @@ Include what an agent could be led to do, the steps or the fictional file that t
 ## Design limits
 
 - fskill runs inside an AI agent. Your data is sent to the AI provider that agent uses, under that provider's terms.
-- The checks only read files. They write only inside `fskill-output/` next to the data.
+- Read-only checks write their results to `fskill-output/` next to the data. After the user approves the current preview, `apply` verifies the proposal and preview, backs up the ledger, and replaces it with the corrected version.
+- The approval code identifies one preview. The user's approval comes through the conversation, with any additional restrictions set by the agent host.
 - The safety settings are enforced by Claude Code. A Python script you approve can still write any file; `integrity` shows whether a source file changed.

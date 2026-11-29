@@ -1,18 +1,18 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 (2026-11-29)
 
-- Give each correction preview its own approval code and bind it to the simulation proof. Apply uses the decimal setting of the approved preview. Rebuild any preview made by an earlier version and get approval for the new code.
-- Prepare blind Askboss workspaces with fictional workbooks, capture source hashes after each turn, and check for premature apply attempts and the migration plan.
-- Continue Askboss discovery when the close period changes. Name the checks to repeat and carry forward the decisions that still apply.
-- Catch broken Excel archives and invalid column or header selections. A reconciliation key with an unreadable amount stays unresolved. Add a fictional case where partial totals agree despite an Excel error.
+- Continue Askboss discovery when a close period changes. Carry forward the decisions that still apply and reopen checks that depend on the new period.
+- Give each correction preview its own approval code and bind it to the simulation proof. Applying a correction uses the decimal setting of the approved preview. Rebuild previews made by an earlier version and get approval for the new code.
+- Catch broken Excel archives and invalid column or header selections. A reconciliation key with an unreadable amount stays unresolved even when the readable totals agree.
+- Prepare blind Askboss workspaces with fictional workbooks, capture source hashes after each turn, and check for premature apply attempts and the migration plan. Add the `rekap-rusak` example for incomplete reconciliations.
 
 ## 0.9.0 (2026-11-29)
 
 Easier to install and to keep up to date.
 
 - `npx skills add redsandr/fskill` installs only the skill. The skill now lives in `skills/fskill/` (SKILL.md, modules, references, checks, LICENSE), so the skills CLI no longer copies the tests, evaluations, demos and docs into the agent's folder. `npx skills update` updates it.
-- `python tools/install.py --check` lists every fskill install in the agents' folders with its version, and compares it with the latest GitHub release. This is the only command that contacts GitHub, and only when you run it; the skill itself never does.
+- `python tools/install.py --check` lists every fskill install in the agents' folders with its version and compares it with the latest GitHub release.
 - `python tools/install.py update` runs `git pull`, then refreshes every install the installer made. Installs made another way are listed and left alone.
 - SKILL.md carries its version (`metadata.version`), so an install made with npx or by hand also shows its version. A test keeps it equal to the changelog.
 - READMEs and install guides: a "Keep up to date" section for the installer, npx and the uploaded zip, and how to get an email for each release.

@@ -361,7 +361,7 @@ python tools/install.py --check
 python tools/install.py update
 ```
 
-`--check` menanyakan rilis terbaru ke GitHub; hanya perintah ini yang mengakses internet, dan hanya saat kamu menjalankannya. `update` menjalankan `git pull`, lalu memperbarui semua pemasangan yang dibuat pemasang; pemasangan dengan cara lain hanya ditampilkan, tidak diubah. Kalau memasang dengan skills CLI, pakai `npx skills update -g`. Untuk zip yang diunggah, unduh zip baru dari [Releases](https://github.com/redsandr/fskill/releases), hapus skill lama di aplikasi, lalu unggah yang baru. Supaya tahu ada versi baru, klik **Watch**, **Custom**, **Releases** di halaman repositori.
+`--check` menanyakan rilis terbaru ke GitHub. `update` menjalankan `git pull`, memperbarui pemasangan yang dibuat pemasang, dan menampilkan pemasangan yang dibuat dengan cara lain. Kalau memasang dengan skills CLI, pakai `npx skills update -g`. Untuk zip yang diunggah, unduh zip baru, hapus skill lama di aplikasi, lalu unggah yang baru. Supaya tahu ada versi baru, klik **Watch**, **Custom**, **Releases** di halaman repositori. [Rilis GitHub](https://github.com/redsandr/fskill/releases)
 
 Untuk menghapus, hapus folder `fskill` yang disebutkan pemasang, atau jalankan `npx skills remove fskill -g` untuk pemasangan lewat npx. Untuk zip yang diunggah, hapus skill-nya di aplikasi. Perubahan per rilis: [CHANGELOG.md](../CHANGELOG.md).
 

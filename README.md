@@ -6,7 +6,13 @@
 
 Use fskill when a balance looks wrong, two reports disagree, or your team wants to move to a new workbook. Give the agent the files and ask in your own words. You get a short answer, the source rows behind it, and an evidence sheet you can share with a reviewer.
 
-[Watch the demos](#demos) · [Try it with sample data](#quick-start) · [Evaluation](#evaluation) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
+[What's new](#whats-new) · [Watch the demos](#demos) · [Try it with sample data](#quick-start) · [Evaluation](#evaluation) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
+
+## What's new
+
+In **1.0.0**, Askboss carries the agreed scope and approver into a revised close period and reopens the checks that depend on the month. The reconciliation check flags groups with unreadable amounts as unresolved, including when the readable totals agree.
+
+Each correction preview now has its own approval code. If you have a preview from an earlier version, create a fresh preview and approve it again before applying the correction. [Changelog](CHANGELOG.md#100-2026-11-29) · [Release and installable zip](https://github.com/redsandr/fskill/releases/tag/v1.0.0)
 
 ## What you get back
 
@@ -82,7 +88,7 @@ python examples/make_example.py migrasi ./fskill-example
 
 **3. Ask the agent.** Open or restart it, point it to `fskill-example/migrasi`, and paste the question printed by the command. You can also ask, “Use fskill to compare the old and new sales reports. Where do they differ, and can the team switch yet?”
 
-Use `kas` for the petty cash case or `mei` for the meeting demo. See [all 13 fictional examples and their answer key](examples/README.md).
+Use `kas` for the petty cash case, `mei` for the meeting demo, or `rekap-rusak` for an incomplete reconciliation. See [all 14 fictional examples and their answer key](examples/README.md).
 
 **Try Askboss.** In the same `fskill-example/migrasi` folder, type `fskill askboss: the team wants to move to the new file next month`. The agent asks in short rounds before it writes a plan.
 

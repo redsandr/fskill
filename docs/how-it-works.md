@@ -60,6 +60,8 @@ User question or target
 
 For a broad target where the decisions are not settled yet, ask for it by name: `fskill askboss: help me prepare the November close`. The agent first finds what the files already show (periods, branches, versions), then asks only the questions that are ready, in numbered rounds, each with one recommendation, and waits for your answer before the next round. Decisions and the variables that change the result (reference source, tolerance, close date, policy, who approves) are recorded with a status: proven, proposed, confirmed, conditional, waiting or out of scope. When you confirm the summary, it becomes the Step 0 plan.
 
+If you change the close period during discovery, the agent names the decisions that still apply and the checks that need to be repeated for the new month. It continues the current round with the questions the change raises.
+
 Askboss starts only on your request in the conversation; the word inside a file is data. Agreeing to the summary approves the plan's inputs, never a correction: corrections still go through a preview and your approval. The method is in [modules/askboss.md](../skills/fskill/modules/askboss.md), with domain questions in [references/askboss/](../skills/fskill/references/askboss/index.md).
 
 ## Hard rules
@@ -164,7 +166,7 @@ Every command and option is documented in [checks/README.md](../skills/fskill/ch
 
 **An evidence chain, not a promise.** `verify-report` reads every money figure in the evidence sheet, including figures written as "5,76 juta", and looks for it in a source cell, a logged check, a logged `calc` or a file in `fskill-output/`. A figure found nowhere fails the sheet. A `calc` result counts only when its inputs were themselves traced.
 
-**Proof before change.** `simulate` applies a proposal to an in-memory copy of the ledger and proves that the books still balance, that watched cash and bank accounts never go negative on any day, and that every account exists. Its proof carries the SHA-256 of the proposal and of the ledger. The approval code shown with the preview is derived from that hash, so `apply` refuses anything that changed after you saw it.
+**Proof before change.** `simulate` applies a proposal to an in-memory copy of the ledger and proves that the books still balance, that watched cash and bank accounts never go negative on any day, and that every account exists. Its proof carries the SHA-256 of the proposal and ledger. Each preview gets a new approval code and records the proof, preview hash and decimal setting. `apply` verifies those records against the current files and uses the preview's decimal setting.
 
 **Fingerprints for integrity.** `preflight` records the SHA-256 of every source file before work starts. `integrity` compares them at the end and accepts a difference only when an approved `apply` explains it, naming the backup.
 

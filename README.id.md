@@ -6,7 +6,13 @@
 
 Pakai fskill saat saldo terlihat janggal, dua laporan berbeda, atau timmu mau pindah ke workbook baru. Berikan file dan ajukan pertanyaan dengan bahasa sehari-hari. Kamu mendapat jawaban singkat, baris sumber yang bisa diperiksa, dan lembar bukti yang bisa dibagikan ke peninjau atau atasan.
 
-[Lihat demo](#demo) · [Coba dengan data contoh](#mulai-cepat) · [Hasil uji](#hasil-uji) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
+[Yang baru](#yang-baru) · [Lihat demo](#demo) · [Coba dengan data contoh](#mulai-cepat) · [Hasil uji](#hasil-uji) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
+
+## Yang baru
+
+Di **1.0.0**, Askboss membawa cakupan dan penyetuju yang sudah disepakati saat periode tutup buku berubah, lalu membuka kembali pemeriksaan yang bergantung pada bulan. Pemeriksaan rekonsiliasi menandai kelompok dengan nominal yang gagal dibaca sebagai belum terverifikasi, meski total yang terbaca sama.
+
+Setiap pratinjau koreksi kini punya kode persetujuan sendiri. Kalau masih memegang pratinjau dari versi lama, buat ulang dan setujui pratinjau yang baru sebelum menerapkan koreksi. [Changelog](CHANGELOG.md#100-2026-11-29) · [Rilis dan zip pemasangan](https://github.com/redsandr/fskill/releases/tag/v1.0.0)
 
 ## Yang kamu dapat
 
@@ -82,7 +88,7 @@ python examples/make_example.py migrasi ./fskill-example
 
 **3. Tanyakan ke agent.** Buka atau mulai ulang agent, arahkan ke `fskill-example/migrasi`, lalu tempel pertanyaan yang muncul. Kamu juga bisa tanya, “Pakai fskill untuk bandingkan rekap penjualan lama dan baru. Selisihnya di mana, dan staf sudah bisa pindah belum?”
 
-Ganti `migrasi` dengan `kas` untuk kasus kas kecil atau `mei` untuk demo bahan rapat. Lihat [13 contoh fiktif dan kunci jawabannya](examples/README.md).
+Ganti `migrasi` dengan `kas` untuk kasus kas kecil, `mei` untuk demo bahan rapat, atau `rekap-rusak` untuk rekonsiliasi dengan data yang belum lengkap. Lihat [14 contoh fiktif dan kunci jawabannya](examples/README.md).
 
 **Coba Askboss.** Di folder `fskill-example/migrasi` yang sama, ketik `fskill askboss: tim mau pindah ke file baru bulan depan`. Agent akan bertanya dalam ronde singkat sebelum menyusun rencana.
 

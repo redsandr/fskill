@@ -167,4 +167,4 @@ Every line read into the conversation and every line written back costs time and
 
 ## Running checks
 
-Scripts live in `checks/` beside this skill. They need Python 3.10+ and, for `.xlsx` files, `openpyxl` (`pip install openpyxl`). They only read files. If Python is not available, follow the manual steps in [checks/README.md](../checks/README.md) and say in the evidence sheet that the check was done by hand.
+Scripts live in `checks/` beside this skill. They need Python 3.10+ and, for `.xlsx` files, `openpyxl` (`pip install openpyxl`). Checks read source files and save results in `fskill-output/`. Step 6 covers the approved replacement of a source ledger. If Python is not available, follow the manual steps in [checks/README.md](../checks/README.md) and say in the evidence sheet that the check was done by hand.
