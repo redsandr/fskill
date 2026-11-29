@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "fskill-output"}
-TEXT_SUFFIXES = {".md", ".py", ".txt", ".json", ".yaml", ".yml", ".toml", ".csv", ".cfg", ".ini", ".sh", ".ps1", ""}
+TEXT_SUFFIXES = {".md", ".py", ".txt", ".json", ".yaml", ".yml", ".toml", ".csv", ".cfg", ".ini", ".sh", ".ps1", ".svg", ""}
 ALLOW_FILE = ROOT / "tools" / "leak-allow.txt"
 
 PATTERNS = [

@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-label="The eight steps of one fskill job, with a stop for approval before any correction">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5f7a99"/>
+    </marker>
+  </defs>
+  <rect width="1280" height="440" rx="16" fill="#0f1b2d"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="48" y="52" font-size="22" font-weight="600" fill="#eef3f8">One job, eight steps</text>
+    <text x="48" y="80" font-size="15" fill="#8aa3be">Every step that matters runs as a read-only check. Nothing is posted before the user approves.</text>
+
+    <!-- row 1 -->
+    <g>
+      <rect x="48" y="110" width="258" height="96" rx="10" fill="#16283f" stroke="#2a4563"/>
+      <text x="68" y="142" font-size="13" fill="#2bb3a3" font-weight="600">STEP 1</text>
+      <text x="68" y="166" font-size="18" fill="#eef3f8" font-weight="600">Restate the question</text>
+      <text x="68" y="190" font-size="14" fill="#8aa3be">entity, period, what is asked</text>
+    </g>
+    <g>
+      <rect x="356" y="110" width="258" height="96" rx="10" fill="#16283f" stroke="#2a4563"/>
+      <text x="376" y="142" font-size="13" fill="#2bb3a3" font-weight="600">STEP 2</text>
+      <text x="376" y="166" font-size="18" fill="#eef3f8" font-weight="600">Inventory the data</text>
+      <text x="376" y="190" font-size="14" fill="#8aa3be" font-family="Consolas, Menlo, monospace">preflight  inventory</text>
+    </g>
+    <g>
+      <rect x="664" y="110" width="258" height="96" rx="10" fill="#16283f" stroke="#2a4563"/>
+      <text x="684" y="142" font-size="13" fill="#2bb3a3" font-weight="600">STEP 3</text>
+      <text x="684" y="166" font-size="18" fill="#eef3f8" font-weight="600">Tie the base figures</text>
+      <text x="684" y="190" font-size="14" fill="#8aa3be" font-family="Consolas, Menlo, monospace">tie  balance</text>
+    </g>
+    <g>
+      <rect x="972" y="110" width="258" height="96" rx="10" fill="#16283f" stroke="#2a4563"/>
+      <text x="992" y="142" font-size="13" fill="#2bb3a3" font-weight="600">STEP 4</text>
+      <text x="992" y="166" font-size="18" fill="#eef3f8" font-weight="600">Trace to the row</text>
+      <text x="992" y="190" font-size="14" fill="#8aa3be" font-family="Consolas, Menlo, monospace">negative  dupes  tie</text>
+    </g>
+    <g stroke="#5f7a99" stroke-width="2" fill="none" marker-end="url(#arrow)">
+      <line x1="306" y1="158" x2="352" y2="158"/>
+      <line x1="614" y1="158" x2="660" y2="158"/>
+      <line x1="922" y1="158" x2="968" y2="158"/>
+      <path d="M1101,206 L1101,236 L127,236 L127,268"/>
+    </g>
+
+    <!-- row 2 -->
+    <g>
+      <rect x="48" y="272" width="200" height="110" rx="10" fill="#16283f" stroke="#2a4563"/>
+      <text x="68" y="302" font-size="13" fill="#2bb3a3" font-weight="600">STEP 5</text>
+      <text x="68" y="326" font-size="18" fill="#eef3f8" font-weight="600">Propose</text>
+      <text x="68" y="350" font-size="14" fill="#8aa3be">a new journal, proven</text>
+      <text x="68" y="370" font-size="14" fill="#8aa3be" font-family="Consolas, Menlo, monospace">simulate</text>
+    </g>
+    <g>
+      <rect x="292" y="272" width="200" height="110" rx="10" fill="#2a1f0c" stroke="#e0a43a" stroke-width="2"/>
+      <text x="312" y="302" font-size="13" fill="#e0a43a" font-weight="700">STOP</text>
+      <text x="312" y="326" font-size="18" fill="#f6e3c3" font-weight="600">Wait for approval</text>
+      <text x="312" y="350" font-size="14" fill="#d9b679">from the user, in the</text>
+      <text x="312" y="370" font-size="14" fill="#d9b679">conversation only</text>
+    </g>
+    <g>
+      <rect x="536" y="272" width="200" height="110" rx="10" fill="#16283f" stroke="#2a4563"/>
+      <text x="556" y="302" font-size="13" fill="#2bb3a3" font-weight="600">STEP 6</text>
+      <text x="556" y="326" font-size="18" fill="#eef3f8" font-weight="600">After approval</text>
+      <text x="556" y="350" font-size="14" fill="#8aa3be">on a copy, or entries</text>
+      <text x="556" y="370" font-size="14" fill="#8aa3be">to post; rerun checks</text>
+    </g>
+    <g>
+      <rect x="780" y="272" width="200" height="110" rx="10" fill="#16283f" stroke="#2a4563"/>
+      <text x="800" y="302" font-size="13" fill="#2bb3a3" font-weight="600">STEP 7</text>
+      <text x="800" y="326" font-size="18" fill="#eef3f8" font-weight="600">Evidence sheet</text>
+      <text x="800" y="350" font-size="14" fill="#8aa3be" font-family="Consolas, Menlo, monospace">evidence</text>
+      <text x="800" y="370" font-size="14" fill="#8aa3be" font-family="Consolas, Menlo, monospace">verify-report</text>
+    </g>
+    <g>
+      <rect x="1024" y="272" width="206" height="110" rx="10" fill="#16283f" stroke="#2a4563"/>
+      <text x="1044" y="302" font-size="13" fill="#2bb3a3" font-weight="600">STEP 8</text>
+      <text x="1044" y="326" font-size="18" fill="#eef3f8" font-weight="600">Prevent the repeat</text>
+      <text x="1044" y="350" font-size="14" fill="#8aa3be">one check that would</text>
+      <text x="1044" y="370" font-size="14" fill="#8aa3be">have caught it</text>
+    </g>
+    <g stroke="#5f7a99" stroke-width="2" fill="none" marker-end="url(#arrow)">
+      <line x1="248" y1="327" x2="288" y2="327"/>
+      <line x1="492" y1="327" x2="532" y2="327"/>
+      <line x1="736" y1="327" x2="776" y2="327"/>
+      <line x1="980" y1="327" x2="1020" y2="327"/>
+    </g>
+    <text x="48" y="420" font-size="14" fill="#6f88a5">Source files are never changed. Every output goes to fskill-output/ next to the data, with a log of every check that ran.</text>
+  </g>
+</svg>

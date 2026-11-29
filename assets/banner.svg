@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="fskill: evidence-first finance work for AI agents">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1828"/>
+      <stop offset="1" stop-color="#142a44"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="320" rx="16" fill="url(#bg)"/>
+
+  <!-- ledger motif -->
+  <g opacity="0.9">
+    <rect x="760" y="56" width="440" height="208" rx="10" fill="#0f2136" stroke="#2a4563"/>
+    <rect x="760" y="56" width="440" height="34" rx="10" fill="#1a3250"/>
+    <rect x="760" y="80" width="440" height="10" fill="#1a3250"/>
+    <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#9fb4cc">
+      <text x="780" y="78">Journal</text>
+      <text x="880" y="78">Account</text>
+      <text x="1010" y="78" text-anchor="end">Debit</text>
+      <text x="1110" y="78" text-anchor="end">Credit</text>
+    </g>
+    <g stroke="#223a57">
+      <line x1="760" y1="122" x2="1200" y2="122"/>
+      <line x1="760" y1="154" x2="1200" y2="154"/>
+      <line x1="760" y1="186" x2="1200" y2="186"/>
+      <line x1="760" y1="218" x2="1200" y2="218"/>
+    </g>
+    <g font-family="Consolas, Menlo, monospace" font-size="14" fill="#c9d6e4">
+      <text x="780" y="112">JU-0174</text><text x="880" y="112">4100</text><text x="1010" y="112" text-anchor="end"></text><text x="1110" y="112" text-anchor="end">5.380.000</text>
+      <text x="780" y="144">JU-0175</text><text x="880" y="144">5100</text><text x="1010" y="144" text-anchor="end">1.637.250</text>
+      <text x="780" y="176">JU-0175</text><text x="880" y="176">1102</text><text x="1110" y="176" text-anchor="end">1.487.250</text>
+      <text x="780" y="208">JU-0176</text><text x="880" y="208">6200</text><text x="1010" y="208" text-anchor="end">35.400.000</text>
+    </g>
+    <rect x="764" y="128" width="432" height="54" rx="6" fill="none" stroke="#e0a43a" stroke-width="2"/>
+    <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+      <rect x="980" y="232" width="200" height="24" rx="12" fill="#2a1f0c" stroke="#e0a43a"/>
+      <text x="1080" y="249" text-anchor="middle" fill="#f0c27a">difference 150.000, row 351</text>
+    </g>
+  </g>
+
+  <!-- wordmark -->
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="72" y="150" font-size="96" font-weight="700" fill="#eef3f8" letter-spacing="-2">fskill</text>
+    <rect x="76" y="170" width="64" height="5" rx="2.5" fill="#2bb3a3"/>
+    <text x="74" y="216" font-size="28" fill="#d5e0ec">Evidence-first finance work for AI agents</text>
+    <text x="74" y="258" font-size="17" fill="#8aa3be">Prove every figure   /   Never touch the source   /   Propose, then wait</text>
+  </g>
+</svg>

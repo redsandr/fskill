@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-11-29)
+
+- README in English and Indonesian with diagrams of the job flow, the three layers of protection and the test results.
+- Install instructions for Claude Code, the Claude apps, Codex, Antigravity, Gemini CLI, Cursor, GitHub Copilot and ChatGPT.
+- `tools/package_skill.py` builds the zip that upload-based agents need.
+
 ## 0.1.0 (2026-11-29)
 
 First version for outside testers.

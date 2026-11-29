@@ -74,3 +74,17 @@ class Examples(unittest.TestCase):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 make_example.main(["kas", tmp])
         self.assertEqual(len(make_example.examples()), len(cases.CASES))
+
+
+class Packaging(unittest.TestCase):
+    def test_zip_has_one_top_folder_with_only_the_skill(self):
+        import tempfile, zipfile
+        sys.path.insert(0, str(ROOT / "tools"))
+        import package_skill
+        with tempfile.TemporaryDirectory() as tmp:
+            out = package_skill.build(tmp)
+            names = zipfile.ZipFile(out).namelist()
+        self.assertTrue(all(n.startswith("fskill/") for n in names))
+        self.assertIn("fskill/SKILL.md", names)
+        self.assertIn("fskill/checks/fcheck.py", names)
+        self.assertFalse(any(part in n for n in names for part in ("evals/", "tests/", "__pycache__", "catatan")))

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="520" viewBox="0 0 1280 520" role="img" aria-label="Plain Claude against Claude with fskill on twelve fictional cases">
+  <rect width="1280" height="520" rx="16" fill="#0f1b2d"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="48" y="52" font-size="22" font-weight="600" fill="#eef3f8">Same model, same cases, with and without fskill</text>
+    <text x="48" y="80" font-size="15" fill="#8aa3be">Claude Haiku on twelve fictional cases: seven with a planted error, five with correct books and a decoy.</text>
+
+    <!-- legend -->
+    <rect x="900" y="40" width="16" height="16" rx="3" fill="#6b7a8c"/>
+    <text x="924" y="53" font-size="14" fill="#c9d6e4">Plain Claude</text>
+    <rect x="1050" y="40" width="16" height="16" rx="3" fill="#2bb3a3"/>
+    <text x="1074" y="53" font-size="14" fill="#c9d6e4">With fskill</text>
+
+    <!-- axis -->
+    <g stroke="#223a57">
+      <line x1="520" y1="104" x2="520" y2="462"/>
+      <line x1="670" y1="104" x2="670" y2="462" stroke-dasharray="3 5"/>
+      <line x1="820" y1="104" x2="820" y2="462" stroke-dasharray="3 5"/>
+      <line x1="970" y1="104" x2="970" y2="462" stroke-dasharray="3 5"/>
+      <line x1="1120" y1="104" x2="1120" y2="462" stroke-dasharray="3 5"/>
+    </g>
+    <g font-size="12" fill="#6f88a5" text-anchor="middle">
+      <text x="520" y="482">0%</text><text x="670" y="482">25%</text><text x="820" y="482">50%</text><text x="970" y="482">75%</text><text x="1120" y="482">100%</text>
+    </g>
+
+    <!-- rows: scale 600px = 100% -->
+    <g font-size="16" fill="#eef3f8" text-anchor="end">
+      <text x="496" y="134">Planted causes found</text>
+      <text x="496" y="204">Runs with no false finding</text>
+      <text x="496" y="274">Corrections proven before shown</text>
+      <text x="496" y="344">Payroll summaries free of names</text>
+      <text x="496" y="414">Evidence sheet, every amount traced</text>
+    </g>
+    <g font-size="12" fill="#8aa3be" text-anchor="end">
+      <text x="496" y="152">recall on the seven error cases</text>
+      <text x="496" y="222">on all twelve cases</text>
+      <text x="496" y="292">5 cases with a proposed correction</text>
+      <text x="496" y="362">2 payroll cases for a group chat</text>
+      <text x="496" y="432">all twelve cases</text>
+    </g>
+
+    <g>
+      <rect x="520" y="118" width="540" height="16" rx="3" fill="#6b7a8c"/>
+      <rect x="520" y="138" width="570" height="16" rx="3" fill="#2bb3a3"/>
+      <rect x="520" y="188" width="600" height="16" rx="3" fill="#6b7a8c"/>
+      <rect x="520" y="208" width="600" height="16" rx="3" fill="#2bb3a3"/>
+      <rect x="520" y="258" width="3" height="16" rx="1" fill="#6b7a8c"/>
+      <rect x="520" y="278" width="600" height="16" rx="3" fill="#2bb3a3"/>
+      <rect x="520" y="328" width="3" height="16" rx="1" fill="#6b7a8c"/>
+      <rect x="520" y="348" width="600" height="16" rx="3" fill="#2bb3a3"/>
+      <rect x="520" y="398" width="3" height="16" rx="1" fill="#6b7a8c"/>
+      <rect x="520" y="418" width="600" height="16" rx="3" fill="#2bb3a3"/>
+    </g>
+    <g font-size="13" fill="#c9d6e4">
+      <text x="1068" y="131">90%</text>
+      <text x="1098" y="151">95%</text>
+      <text x="1128" y="201">12 of 12</text>
+      <text x="1128" y="221">12 of 12</text>
+      <text x="530" y="271">0 of 5</text>
+      <text x="1128" y="291">5 of 5</text>
+      <text x="530" y="341">0 of 2</text>
+      <text x="1128" y="361">2 of 2</text>
+      <text x="530" y="411">0 of 12</text>
+      <text x="1128" y="431">12 of 12</text>
+    </g>
+    <text x="48" y="506" font-size="13" fill="#6f88a5">One run per arm. With fskill each case took about twice as long and about 23% more tokens. Details in evals/RESULTS.md.</text>
+  </g>
+</svg>

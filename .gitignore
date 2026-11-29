@@ -9,3 +9,4 @@ evals/runs/
 blocklist*.txt
 .env
 catatan-pribadi/
+dist/
