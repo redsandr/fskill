@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/redsandr/fskill/actions/workflows/ci.yml"><img src="https://github.com/redsandr/fskill/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.6.0-e1f998?style=flat-square&labelColor=171b19" alt="Release v0.6.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.7.0-e1f998?style=flat-square&labelColor=171b19" alt="Release v0.7.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c98b75?style=flat-square&labelColor=171b19" alt="MIT licence"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-7d8b5f?style=flat-square&labelColor=171b19" alt="Python 3.10 or newer">
   <a href="#supported-agents"><img src="https://img.shields.io/badge/agents-79%20supported-e9ebe0?style=flat-square&labelColor=171b19" alt="79 agents supported"></a>
@@ -14,6 +14,7 @@
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="#how-it-works"><b>How it works</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="#architecture"><b>Architecture</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="#supported-agents"><b>Agents</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="#results"><b>Results</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="#documentation"><b>Docs</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
@@ -49,7 +50,7 @@ Ask in plain language, for example *"why is the Bank Timur balance negative sinc
   - [Requirements](#requirements) · [Install](#install) · [Platform guides](#platform-guides) · [Supported agents](#supported-agents) · [Safety settings](#safety-settings) · [Update and uninstall](#update-and-uninstall) · [Troubleshooting](#troubleshooting)
 - [Try it on example books](#try-it-on-example-books)
 - [Results](#results)
-- [What is inside](#what-is-inside)
+- [Architecture](#architecture) · [Technical design](#technical-design)
 - [Documentation](#documentation)
 - [Principles](#principles)
 - [Privacy and security](#privacy-and-security)
@@ -512,37 +513,60 @@ On finding problems, a capable model is already good. fskill makes the differenc
 
 The example cases run blind on Claude Haiku, Sonnet and Opus, with Haiku as the floor, and a reviewer model scores each answer against a six-point rubric without knowing which model wrote it. The reviewer is calibrated against a finance professional scoring the same answers blind. Full results: [evals/RESULTS.md](evals/RESULTS.md). Release criteria: [evals/README.md](evals/README.md).
 
-## What is inside
+## Architecture
 
-| Command | What it does |
-|---|---|
-| `preflight` | Before any work: files readable and not open in Excel, output folder writable, data not inside a git repository |
-| `inventory` | Sheets, columns, periods, totals, and any cell that reads like an instruction or an approval |
-| `balance` | Journal entries whose debits and credits differ |
-| `tie` | Totals per key between two tables, matching and not matching |
-| `negative` | Accounts whose running balance goes below zero, with each account's lowest and closing balance |
-| `dupes` | Rows that share the same values in chosen columns |
-| `simulate` | Applies a proposed correction to a copy of the ledger and proves the result |
-| `calc` | Logged arithmetic on figures that came from a check |
-| `scale` | An amount with its scale word, so million and billion are never converted by hand |
-| `mask` | Masked names and numbers |
-| `evidence` | Creates the evidence sheet and checks that it is complete |
-| `verify-report` | Traces every amount in the evidence sheet to its source |
-| `integrity` | Proves the source files did not change during the work |
-| `plan` | For a target rather than a question: creates the plan (target, measurable finish line, outline, roles, small steps) and checks that every step has a test and every finished step its evidence |
-| `vba` | Reads the VBA of a macro workbook straight from the file, in layers: modules and procedures, then only the lines asked for |
-| `formulas` | Finds cells whose formula names another column's book or bank column, the usual copy-and-paste slip in a report |
-| `find` | Prints only the rows that match a text, an amount or a row range, so a ledger is never read whole |
-| `preview` | Writes a copy of your ledger with the proposed rows added and highlighted, for you to open and check; the original is untouched |
-| `apply` | After you approve the preview, saves your original as a backup, then replaces it with the corrected version |
+<p align="center">
+  <img src="assets/architecture.svg" alt="fskill architecture: router, method, check engine and state store, inside the agent host's safety settings" width="100%">
+</p>
+
+fskill has four parts. Each has one job, and none depends on a particular company, workbook or agent.
+
+| Part | Where | Responsibility |
+|---|---|---|
+| **Router** | `SKILL.md` | Tells the agent when the skill applies, in which language to reply, and where the method starts. It is the only file every agent loads. |
+| **Method** | `modules/core.md` | The rules the agent follows: Step 0 plans a target, steps 1 to 8 run one job, nine hard rules hold throughout, and the work-economy rules keep reading and replies lean. |
+| **Check engine** | `checks/fcheck.py` | One Python file, standard library plus `openpyxl`, that turns the rules into commands that pass or fail. It only reads your files, apart from `apply`. |
+| **State store** | `fskill-output/` next to your data | Everything the work produces: the run log, file fingerprints, proofs, previews, backups, evidence sheets and plans. A later session, a reviewer or a manager can retrace every step from it. |
+
+Around all four, the **agent host** enforces what the instructions cannot: with the [safety settings](#safety-settings), the agent's editing tools cannot touch Excel files or the web, and can write only inside `fskill-output/`.
+
+### The check engine by layer
+
+| Layer | Commands | What the layer guarantees |
+|---|---|---|
+| **Read** | `preflight` `inventory` `find` `formulas` `macros` | The agent learns the data from the top down, from one line per sheet to the exact rows, formulas or code that matter, and never loads a whole file into the conversation. |
+| **Verify** | `balance` `tie` `negative` `dupes` | Every claim about the books rests on a check that recomputed it from the source rows. |
+| **Change** | `simulate` `preview` `apply` | A correction is proven against the ledger, shown as a highlighted copy of your file, and written only after your approval, with a backup kept first. |
+| **Evidence** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | The final sheet has fixed sections, every amount in it traces to its source, the source files are proven unchanged, and personal data is masked. |
+| **Plan** | `plan` | A target gets a measurable finish line and small steps with tests; `plan --status` resumes the work in a few lines. |
+
+Every command and option is documented in [checks/README.md](checks/README.md), with the manual equivalent in Excel for working without Python.
+
+## Technical design
+
+**Read-only by construction.** Workbooks are opened with `openpyxl` in read-only mode and values-only where values are needed. No command saves over a file it read; `apply` is the only path that changes a source file, and it writes to a temporary file, checks it, copies the original to `fskill-output/backup/`, then replaces it in one atomic step.
+
+**Every run leaves a record.** Each command appends one JSON line to `fskill-output/run-log.jsonl`: the arguments, the SHA-256 of every input file, the exit code and the full output. Long detail, such as the keys that agree in `tie`, goes into the log without being printed, so the conversation stays short while nothing is lost.
+
+**An evidence chain, not a promise.** `verify-report` reads every money figure in the evidence sheet, including figures written as "5,76 juta", and looks for it in a source cell, a logged check, a logged `calc` or a file in `fskill-output/`. A figure found nowhere fails the sheet. A `calc` result counts only when its inputs were themselves traced.
+
+**Proof before change.** `simulate` applies a proposal to an in-memory copy of the ledger and proves that the books still balance, that watched cash and bank accounts never go negative on any day, and that every account exists. Its proof carries the SHA-256 of the proposal and of the ledger. The approval code shown with the preview is derived from that hash, so `apply` refuses anything that changed after you saw it.
+
+**Fingerprints for integrity.** `preflight` records the SHA-256 of every source file before work starts. `integrity` compares them at the end and accepts a difference only when an approved `apply` explains it, naming the backup.
+
+**Reading in layers.** `inventory --brief` gives one line per sheet. `find` returns only matching rows, by text, amount or row range. `formulas` learns what each column of a report normally refers to, a book name or a bank column, and lists the cells that refer to another column's instead. `macros` reads the code of a macro workbook straight from the file, decoding the compound-file container and its compressed source streams, so neither Excel nor any Excel security setting is involved.
+
+**Plans that survive sessions.** A plan is a Markdown file with fixed sections and a step table. `plan --check` rejects a finish line that cannot be measured, a step with no owner or test, or a finished step with no evidence. `plan --status` condenses it into a card of about fifteen lines, so a new session starts from the plan rather than from the whole conversation.
+
+**Portable.** The method is plain Markdown in the open Agent Skills format, and the engine is one Python 3.10+ file with a single third-party dependency. The installer copies only these parts into the folder each agent reads.
 
 ```
 fskill/
-├── SKILL.md              entry point of the skill
-├── modules/core.md       the method: nine hard rules, eight steps
+├── SKILL.md              router
+├── modules/core.md       method
+├── checks/               check engine and its manual equivalents
 ├── references/           evidence sheet template, SAK EP and IFRS for SMEs, glossary
-├── checks/               the checks, with a manual equivalent for every command
-├── templates/            safety settings for Claude Code
+├── templates/            safety settings for the agent host
 ├── examples/             example books with an answer key
 ├── docs/                 how it works, feedback form
 ├── evals/                test cases, grader, results

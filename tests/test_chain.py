@@ -388,7 +388,8 @@ class Economy(unittest.TestCase):
         import openpyxl
         path = self.dir / "plain.xlsx"
         openpyxl.Workbook().save(path)
-        self.assertEqual(quiet("vba", str(path)), 2)
+        self.assertEqual(quiet("macros", str(path)), 2)
+        self.assertEqual(quiet("vba", str(path)), 2, "the old name still works")
 
     def test_formulas_flags_a_cell_naming_another_columns_book(self):
         import openpyxl

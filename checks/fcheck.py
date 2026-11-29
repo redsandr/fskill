@@ -838,7 +838,7 @@ def cmd_evidence(a):
 LOG_NAME = "run-log.jsonl"
 BASELINE_NAME = "sources.sha256.json"
 NOT_TRACING = {"mask", "scale", "evidence", "integrity", "verify-report", "preflight", "preview", "apply", "plan",
-               "vba", "formulas"}
+               "macros", "vba", "formulas"}
 
 
 def output_dir_for(path):
@@ -1750,7 +1750,7 @@ def vba_modules(path):
                 raise DataError(f"{Path(path).name} has no VBA project")
             raw = z.read(names[0])
     except zipfile.BadZipFile:
-        raise DataError("vba reads .xlsm, .xlam, .xltm or .xlsb files")
+        raise DataError("macros reads .xlsm, .xlam, .xltm or .xlsb files")
     cfb = _Compound(raw)
     vba = cfb.child(0, "VBA")
     d = _ovba_decompress(cfb.read(cfb.child(vba, "dir")))
@@ -2029,7 +2029,8 @@ def main(argv=None):
     s.add_argument("--status", metavar="PLAN", help="print a short card to resume work: target, progress, next step")
     s.add_argument("--lang", choices=["id", "en"], default="id")
 
-    s = sub.add_parser("vba", help="VBA in layers, read from the file without Excel: modules and procedures, then --find or --proc")
+    s = sub.add_parser("macros", aliases=["vba"],
+                       help="the macro code of a workbook, read from the file without Excel: modules and procedures, then --find or --proc")
     s.add_argument("file")
     s.add_argument("--find", help="lines containing this text, as module:line")
     s.add_argument("--proc", help="print one procedure")
@@ -2074,7 +2075,7 @@ def main(argv=None):
                "negative": cmd_negative, "dupes": cmd_dupes, "mask": cmd_mask, "evidence": cmd_evidence,
                "scale": cmd_scale, "simulate": cmd_simulate, "calc": cmd_calc, "integrity": cmd_integrity,
                "verify-report": cmd_verify_report, "preflight": cmd_preflight, "find": cmd_find,
-               "preview": cmd_preview, "apply": cmd_apply, "plan": cmd_plan, "vba": cmd_vba,
+               "preview": cmd_preview, "apply": cmd_apply, "plan": cmd_plan, "macros": cmd_vba, "vba": cmd_vba,
                "formulas": cmd_formulas}[a.cmd]
     tee = _Tee(sys.stdout)
     _DETAIL.clear()

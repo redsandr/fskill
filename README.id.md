@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/redsandr/fskill/actions/workflows/ci.yml"><img src="https://github.com/redsandr/fskill/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/rilis-v0.6.0-e1f998?style=flat-square&labelColor=171b19" alt="Rilis v0.6.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/rilis-v0.7.0-e1f998?style=flat-square&labelColor=171b19" alt="Rilis v0.7.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/lisensi-MIT-c98b75?style=flat-square&labelColor=171b19" alt="Lisensi MIT"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-7d8b5f?style=flat-square&labelColor=171b19" alt="Python 3.10 atau lebih baru">
   <a href="#agent-yang-didukung"><img src="https://img.shields.io/badge/agent-79%20didukung-e9ebe0?style=flat-square&labelColor=171b19" alt="79 agent didukung"></a>
@@ -14,6 +14,7 @@
 <p align="center">
   <a href="#mulai-cepat"><b>Mulai cepat</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="#cara-kerja"><b>Cara kerja</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
+  <a href="#arsitektur"><b>Arsitektur</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="#agent-yang-didukung"><b>Agent</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="#hasil-uji"><b>Hasil uji</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
   <a href="#dokumentasi"><b>Dokumentasi</b></a> &nbsp;&nbsp;/&nbsp;&nbsp;
@@ -49,7 +50,7 @@ Bertanyalah dengan bahasa biasa, misalnya *"kenapa saldo Bank Timur minus sejak 
   - [Kebutuhan](#kebutuhan) · [Pasang](#pasang) · [Panduan per platform](#panduan-per-platform) · [Agent yang didukung](#agent-yang-didukung) · [Pengaturan pengaman](#pengaturan-pengaman) · [Memperbarui dan menghapus](#memperbarui-dan-menghapus) · [Mengatasi masalah](#mengatasi-masalah)
 - [Coba dengan pembukuan contoh](#coba-dengan-pembukuan-contoh)
 - [Hasil uji](#hasil-uji)
-- [Isi skill](#isi-skill)
+- [Arsitektur](#arsitektur) · [Desain teknis](#desain-teknis)
 - [Dokumentasi](#dokumentasi)
 - [Prinsip](#prinsip)
 - [Privasi dan keamanan](#privasi-dan-keamanan)
@@ -512,37 +513,60 @@ Untuk menemukan masalah, model yang mampu sudah cukup baik. fskill membuat perbe
 
 Kasus contoh dijalankan buta di Claude Haiku, Sonnet dan Opus, dengan Haiku sebagai batas bawah, dan model peninjau menilai setiap jawaban dengan rubrik enam kriteria tanpa tahu model mana yang menulisnya. Peninjau itu dikalibrasi dengan profesional finance yang menilai jawaban yang sama secara buta. Hasil lengkap: [evals/RESULTS.md](evals/RESULTS.md). Kriteria rilis: [evals/README.md](evals/README.md).
 
-## Isi skill
+## Arsitektur
 
-| Perintah | Fungsi |
-|---|---|
-| `preflight` | Sebelum bekerja: file bisa dibaca dan tidak sedang dibuka di Excel, folder hasil bisa ditulis, data tidak di dalam repositori git |
-| `inventory` | Sheet, kolom, periode, total, dan sel yang berbunyi seperti instruksi atau persetujuan |
-| `balance` | Jurnal yang debit dan kreditnya berbeda |
-| `tie` | Total per kunci antara dua tabel, yang cocok dan yang tidak |
-| `negative` | Akun yang saldo berjalannya minus, beserta saldo terendah dan akhir setiap akun |
-| `dupes` | Baris yang nilainya sama di kolom pilihan |
-| `simulate` | Menghitung usulan koreksi pada salinan di memori dan membuktikan hasilnya |
-| `calc` | Hitungan yang tercatat, dari angka hasil cek |
-| `scale` | Angka beserta sebutan juta atau miliar, supaya tidak dikonversi manual |
-| `mask` | Nama dan nomor yang disamarkan |
-| `evidence` | Membuat lembar bukti dan mengecek kelengkapannya |
-| `verify-report` | Menelusuri setiap angka di lembar bukti ke sumbernya |
-| `integrity` | Membuktikan file sumber tidak berubah selama pengerjaan |
-| `plan` | Untuk target, bukan pertanyaan: membuat rencana (target, ukuran selesai, garis besar, peran, langkah kecil) dan mengecek setiap langkah punya cek dan setiap langkah selesai punya bukti |
-| `vba` | Membaca VBA workbook bermakro langsung dari file, berlapis: daftar modul dan prosedur, lalu hanya baris yang diminta |
-| `formulas` | Menemukan sel yang rumusnya menyebut buku atau kolom bank milik kolom lain, kesalahan salin-tempel yang umum di laporan |
-| `find` | Hanya menampilkan baris yang cocok dengan teks, angka, atau rentang baris, jadi buku besar tidak pernah dibaca utuh |
-| `preview` | Menulis salinan buku besar dengan baris usulan yang ditandai warna, untuk Anda buka dan cek; file asli tidak tersentuh |
-| `apply` | Setelah Anda menyetujui pratinjau, menyimpan file asli sebagai cadangan, lalu menggantinya dengan versi yang sudah dikoreksi |
+<p align="center">
+  <img src="assets/architecture.svg" alt="Arsitektur fskill: router, metode, mesin cek, dan penyimpan jejak, di dalam pengaturan pengaman aplikasi agent" width="100%">
+</p>
+
+fskill punya empat bagian. Masing-masing punya satu tugas, dan tidak ada yang bergantung pada perusahaan, workbook, atau agent tertentu.
+
+| Bagian | Lokasi | Tugas |
+|---|---|---|
+| **Router** | `SKILL.md` | Memberi tahu agent kapan skill dipakai, bahasa jawabannya, dan dari mana metode dimulai. Ini satu-satunya file yang selalu dimuat agent. |
+| **Metode** | `modules/core.md` | Aturan yang diikuti agent: Langkah 0 untuk merencanakan target, langkah 1 sampai 8 untuk satu pekerjaan, sembilan aturan wajib, dan aturan hemat kerja agar membaca dan menjawab tetap ringkas. |
+| **Mesin cek** | `checks/fcheck.py` | Satu file Python, pustaka standar ditambah `openpyxl`, yang mengubah aturan menjadi perintah yang lulus atau gagal. Hanya membaca file Anda, kecuali `apply`. |
+| **Penyimpan jejak** | `fskill-output/` di samping data | Semua hasil kerja: catatan kerja, sidik file, bukti, pratinjau, cadangan, lembar bukti, dan rencana. Sesi berikutnya, peninjau, atau atasan bisa menelusuri ulang setiap langkah darinya. |
+
+Di sekeliling keempatnya, **aplikasi agent** menjaga hal yang tidak bisa dijaga instruksi: dengan [pengaturan pengaman](#pengaturan-pengaman), alat edit agent tidak bisa menyentuh file Excel atau web, dan hanya boleh menulis di `fskill-output/`.
+
+### Mesin cek per lapisan
+
+| Lapisan | Perintah | Yang dijamin |
+|---|---|---|
+| **Baca** | `preflight` `inventory` `find` `formulas` `macros` | Agent mengenal data dari atas ke bawah, dari satu baris per sheet sampai baris, rumus, atau kode yang penting, tanpa pernah memuat seluruh file ke percakapan. |
+| **Periksa** | `balance` `tie` `negative` `dupes` | Setiap pernyataan tentang pembukuan bersandar pada cek yang menghitung ulang dari baris sumber. |
+| **Ubah** | `simulate` `preview` `apply` | Koreksi dibuktikan terhadap buku besar, ditampilkan sebagai salinan file Anda dengan baris baru ditandai, dan baru ditulis setelah Anda setujui, dengan cadangan disimpan dulu. |
+| **Bukti** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | Lembar akhir punya bagian tetap, setiap angkanya bisa ditelusuri ke sumber, file sumber terbukti tidak berubah, dan data pribadi disamarkan. |
+| **Rencana** | `plan` | Target diberi ukuran selesai yang bisa diukur dan langkah kecil dengan cek; `plan --status` melanjutkan pekerjaan dalam beberapa baris. |
+
+Setiap perintah dan opsinya dijelaskan di [checks/README.md](checks/README.md), beserta padanan manualnya di Excel untuk bekerja tanpa Python.
+
+## Desain teknis
+
+**Hanya membaca, sejak dirancang.** Workbook dibuka dengan `openpyxl` dalam mode baca-saja, dan hanya nilai bila yang dibutuhkan nilai. Tidak ada perintah yang menyimpan ulang file yang dibacanya; `apply` satu-satunya jalan yang mengubah file sumber, dan ia menulis ke file sementara, mengeceknya, menyalin file asli ke `fskill-output/backup/`, lalu menggantinya dalam satu langkah.
+
+**Setiap perintah meninggalkan catatan.** Setiap perintah menambah satu baris JSON di `fskill-output/run-log.jsonl`: argumen, SHA-256 setiap file masukan, kode keluar, dan hasil lengkapnya. Detail panjang, seperti daftar kunci yang cocok di `tie`, masuk ke catatan tanpa ditampilkan, jadi percakapan tetap pendek tanpa ada yang hilang.
+
+**Rantai bukti, bukan janji.** `verify-report` membaca setiap angka uang di lembar bukti, termasuk yang ditulis "5,76 juta", lalu mencarinya di sel sumber, cek yang tercatat, `calc` yang tercatat, atau file di `fskill-output/`. Angka yang tidak ditemukan di mana pun membuat lembar gagal. Hasil `calc` hanya dihitung bila angka masukannya sendiri tertelusur.
+
+**Bukti sebelum perubahan.** `simulate` menerapkan usulan pada salinan buku besar di memori dan membuktikan bahwa pembukuan tetap seimbang, akun kas dan bank yang diawasi tidak pernah minus di hari mana pun, dan setiap akun ada. Buktinya menyimpan SHA-256 usulan dan buku besar. Kode persetujuan di pratinjau diturunkan dari sidik itu, jadi `apply` menolak apa pun yang berubah setelah Anda melihatnya.
+
+**Sidik file untuk keutuhan.** `preflight` mencatat SHA-256 setiap file sumber sebelum pekerjaan dimulai. `integrity` membandingkannya di akhir dan hanya menerima perbedaan yang dijelaskan oleh `apply` yang disetujui, lengkap dengan nama cadangannya.
+
+**Membaca berlapis.** `inventory --brief` memberi satu baris per sheet. `find` hanya mengembalikan baris yang cocok, berdasarkan teks, angka, atau rentang baris. `formulas` mempelajari apa yang biasa dirujuk setiap kolom laporan, nama buku atau kolom bank, lalu menampilkan sel yang merujuk milik kolom lain. `macros` membaca kode workbook bermakro langsung dari file, dengan membongkar wadah compound file dan aliran kodenya yang terkompresi, jadi tidak melibatkan Excel maupun pengaturan keamanannya.
+
+**Rencana yang bertahan antarsesi.** Rencana adalah file Markdown dengan bagian tetap dan tabel langkah. `plan --check` menolak ukuran selesai yang tidak bisa diukur, langkah tanpa penanggung jawab atau cek, dan langkah selesai tanpa bukti. `plan --status` meringkasnya menjadi kartu sekitar lima belas baris, sehingga sesi baru mulai dari rencana, bukan dari seluruh percakapan.
+
+**Mudah dibawa.** Metodenya Markdown biasa dalam format terbuka Agent Skills, dan mesinnya satu file Python 3.10+ dengan satu dependensi pihak ketiga. Pemasang hanya menyalin bagian ini ke folder yang dibaca tiap agent.
 
 ```
 fskill/
-├── SKILL.md              pintu masuk skill
-├── modules/core.md       metode: sembilan aturan wajib, delapan langkah
+├── SKILL.md              router
+├── modules/core.md       metode
+├── checks/               mesin cek dan padanan manualnya
 ├── references/           templat lembar bukti, SAK EP dan IFRS for SMEs, glosarium
-├── checks/               perintah cek beserta padanan manualnya
-├── templates/            pengaturan pengaman untuk Claude Code
+├── templates/            pengaturan pengaman untuk aplikasi agent
 ├── examples/             pembukuan contoh dengan kunci jawaban
 ├── docs/                 cara kerja, formulir umpan balik
 ├── evals/                kasus uji, penilai, hasil

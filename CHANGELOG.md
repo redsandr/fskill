@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 (2026-11-29)
+
+- The command that reads workbook code is now `macros`, named for what it does rather than for one case; `vba` still works as another name.
+- README in English and Indonesian: new Architecture section with a diagram of the four parts (router, method, check engine, state store) and the agent host around them, the check engine grouped by layer (read, verify, change, evidence, plan), and a Technical design section on read-only access, the run log, the evidence chain, proof before change, file fingerprints, reading in layers, plans across sessions and portability.
+- A unit test keeps the README's command count and architecture table equal to the engine's commands.
+
 ## 0.6.0 (2026-11-29)
 
 Lighter on tokens and time.

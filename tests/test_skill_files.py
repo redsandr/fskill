@@ -34,7 +34,7 @@ class SkillFiles(unittest.TestCase):
 
     def test_commands_named_in_docs_exist(self):
         parser_commands = {"inventory", "balance", "tie", "negative", "dupes", "mask", "evidence", "scale",
-                           "simulate", "calc", "integrity", "verify-report", "preflight", "find", "preview", "apply", "plan", "vba", "formulas"}
+                           "simulate", "calc", "integrity", "verify-report", "preflight", "find", "preview", "apply", "plan", "macros", "formulas"}
         source = (ROOT / "checks" / "fcheck.py").read_text(encoding="utf-8")
         for cmd in parser_commands:
             self.assertIn(f'add_parser("{cmd}"', source, cmd)
@@ -58,3 +58,21 @@ class SkillFiles(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReadmeMatchesEngine(unittest.TestCase):
+    """The README's command count and command lists come from the engine, not from memory."""
+
+    def commands(self):
+        source = (ROOT / "checks" / "fcheck.py").read_text(encoding="utf-8")
+        return set(re.findall(r'add_parser\("([\w-]+)"', source))
+
+    def test_command_count_and_layers(self):
+        cmds = self.commands()
+        for name in ("README.md", "README.id.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn(f"<h2>{len(cmds)}</h2>", text, f"{name}: command count in the key figures")
+            start = text.index("| Layer |") if name == "README.md" else text.index("| Lapisan |")
+            table = text[start:text.index("\n\n", start)]
+            listed = set(re.findall(r"`([\w-]+)`", table))
+            self.assertEqual(listed, cmds, f"{name}: architecture table lists every command once")
