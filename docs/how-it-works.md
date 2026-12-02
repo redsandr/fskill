@@ -108,7 +108,7 @@ For limits that Claude Code itself enforces (no editing of Excel files, writing 
 
 ## How fskill is tested
 
-Each version runs against **fictional cases**: the books of an invented coffee company with planted errors.
+Each version runs against **cases built from real problems**: the books of an invented coffee company with planted errors that follow real workbooks. The structure of the real files is kept and every name and amount is replaced.
 
 1. `evals/run.py prepare` builds a workspace per case and model, outside the repository, with ordinary-looking names.
 2. An AI agent gets a request the way a user would type it, without knowing it is being measured.

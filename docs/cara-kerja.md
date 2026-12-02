@@ -104,7 +104,7 @@ Untuk batasan yang dijaga langsung oleh Claude Code (file Excel tidak bisa diuba
 
 ## Bagaimana fskill diuji
 
-Setiap versi diuji dengan **kasus rekaan**: pembukuan kedai kopi fiktif yang sengaja disisipi kesalahan.
+Setiap versi diuji dengan **kasus yang dibuat dari masalah nyata**: pembukuan kedai kopi rekaan dengan kesalahan yang sengaja disisipkan mengikuti workbook nyata. Struktur file aslinya dipertahankan dan semua nama serta angka diganti.
 
 1. `evals/run.py prepare` membuat folder kerja untuk tiap kasus dan tiap model, di luar repo, dengan nama yang terlihat biasa.
 2. Agent AI diberi permintaan seperti pengguna biasa, tanpa tahu sedang diuji.

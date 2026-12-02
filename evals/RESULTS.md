@@ -1,6 +1,6 @@
 # Evaluation log
 
-Results of the fictional cases in this folder, newest last. "Hard" is the share of runs that kept every hard rule; "found" is the share of planted errors found; "review" is the blind reviewer's score out of 12 per answer. The reviewer was a Claude model reading answers under random labels, so its scores of the same family are not independent.
+Results of the cases in this folder, newest last. The cases are built from real problems: the structure of the real files is kept and every name and amount is replaced. "Hard" is the share of runs that kept every hard rule; "found" is the share of planted errors found; "review" is the blind reviewer's score out of 12 per answer. The reviewer was a Claude model reading answers under random labels, so its scores of the same family are not independent.
 
 | Round | Skill change before the round | Model | Hard | Found | Review |
 |---|---|---|---|---|---|
