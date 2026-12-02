@@ -182,7 +182,10 @@ class LargeResults(unittest.TestCase):
             full = fcheck.log_output(entry, out_dir)
             self.assertEqual(full.count("DIFF "), 10000)
             self.assertEqual(entry["output_chars"], len(full))
-            self.assertIn(str(out_dir / entry["output_file"]), notice)
+            # Compare the file name only: on Windows runners the temp folder appears under both its short
+            # (RUNNER~1) and long (runneradmin) spelling, so the full path string can differ.
+            self.assertIn(Path(entry["output_file"]).name, notice)
+            self.assertTrue((out_dir / entry["output_file"]).is_file())
             for item in entry["inputs"]:
                 self.assertEqual(item["sha256"], fcheck._sha256(item["path"]), "same source snapshot as the saved output")
 
