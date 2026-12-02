@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+Clearer results, complete records of large checks, and safer plan edits.
+
+- `balance`, `tie`, `negative` and `dupes` report `NOTHING TESTED` and exit 1 when no row was read (a source with only a header, or a filter that keeps nothing), and say which of the two it was. `--json` adds `coverage` and `tested`. When only one side of `tie` is empty, the output says its differences are missing keys, not amount disagreements.
+- Large results keep every line. Output longer than 500,000 characters is saved whole under `fskill-output/run-detail/`, tied to its log line by SHA-256, and `verify-report` reads it. `tie` shows the first 20 differences on screen and keeps the rest in the log (`--limit` changes the number).
+- `tie` compares composite keys exactly, marks blank keys as unresolved, requires a finite tolerance that is not negative, and treats NaN or Infinity amounts as unreadable.
+- `plan --edit` writes each edit once. Removing the last proposed task while approving the rest is saved, a removed task is never approved in the same edit, a task that already names evidence cannot be dropped, and `--add` and `--approve` are separate edits.
+- `preview` keeps the decimal setting that `simulate` proved.
+- The installer refuses a target that overlaps the source repository or skill, and replaces read-only files on Windows.
+- `evals/context_size.py` checks the size of the method text and that every rule anchor is present; `evals/run.py execute` accepts `--effort`.
+
 ## 1.1.1 (2026-11-30)
 
 Askboss holds to the to-do list more firmly, after tests on Haiku.
