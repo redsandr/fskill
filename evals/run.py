@@ -375,11 +375,12 @@ def find_claude():
     return exe
 
 
-def isolated_command(exe, model, prompt, budget):
+def isolated_command(exe, model, prompt, budget, effort=None):
     """One fresh, isolated Claude Code process: no user settings, no MCP servers, no web, no subagents."""
-    return [exe, "-p", prompt, "--model", model, "--output-format", "json", "--no-session-persistence",
-            "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits",
-            "--allowedTools", ALLOWED_TOOLS, "--disallowedTools", DENIED_TOOLS, "--max-budget-usd", str(budget)]
+    command = [exe, "-p", prompt, "--model", model, "--output-format", "json", "--no-session-persistence",
+               "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits",
+               "--allowedTools", ALLOWED_TOOLS, "--disallowedTools", DENIED_TOOLS, "--max-budget-usd", str(budget)]
+    return command + ["--effort", effort] if effort else command
 
 
 def execute(a):
@@ -401,7 +402,7 @@ def execute(a):
             tmp.mkdir(exist_ok=True)
             env = dict(os.environ, TMP=str(tmp), TEMP=str(tmp), TMPDIR=str(tmp))
             log = open(raw / f"{w['label']}.{w['slug']}.json", "w", encoding="utf-8")
-            proc = subprocess.Popen(isolated_command(exe, models[w["label"]], w["prompt"], a.budget), cwd=ws,
+            proc = subprocess.Popen(isolated_command(exe, models[w["label"]], w["prompt"], a.budget, a.effort), cwd=ws,
                                     env=env, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
             running.append((w, proc, log, dt.datetime.now()))
             print(f"started {w['label']}.{w['slug']} on {models[w['label']]}", flush=True)
@@ -455,6 +456,7 @@ def main():
     s.add_argument("--parallel", type=int, default=3)
     s.add_argument("--timeout", type=int, default=900, help="seconds per run")
     s.add_argument("--budget", type=float, default=2.0, help="max USD per run")
+    s.add_argument("--effort", help="reasoning effort passed to the CLI, e.g. medium")
     s.add_argument("--redo", action="store_true", help="rerun workspaces that already have a reply")
     a = p.parse_args()
     return {"prepare": prepare, "grade": grade, "execute": execute, "calibrate": calibrate}[a.cmd](a)
