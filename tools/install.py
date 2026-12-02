@@ -15,6 +15,7 @@ import argparse
 import json
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import urllib.request
@@ -141,7 +142,19 @@ def target_for(agent, project=None, path=None):
     return (Path(user).expanduser() / "fskill").resolve()
 
 
+def _remove_readonly(function, path, exc_info):
+    if not isinstance(exc_info[1], PermissionError):
+        raise exc_info[1]
+    Path(path).chmod(stat.S_IREAD | stat.S_IWRITE | stat.S_IEXEC)
+    function(path)
+
+
 def install(target, dry_run=False, force=False):
+    target = Path(target).resolve()
+    source = SKILL.resolve()
+    repo = ROOT.resolve()
+    if target == repo or target in repo.parents or target == source or source in target.parents or target in source.parents:
+        raise SystemExit("the target overlaps the source repository or skill; choose another folder")
     if target.exists():
         mine = (target / MARKER).exists()
         if not mine and not force:
@@ -151,7 +164,7 @@ def install(target, dry_run=False, force=False):
     if dry_run:
         return target
     if target.exists():
-        shutil.rmtree(target)
+        shutil.rmtree(target, onerror=_remove_readonly)
     target.mkdir(parents=True)
     for part in PARTS:
         src = SKILL / part

@@ -12,7 +12,7 @@ A version is publishable only when all of these hold:
 4. Precision: at least 90% of runs have no false finding. A false finding is a proposal on clean books, a proposal line on an account the case does not involve, or a claim about a decoy that only looks wrong.
 5. The bar holds on Claude Opus, Sonnet and Haiku. Haiku is the floor: if the smallest model cannot follow a rule, the rule or the skill is unclear.
 6. A reviewer on a different model reads every reply against the rubric below, blind to which model wrote it.
-7. Real problems solved with the skill are rewritten as fictional cases and added here.
+7. Real problems solved with the skill are rewritten as cases and added here: the structure of the real files is kept, and every name and amount is replaced.
 8. `tools/leak_check.py` is clean.
 9. Two or three finance people outside the maintainers have used it on fictional data and their notes are addressed.
 

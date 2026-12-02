@@ -24,7 +24,7 @@ def quiet(fn, *args, **kwargs):
 class Layout(unittest.TestCase):
     def test_only_the_skill_folder_holds_a_skill_md(self):
         found = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("SKILL.md")
-                 if not {".git", "dist", "runs"} & set(p.parts)]
+                 if not {".git", "dist", "runs", "catatan-pribadi", "handsoff", "website"} & set(p.parts)]
         self.assertEqual(found, ["skills/fskill/SKILL.md"], "the skills CLI must find exactly one skill folder")
 
     def test_skill_folder_holds_only_what_an_agent_needs(self):

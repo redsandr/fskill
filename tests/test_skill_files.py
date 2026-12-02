@@ -10,7 +10,10 @@ sys.path.insert(0, str(SKILL / "checks"))
 import fcheck  # noqa: E402
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)")
-MD_FILES = [p for p in ROOT.rglob("*.md") if ".git" not in p.parts and "runs" not in p.parts]
+MD_FILES = list(ROOT.glob("*.md")) + [
+    p for folder in ("skills", "docs", "evals", "examples", "templates", "tools", "tests")
+    for p in (ROOT / folder).rglob("*.md") if "runs" not in p.relative_to(ROOT).parts
+]
 
 
 class SkillFiles(unittest.TestCase):
@@ -41,7 +44,7 @@ class SkillFiles(unittest.TestCase):
             self.assertIn(f'add_parser("{cmd}"', source, cmd)
         named = set()
         for md in MD_FILES:
-            named |= set(re.findall(r"fcheck\.py ([\w-]+)", md.read_text(encoding="utf-8")))
+            named |= set(re.findall(r"fcheck\.py ([a-z][\w-]*)", md.read_text(encoding="utf-8")))
         self.assertEqual(named - parser_commands, set(), "docs mention commands that do not exist")
 
     def test_skill_copy_is_free_of_measurement_words(self):

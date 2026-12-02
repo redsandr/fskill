@@ -177,6 +177,30 @@ def cell(r, idx):
     return r[idx] if idx < len(r) else None
 
 
+def coverage_of(table, selected):
+    """How many rows a check could look at, and why it may have looked at none."""
+    total = len(table.rows)
+    state = "empty_source" if total == 0 else ("no_match" if selected == 0 else "ok")
+    return {"rows_in_source": total, "rows_selected": selected, "state": state}
+
+
+def coverage_note(name, cov):
+    """Why a source gave the check nothing to look at: no data rows at all, or a filter that kept none."""
+    if cov["state"] == "empty_source":
+        return f"{name} has no data rows (header only)"
+    if cov["state"] == "no_match":
+        return f"{name} has {cov['rows_in_source']} data row(s), but none passed the filter"
+    return ""
+
+
+def nothing_tested(*named):
+    """The line printed instead of a pass when no row was looked at. It cannot tell a source that is not
+    ready from a period that really had no transactions; only the user can say which."""
+    why = "; ".join(n for n in (coverage_note(name, cov) for name, cov in named) if n)
+    return (f"  NOTHING TESTED: {why}. No row was checked, so this is not a pass. "
+            "Whether the period truly had no transactions is for the user to say; this check cannot tell.")
+
+
 # ---------- parsing ----------
 
 def parse_amount(v, decimal_mark="auto"):
@@ -186,7 +210,8 @@ def parse_amount(v, decimal_mark="auto"):
     if isinstance(v, bool):
         return None
     if isinstance(v, (int, float, Decimal)):
-        return Decimal(str(v))
+        amount = Decimal(str(v))
+        return amount if amount.is_finite() else None
     s = str(v).strip()
     if s in ("", "-", "–", "—"):
         return ZERO
@@ -342,7 +367,9 @@ def cmd_balance(a):
     groups = OrderedDict()
     unreadable = []
     tot_d = tot_c = ZERO
+    selected = 0
     for rownum, r in t.where(a.where):
+        selected += 1
         if a.amount:
             v = parse_amount(cell(r, t.col(a.amount)), a.decimal)
             d, c = (v, ZERO) if v is not None and v >= 0 else (ZERO, -v if v is not None else None)
@@ -360,7 +387,9 @@ def cmd_balance(a):
         tot_d += d
         tot_c += c
     bad = [(k, g) for k, g in groups.items() if abs(g["debit"] - g["credit"]) > tol]
-    out = {"file": a.file, "sheet": t.sheet, "entries": len(groups), "total_debit": fmt(tot_d),
+    cov = coverage_of(t, selected)
+    out = {"file": a.file, "sheet": t.sheet, "coverage": cov, "tested": selected > 0,
+           "entries": len(groups), "total_debit": fmt(tot_d),
            "total_credit": fmt(tot_c), "difference": fmt(tot_d - tot_c),
            "unbalanced": [{"id": k, "debit": fmt(g["debit"]), "credit": fmt(g["credit"]),
                            "difference": fmt(g["debit"] - g["credit"]), "rows": g["rows"]} for k, g in bad],
@@ -374,24 +403,32 @@ def cmd_balance(a):
             print(f"  UNBALANCED {u['id']}: debit {u['debit']}, credit {u['credit']}, difference {u['difference']}, rows {u['rows']}")
         if unreadable:
             print(f"  UNREADABLE amounts on rows {unreadable}")
-        if not bad and not unreadable:
+        if not out["tested"]:
+            print(nothing_tested((a.file, cov)))
+        elif not bad and not unreadable:
             print("  All entries balance.")
-    return 1 if bad or unreadable else 0
+    return 1 if bad or unreadable or not out["tested"] else 0
 
 
 def _side(spec, key, value, where, header_row, decimal):
     path, sheet = split_source(spec)
     keys = [k.strip() for k in key.split(",") if k.strip()]
     t = Table(path, sheet, header_row, (*keys, value))
+    if not keys:
+        raise DataError("give at least one nonempty key column")
     kcs, vc = [t.col(k) for k in keys], t.col(value)
     totals, rows, unreadable = defaultdict(lambda: ZERO), defaultdict(list), defaultdict(list)
-    labels = {}
+    labels, missing_keys = {}, defaultdict(list)
+    selected = 0
     for rownum, r in t.where(where):
+        selected += 1
         parts = []
         for kc in kcs:
             raw = cell(r, kc)
             parts.append(raw.date() if isinstance(raw, dt.datetime) else raw)
-        k = " | ".join(_norm(p) for p in parts)
+        k = tuple(_norm(p) for p in parts)
+        if any(not part for part in k):
+            missing_keys[k].append(rownum)
         labels.setdefault(k, " | ".join(str(p).strip() if p is not None else "" for p in parts))
         v = parse_amount(cell(r, vc), decimal)
         if v is None:
@@ -399,20 +436,23 @@ def _side(spec, key, value, where, header_row, decimal):
             continue
         totals[k] += v
         rows[k].append(rownum)
-    return t, totals, rows, labels, unreadable
+    return t, totals, rows, labels, unreadable, missing_keys, selected
 
 
 def cmd_tie(a):
     tol = Decimal(str(a.tolerance))
-    lt, lsum, lrows, llab, lbad = _side(a.left, a.left_key, a.left_value, a.left_where, a.left_header_row, a.decimal)
-    rt, rsum, rrows, rlab, rbad = _side(a.right, a.right_key, a.right_value, a.right_where, a.right_header_row, a.decimal)
+    lt, lsum, lrows, llab, lbad, lmissing, lsel = _side(a.left, a.left_key, a.left_value, a.left_where, a.left_header_row, a.decimal)
+    rt, rsum, rrows, rlab, rbad, rmissing, rsel = _side(a.right, a.right_key, a.right_value, a.right_where, a.right_header_row, a.decimal)
+    lcov, rcov = coverage_of(lt, lsel), coverage_of(rt, rsel)
     keys = dict.fromkeys([*llab, *rlab])
     diffs, matched, unresolved = [], [], []
     for k in keys:
         label = llab.get(k) or rlab.get(k) or ""
-        if k in lbad or k in rbad:
+        if k in lbad or k in rbad or k in lmissing or k in rmissing:
             unresolved.append({"key": label, "unreadable_left_rows": lbad.get(k, []),
                                "unreadable_right_rows": rbad.get(k, [])})
+            if k in lmissing or k in rmissing:
+                unresolved[-1].update(missing_key_left_rows=lmissing.get(k, []), missing_key_right_rows=rmissing.get(k, []))
             continue
         lv, rv = lsum.get(k), rsum.get(k)
         if lv is not None and rv is not None and abs(lv - rv) <= tol:
@@ -423,17 +463,22 @@ def cmd_tie(a):
                           "difference": fmt((lv or ZERO) - (rv or ZERO)),
                           "left_rows": lrows.get(k, []), "right_rows": rrows.get(k, [])})
     out = {"left_total": fmt(sum(lsum.values(), ZERO)), "right_total": fmt(sum(rsum.values(), ZERO)),
+           "coverage": {"left": lcov, "right": rcov}, "tested": bool(lsel and rsel),
            "keys": len(keys), "differences": diffs, "matched": matched, "unresolved": unresolved,
-           "totals_incomplete": bool(unresolved),
+           "totals_incomplete": bool(lbad or rbad),
+           "matching_incomplete": bool(unresolved),
            "unreadable_left_rows": sorted(n for group in lbad.values() for n in group),
            "unreadable_right_rows": sorted(n for group in rbad.values() for n in group)}
     if a.json:
         print(json.dumps(out, indent=2, ensure_ascii=False))
     else:
-        total_label = "partial total" if unresolved else "total"
+        total_label = "partial total" if lbad or rbad else "total"
         print(f"left {a.left} {total_label} {out['left_total']} | right {a.right} {total_label} {out['right_total']} | {len(keys)} keys")
-        for d in diffs:
-            print(f"  DIFF {d['key']}: left {d['left']}, right {d['right']}, difference {d['difference']}")
+        for index, d in enumerate(diffs):
+            line = f"  DIFF {d['key']}: left {d['left']}, right {d['right']}, difference {d['difference']}"
+            (print if index < a.limit else detail)(line)
+        if len(diffs) > a.limit:
+            print(f"  {len(diffs) - a.limit} more difference(s); details are kept in the run log. Narrow the keys or raise --limit.")
         if matched and a.show_matched:
             for m in matched:
                 print(f"  same {m['key']}: {m['amount']}")
@@ -441,12 +486,25 @@ def cmd_tie(a):
             print(f"  {len(matched)} key(s) agree; their amounts are kept in the run log (--show-matched prints them)")
             for m in matched:
                 detail(f"  same {m['key']}: {m['amount']}")
-        for item in unresolved:
-            print(f"  UNRESOLVED {item['key']}: unreadable amounts in left rows {item['unreadable_left_rows']}, "
-                  f"right rows {item['unreadable_right_rows']}")
-        if not diffs and not unresolved:
+        for index, item in enumerate(unresolved):
+            line = (f"  UNRESOLVED {item['key']}: unreadable amounts in left rows {item['unreadable_left_rows']}, "
+                    f"right rows {item['unreadable_right_rows']}; missing keys in left rows "
+                    f"{item.get('missing_key_left_rows', [])}, right rows {item.get('missing_key_right_rows', [])}")
+            (print if index < a.limit else detail)(line)
+        if len(unresolved) > a.limit:
+            print(f"  {len(unresolved) - a.limit} more unresolved key(s); details are kept in the run log. Narrow the keys or raise --limit.")
+        if not out["tested"]:
+            empty = [(f"{side} {name}", cov) for side, name, cov in (("left", a.left, lcov), ("right", a.right, rcov))
+                     if cov["rows_selected"] == 0]
+            if len(empty) == 2:
+                print(nothing_tested(*empty))
+            else:
+                other = "right" if empty[0][0].startswith("left") else "left"
+                print(f"  ONE SIDE EMPTY: {coverage_note(*empty[0])}. Every key on the {other} side is reported as "
+                      "missing on the empty side, so these differences do not show the sources disagree on amounts.")
+        elif not diffs and not unresolved:
             print("  Both sides agree.")
-    return 1 if diffs or unresolved else 0
+    return 1 if diffs or unresolved or not out["tested"] else 0
 
 
 def cmd_negative(a):
@@ -455,10 +513,12 @@ def cmd_negative(a):
     wanted = [w.strip().lower() for w in (a.accounts or "").split(",") if w.strip()]
     tol = Decimal(str(a.tolerance))
     lines, unreadable = defaultdict(list), []
+    selected = 0
     for rownum, r in t.where(a.where):
         acct = str(cell(r, ac)).strip() if cell(r, ac) is not None else ""
         if wanted and not any(acct.lower() == w or (w.endswith("*") and acct.lower().startswith(w[:-1])) for w in wanted):
             continue
+        selected += 1
         d = parse_date(cell(r, dc))
         if a.amount:
             v = parse_amount(cell(r, t.col(a.amount)), a.decimal)
@@ -486,7 +546,9 @@ def cmd_negative(a):
                           "ending": fmt(bal), "lines": len(ls)})
         summary.append({"account": acct, "lowest": fmt(low[2]), "lowest_date": str(low[0]), "lowest_row": low[1],
                         "ending": fmt(bal), "lines": len(ls)})
-    out = {"accounts_checked": len(lines), "negative": found, "balances": summary, "unreadable_rows": unreadable}
+    cov = coverage_of(t, selected)
+    out = {"coverage": cov, "tested": selected > 0, "accounts_checked": len(lines), "negative": found,
+           "balances": summary, "unreadable_rows": unreadable}
     if a.json:
         print(json.dumps(out, indent=2, ensure_ascii=False))
     else:
@@ -496,12 +558,14 @@ def cmd_negative(a):
                   f"balance {f['balance_then']}), lowest {f['lowest']} on {f['lowest_date']}, ending {f['ending']}")
         if unreadable:
             print(f"  UNREADABLE date or amount on rows {unreadable}")
-        if not found and not unreadable:
+        if not out["tested"]:
+            print(nothing_tested((a.file, cov)))
+        elif not found and not unreadable:
             print("  No account goes negative.")
         for s in summary:
             print(f"  {s['account']}: lowest {s['lowest']} on {s['lowest_date']} (row {s['lowest_row']}), "
                   f"ending {s['ending']}")
-    return 1 if found or unreadable else 0
+    return 1 if found or unreadable or not out["tested"] else 0
 
 
 def cmd_dupes(a):
@@ -509,7 +573,9 @@ def cmd_dupes(a):
     t = Table(a.file, a.sheet, a.header_row, cols)
     idx = [t.col(c) for c in cols]
     groups = defaultdict(list)
+    selected = 0
     for rownum, r in t.where(a.where):
+        selected += 1
         key = []
         for i in idx:
             v = cell(r, i)
@@ -518,15 +584,18 @@ def cmd_dupes(a):
             key.append(str(d) if d else (str(n.normalize()) if n is not None else _norm(v)))
         groups[tuple(key)].append(rownum)
     found = [{"values": dict(zip(cols, k)), "rows": rows} for k, rows in groups.items() if len(rows) > 1]
+    cov = coverage_of(t, selected)
     if a.json:
-        print(json.dumps({"groups": found}, indent=2, ensure_ascii=False))
+        print(json.dumps({"coverage": cov, "tested": selected > 0, "groups": found}, indent=2, ensure_ascii=False))
     else:
         print(f"{a.file} :: {t.sheet}: rows sharing the same {', '.join(cols)}")
         for f in found:
             print(f"  POSSIBLE DUPLICATE rows {f['rows']}: {f['values']}")
-        if not found:
+        if not selected:
+            print(nothing_tested((a.file, cov)))
+        elif not found:
             print("  None.")
-    return 1 if found else 0
+    return 1 if found or not selected else 0
 
 
 def mask_name(name):
@@ -751,7 +820,7 @@ def cmd_simulate(a):
                                      "header_row": led.header_idx + 1,
                                      "columns": {"account": a.account, "debit": a.debit, "credit": a.credit,
                                                  "date": a.date, "branch": a.branch},
-                                     "where": a.where or [],
+                                     "where": a.where or [], "decimal": a.decimal,
                                      "ledger_before": out["ledger_before"], "proposal": out["proposal"],
                                      "ledger_after": out["ledger_after"], "affected": affected, "notes": notes},
                                     indent=2, ensure_ascii=False), encoding="utf-8")
@@ -857,6 +926,8 @@ def cmd_evidence(a):
 # ---------- run log, integrity, evidence chain ----------
 
 LOG_NAME = "run-log.jsonl"
+LOG_INLINE_CAP = 500000      # characters of output kept on the log line itself
+DETAIL_DIR = "run-detail"    # whole outputs longer than the cap, one file per run
 BASELINE_NAME = "sources.sha256.json"
 NOT_TRACING = {"mask", "scale", "evidence", "integrity", "verify-report", "preflight", "preview", "apply", "plan",
                "macros", "vba", "formulas"}
@@ -921,14 +992,53 @@ def write_log(a, argv, code, output, result=None):
             q = Path(p)
             if q.is_file():
                 files.append({"path": str(q.resolve()), "sha256": _sha256(q)})
-        entry = {"time": dt.datetime.now().isoformat(timespec="seconds"), "cmd": a.cmd, "argv": argv,
-                 "inputs": files, "exit": code, "output": output[:500000]}
+        now = dt.datetime.now()
+        entry = {"time": now.isoformat(timespec="seconds"), "cmd": a.cmd, "argv": argv,
+                 "inputs": files, "exit": code, "output": output[:LOG_INLINE_CAP],
+                 "output_truncated": len(output) > LOG_INLINE_CAP}
+        saved = None
+        if entry["output_truncated"]:
+            # The log line keeps the start; the whole output goes to its own file, tied to this line by its hash.
+            data = output.encode("utf-8")
+            digest = hashlib.sha256(data).hexdigest()
+            try:
+                folder = out_dir / DETAIL_DIR
+                folder.mkdir(exist_ok=True)
+                saved = folder / f"{now:%Y%m%dT%H%M%S}-{a.cmd}-{digest[:8]}.txt"
+                saved.write_bytes(data)
+                entry.update(output_file=f"{DETAIL_DIR}/{saved.name}", output_sha256=digest, output_chars=len(output))
+            except OSError as e:
+                saved = None
+                print(f"WARNING: could not save the full output: {e}", file=sys.stderr)
         if result is not None:
             entry["result"] = result
         with open(out_dir / LOG_NAME, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        return saved
     except OSError as e:
         print(f"WARNING: could not write the run log: {e}", file=sys.stderr)
+
+
+def log_output(entry, out_dir):
+    """The whole output of a logged run: inline, or from the file its log line points to (checked by hash)."""
+    name = entry.get("output_file")
+    inline = entry.get("output", "")
+    if not name:
+        return inline
+    parts = Path(name).parts
+    if Path(name).is_absolute() or ".." in parts:
+        problem = "points outside the output folder"
+    else:
+        try:
+            data = (Path(out_dir) / name).read_bytes()
+            if hashlib.sha256(data).hexdigest() == entry.get("output_sha256"):
+                return data.decode("utf-8")
+            problem = "has changed since it was written"
+        except OSError:
+            problem = "is missing"
+    print(f"WARNING: the full output of a {entry.get('cmd')} run ({name}) {problem}; "
+          f"figures past the first {len(inline)} characters cannot be traced.", file=sys.stderr)
+    return inline
 
 
 def source_files(folder):
@@ -1186,7 +1296,7 @@ def trace_report(sheet):
                 continue
     for e in log:
         if e.get("cmd") not in NOT_TRACING and e.get("cmd") != "calc" and e.get("exit") in (0, 1):
-            _numbers_in(e.get("output", ""), levels["check"])
+            _numbers_in(log_output(e, out_dir), levels["check"])
     if out_dir.is_dir():
         for p in out_dir.iterdir():
             if p.is_file() and p != sheet and p.name not in (LOG_NAME, BASELINE_NAME) \
@@ -1429,9 +1539,18 @@ def preview_path(ledger):
 def cmd_preview(a):
     """A full copy of the ledger with the proposed rows added and highlighted, for the user to open and check."""
     proof = _proven(a.proposal)
+    decimal = proof.get("decimal", "auto")
+    if a.decimal == "auto":
+        a.decimal = decimal
     ledger = _ledger_checked(proof)
     led = Table(str(ledger), proof["sheet"], proof["header_row"], ())
     prop, pc = _proposal_table(a.proposal)
+    if a.decimal != decimal:
+        for table, columns in ((led, [led.col(proof["columns"][name]) for name in ("debit", "credit")]),
+                               (prop, [pc["debit"], pc["credit"]])):
+            for rownum, row in table.rows:
+                if any(parse_amount(cell(row, col), decimal) != parse_amount(cell(row, col), a.decimal) for col in columns):
+                    raise DataError(f"decimal override changes an amount at row {rownum}; run simulate again")
     rows = _new_rows(proof, prop, pc, led, a.decimal, a.id_column)
     out = preview_path(ledger)
     out.parent.mkdir(exist_ok=True)
@@ -1700,11 +1819,13 @@ def _step_numbers(spec, available):
 def plan_edit(path, approve=None, drop=None, add=None, quote=None, today=None):
     """Change a plan's step table the way the user asked: approve or drop steps, or add a proposed step.
 
+    Every change is made in memory and the plan is written once, so a refused edit leaves it untouched.
     Approval sets the chosen proposed steps to todo and records the date, the user's words and the steps
-    under the approval heading, so the plan always shows what was approved and by whom."""
+    under the approval heading, so the plan always shows what was approved and by whom. A step dropped in
+    the same edit is never approved, and a step added in an edit is never covered by that edit's approval."""
     path = Path(path)
     text = path.read_text(encoding="utf-8-sig")
-    lang, _, steps = plan_steps(path)
+    lang, _, _ = plan_steps(path)
     word = STATUS_WORD[lang]
     lines = text.split("\n")
     head = next((i for i, l in enumerate(lines) if l.strip() == f"## {PLAN_HEADINGS[lang][4]}"), None)
@@ -1712,54 +1833,72 @@ def plan_edit(path, approve=None, drop=None, add=None, quote=None, today=None):
         raise DataError(f"the plan has no '{PLAN_HEADINGS[lang][4]}' section")
     end = next((i for i in range(head + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
     table = [i for i in range(head + 1, end) if lines[i].strip().startswith("|")]
-    rows = [i for i in table[2:] if lines[i].strip("| -")]
+    if len(table) < 2:
+        raise DataError("the plan needs its step table header")
     numbers = {}
-    for i in rows:
+    for i in table[2:]:
         cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
         if cells and cells[0].isdigit():
+            if int(cells[0]) in numbers:
+                raise DataError(f"step number {cells[0]} appears twice in the plan")
             numbers[int(cells[0])] = i
+    if add and approve:
+        raise DataError("add the proposed step first, then approve the updated list in a separate edit")
+    if approve and not (quote and quote.strip()):
+        raise DataError("give the user's own words with --quote, so the approval can be traced")
+    for value in add or ():
+        if any(ch in value for ch in ("|", "\n", "\r")):
+            raise DataError("step text must be one line without '|'")
+    dropped = _step_numbers(drop, numbers) if drop else set()
+    chosen = _step_numbers(approve, numbers) if approve else set()
     changed = []
 
-    def set_status(n, status):
+    def row(n):
         cells = [c.strip() for c in lines[numbers[n]].strip().strip("|").split("|")]
-        cells += [""] * (7 - len(cells))
+        return cells + [""] * (7 - len(cells))
+
+    kept = [n for n in sorted(dropped) if row(n)[6]]
+    if kept:
+        raise DataError(f"step {', '.join(map(str, kept))} already names evidence ({row(kept[0])[6]}) and cannot be dropped; "
+                        "keep it, or add a new step that supersedes it and tell the user why")
+
+    def set_status(n, status):
+        cells = row(n)
         cells[5] = word[status]
         lines[numbers[n]] = "| " + " | ".join(cells) + " |"
 
-    if drop:
-        for n in sorted(_step_numbers(drop, numbers)):
-            set_status(n, "dropped")
-            changed.append(n)
+    for n in sorted(dropped):
+        set_status(n, "dropped")
+        changed.append(n)
     if add:
         task, who, check, done = add
         n = max(numbers, default=0) + 1
-        row = f"| {n} | {task} | {who} | {check} | {done} | {word['proposed']} | |"
-        at = (rows[-1] if rows else table[1]) + 1
-        lines.insert(at, row)
+        at = (max(numbers.values()) if numbers else table[1]) + 1
+        lines.insert(at, f"| {n} | {task} | {who} | {check} | {done} | {word['proposed']} | |")
         changed.append(n)
     if approve:
-        if not quote:
-            raise DataError("give the user's own words with --quote, so the approval can be traced")
-        chosen = _step_numbers(approve, numbers)
-        current = {int(s[0]): s[5] for s in steps if s[0].isdigit()}
-        approved = sorted(n for n in chosen if current.get(n) == "proposed")
+        # Status is read from the table as edited above, so a step dropped here cannot come back.
+        approved = sorted(n for n in chosen if STATUSES.get(row(n)[5].lower()) == "proposed")
+        if not approved and not changed:
+            raise DataError("none of those steps is proposed; nothing to approve")
+        # Removing the last proposed steps while approving "the rest" is valid: the removal is kept and
+        # no approval is recorded, because no step was left to approve.
         for n in approved:
             set_status(n, "todo")
-        if not approved:
-            raise DataError("none of those steps is proposed; nothing to approve")
-        heading = "### Persetujuan to-do" if lang == "id" else "### To-do approval"
-        label = "tugas" if lang == "id" else "steps"
-        entry = f"- {today or dt.date.today().isoformat()} | \"{quote}\" | {label} {', '.join(map(str, approved))}"
-        if heading in lines:
-            at = lines.index(heading) + 1
-            while at < len(lines) and lines[at].startswith("- "):
-                at += 1
-            lines.insert(at, entry)
-        else:
-            while lines and not lines[-1].strip():
-                lines.pop()
-            lines += ["", heading, entry, ""]
-        changed += approved
+        if approved:
+            heading = "### Persetujuan to-do" if lang == "id" else "### To-do approval"
+            label = "tugas" if lang == "id" else "steps"
+            entry = f"- {today or dt.date.today().isoformat()} | {json.dumps(quote, ensure_ascii=False)} | {label} {', '.join(map(str, approved))}"
+            if heading in lines:
+                at = lines.index(heading) + 1
+                while at < len(lines) and lines[at].startswith("- "):
+                    at += 1
+                lines.insert(at, entry)
+            else:
+                while lines and not lines[-1].strip():
+                    lines.pop()
+                lines += ["", heading, entry, ""]
+            changed += approved
     path.write_text("\n".join(lines), encoding="utf-8")
     return changed
 
@@ -2128,6 +2267,7 @@ def main(argv=None):
         s.add_argument(f"--{side}-where", action="append")
         s.add_argument(f"--{side}-header-row", type=int)
     s.add_argument("--tolerance", type=float, default=0.5)
+    s.add_argument("--limit", type=int, default=20, help="most differences and unresolved keys to print; the run log keeps detail")
     s.add_argument("--show-matched", action="store_true", help="also print every key that agrees")
     common(s, header=False)
 
@@ -2262,12 +2402,20 @@ def main(argv=None):
     _DETAIL.clear()
     try:
         with contextlib.redirect_stdout(tee):
+            if a.cmd == "tie" and a.limit < 1:
+                raise DataError("limit must be positive")
+            if hasattr(a, "tolerance"):
+                tolerance = Decimal(str(a.tolerance))
+                if not tolerance.is_finite() or tolerance < ZERO:
+                    raise DataError("tolerance must be finite and nonnegative")
             code = handler(a)
     except DataError as e:
         print(f"ERROR: {e}", file=sys.stderr)
         code = 2
     log_text = tee.text() + ("\n".join(_DETAIL) + "\n" if _DETAIL else "")
-    write_log(a, list(argv if argv is not None else sys.argv[1:]), code, log_text, getattr(a, "_result", None))
+    saved = write_log(a, list(argv if argv is not None else sys.argv[1:]), code, log_text, getattr(a, "_result", None))
+    if saved:
+        print(f"NOTE: the full output ({len(log_text)} characters) is kept in {saved}", file=sys.stderr)
     return code
 
 
