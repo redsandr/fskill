@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-02)
 
 Clearer results, complete records of large checks, and safer plan edits.
 
