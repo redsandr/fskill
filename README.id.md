@@ -2,32 +2,38 @@
 
 # fskill
 
-**Cek pembukuan Excel atau CSV dengan agent AI, lalu lihat dari mana angkanya berasal.**
+**Temukan di mana angka di pembukuan Excel atau CSV-mu bermasalah, dan lihat baris sumber di balik setiap jawaban.**
 
-Pakai fskill saat saldo terlihat janggal, dua laporan berbeda, atau timmu mau pindah ke workbook baru. Berikan file dan ajukan pertanyaan dengan bahasa sehari-hari. Kamu mendapat jawaban singkat, baris sumber yang bisa diperiksa, dan lembar bukti yang bisa dibagikan ke peninjau atau atasan.
+fskill adalah skill untuk agent AI seperti Claude Code, Codex, dan ChatGPT. Berikan buku besar, mutasi bank, atau workbook, lalu bertanya dengan bahasa sehari-hari. Kamu mendapat jawaban singkat, baris sumbernya, koreksi yang sudah diuji agent terhadap buku besar, dan lembar bukti yang bisa diperiksa peninjau. Secara rancangan, agent tidak mengubah apa pun di file-mu sebelum kamu menyetujui pratinjau koreksinya.
 
-[Yang baru](#yang-baru) · [Lihat demo](#demo) · [Coba dengan data contoh](#mulai-cepat) · [Hasil uji](#hasil-uji) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
+[Coba showcase interaktif](https://redsandr.github.io/fskill-showcase/) · [Lihat cara kerjanya](#lihat-cara-kerjanya) · [Coba dalam 5 menit](#coba-dalam-5-menit) · [Bukti](#bukti) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
 
-## Yang baru
+## Untuk siapa
 
-Di **1.2.0**, pemeriksaan memberi tahu bila tidak ada yang dibaca: sumber yang hanya berisi header atau filter yang tidak meloloskan baris kini tertulis NOTHING TESTED dan keluar dengan kode 1. Hasil besar disimpan utuh di `fskill-output/run-detail/` sementara layar menampilkan 20 baris pertama, rekonsiliasi membandingkan kunci gabungan secara tepat, edit rencana disimpan sekaligus, dan installer tidak akan menimpa sumbernya sendiri. Di **1.1.1**, Askboss tetap berpegang pada daftar itu walaupun kamu minta langsung dibereskan, hanya menganggap "setuju" yang jelas sebagai persetujuan, dan mencatat edit serta persetujuanmu di rencana. Di **1.1.0**, setelah membaca file Askboss mulai menyerahkan draf daftar tugas, bukan langsung bekerja atau bertanya berkali-kali. Ubah, hapus, atau tambah tugas dengan bahasamu sendiri, lalu setujui; hanya tugas yang disetujui yang dijalankan. Di **1.0.0**, Askboss mempertahankan cakupan yang disepakati saat periode tutup buku berubah, dan pemeriksaan rekonsiliasi mulai menandai nominal yang gagal dibaca.
+**Cocok untuk** staf keuangan dan akuntansi, serta orang yang meninjau pekerjaan mereka, saat pertanyaannya "kenapa saldo ini minus?", "kenapa dua laporan ini berbeda?", atau "tim sudah bisa pindah ke workbook baru belum?". fskill membaca file Excel (`.xlsx`, `.xlsm`) dan CSV.
 
-Setiap pratinjau koreksi kini punya kode persetujuan sendiri. Kalau masih memegang pratinjau dari versi lama, buat ulang dan setujui pratinjau yang baru sebelum menerapkan koreksi. [Changelog](CHANGELOG.md#120-2026-12-02) · [Rilis dan zip pemasangan](https://github.com/redsandr/fskill/releases/tag/v1.2.0)
+**Tidak untuk** bantuan coding umum, nasihat investasi pribadi, atau pelaporan pajak. Kalau sebuah transaksi mungkin berpajak, fskill menyebut pajaknya dan mengarahkanmu ke konsultan; fskill tidak pernah memutuskannya.
 
-## Yang kamu dapat
+## Kenapa dipakai
 
-- **Temuan yang bisa diperiksa.** Lihat file, sheet, atau baris sumber di balik jawabannya.
-- **Pratinjau jika perlu koreksi.** Agent menunjukkan usulan jurnal dan dampaknya pada saldo. Dalam alur koreksi fskill, agent meminta kamu menyetujui pratinjaunya sebelum menerapkan koreksi.
-- **Lembar bukti.** Isinya daftar file, pemeriksaan, temuan, dan hal yang masih perlu dikonfirmasi supaya orang lain bisa meninjau hasilnya.
-- **Askboss untuk target luas.** Ketik `fskill askboss: …` dan agent membaca file, lalu memberimu daftar tugas untuk diubah dan disetujui sebelum ada pekerjaan yang dimulai. [Cara kerja](docs/cara-kerja.md#askboss-daftar-tugas-disetujui-dulu).
+- **Setiap angka ada sumbernya.** Jawaban menyebut file, sheet, dan baris, atau pemeriksaan yang menghasilkannya. Angka yang tidak bisa ditelusuri dilaporkan sebagai belum diketahui.
+- **Koreksi diuji sebelum kamu melihatnya.** Agent mengusulkan jurnal baru bertanggal, mengujinya terhadap buku besar, dan menunjukkan saldo sebelum dan sesudah. Agent tidak mengedit entri yang sudah terposting.
+- **Kendali tetap di tanganmu.** Tidak ada yang diterapkan sebelum kamu menyetujui pratinjau, dan file asli dicadangkan lebih dulu. Untuk pekerjaan luas, **Askboss** memberimu daftar tugas untuk diubah dan disetujui sebelum ada pekerjaan yang dimulai.
+- **Orang lain bisa meninjaunya.** Lembar bukti berisi daftar file, pemeriksaan, temuan, dan hal yang masih perlu dikonfirmasi.
 
-## Demo
+## Lihat cara kerjanya
 
-Kelima demo memakai data fiktif. Semua bisa dirender ulang dengan `python tools/demos/render_all.py`.
+Demo memakai workbook yang dibuat dari masalah keuangan nyata, dengan semua nama dan angka diganti. Teks di layar berbahasa Indonesia. Semua bisa dirender ulang dengan `python tools/demos/render_all.py`.
 
-### Askboss: tanya dulu sebelum mengubah
+### Dapat jawaban sebelum rapat
 
-“Bantu persiapkan tutup buku November.” Tanpa Askboss, setiap rekomendasi AI di-OK-kan, file membengkak jadi 14 sheet dan 2.300 rumus, dan pemiliknya tidak lagi paham filenya sendiri. Dengan Askboss, agent membaca file dulu lalu menyerahkan draf daftar tugas; belum ada yang dikerjakan. Pengguna menghapus satu tugas, menambah cek kas kecil, dan menyerahkan pajak ke konsultan, lalu menyetujui. Hanya tugas yang disetujui yang dijalankan, satu per satu, dan file Excel tetap belum diubah.
+“Tolong beresin file Excel ini, sebentar lagi ada rapat.” Demo membandingkan saran umum dari chat AI biasa dengan fskill, yang mencocokkan buku besar dan rekap kasir lalu menunjuk penjualan 14 Mei yang tercatat dua kali beserta kedua jurnalnya. Usulan pembalikan menunggu persetujuan.
+
+![Spreadsheet menyorot dua baris penjualan yang sama. Chat AI biasa memberi saran umum, sedangkan terminal fskill menunjuk jurnal JU-0302 dan JU-0303 senilai Rp5.760.000 dan menunggu persetujuan.](assets/demo-meeting.gif)
+
+### Askboss: daftar tugas sebelum ada pekerjaan
+
+“Bantu persiapkan tutup buku November.” Tanpa Askboss, setiap rekomendasi AI di-OK-kan, file membengkak jadi 14 sheet dan 2.300 rumus, dan pemiliknya tidak lagi paham filenya sendiri. Dengan Askboss, agent membaca file dulu lalu menyerahkan draf daftar tugas; belum ada yang dikerjakan. Pengguna menghapus satu tugas, menambah cek kas kecil, dan menyerahkan pajak ke konsultan, lalu menyetujui. Hanya tugas yang disetujui yang dijalankan, satu per satu, dan file Excel tetap belum diubah. [Cara kerja Askboss](docs/cara-kerja.md#askboss-daftar-tugas-disetujui-dulu).
 
 ![Dua babak: tanpa Askboss file Excel jadi padat dan membingungkan; dengan Askboss agent menyerahkan daftar tugas, pengguna mengedit dan menyetujuinya, dan hanya tugas yang disetujui yang dijalankan sementara file tetap belum diubah.](assets/demo-askboss.gif)
 
@@ -37,29 +43,29 @@ Bukti KK-017 senilai Rp250.000 ada di baris 18 log kas kecil dan belum masuk buk
 
 ![Agent menelusuri bukti kas kecil yang hilang, menguji jurnal koreksi, dan menunggu persetujuan.](assets/demo.gif)
 
-### Menyiapkan bahan rapat
-
-“Tolong beresin file Excel ini, sebentar lagi ada rapat.” Demo membandingkan saran umum dari chat AI biasa dengan fskill, yang mencocokkan buku besar dan rekap kasir lalu menunjuk penjualan 14 Mei yang tercatat dua kali beserta kedua jurnalnya. Usulan pembalikan menunggu persetujuan.
-
-![Spreadsheet menyorot dua baris penjualan yang sama. Chat AI biasa memberi saran umum, sedangkan terminal fskill menunjuk jurnal JU-0302 dan JU-0303 senilai Rp5.760.000 dan menunggu persetujuan.](assets/demo-meeting.gif)
-
-### Membatasi isi workbook yang masuk ke chat
-
-Sheet penjualan harian berisi 180 baris. fskill menampilkan ringkasan tiap sheet, melaporkan lima total yang cocok dan satu selisih, lalu membuka baris sumber yang menjelaskan selisih itu. Meter **16% ke 20%** menggambarkan sisa ruang konteks dalam simulasi. Untuk pemakaian yang diukur, lihat [hasil uji](#hasil-uji).
-
-![Saat semua baris masuk ke chat, meter simulasi turun ke 16%. Dengan ringkasan per sheet dan satu baris sumber, sisa ruang konteks 20%.](assets/demo-context.gif)
-
 ### Pindah ke file Excel baru
 
 “File Excel lama berat. Bisa bantu tim pindah ke file baru tanpa bikin angka laporan berubah?” fskill mengusulkan ukuran selesai dan memecah pekerjaan jadi beberapa tugas. Setelah staf setuju dengan rencananya, agent menemukan penjualan 14 Februari senilai Rp4.330.500 yang belum masuk. Pratinjau hasil perbaikan cocok untuk keenam total per bulan dan cabang. Di akhir contoh, staf mencatat keputusan untuk pindah.
 
 ![Dalam satu tampilan terminal, rencana bergerak dari persetujuan ke pemeriksaan, uji ulang, dan keputusan staf untuk pindah.](assets/demo-terminal-migration.gif)
 
-[Coba dengan file fiktif yang sama](#mulai-cepat).
+### Membatasi isi workbook yang masuk ke chat
+
+Sheet penjualan harian berisi 180 baris. fskill menampilkan ringkasan tiap sheet, melaporkan lima total yang cocok dan satu selisih, lalu membuka baris sumber yang menjelaskan selisih itu. Meter **16% ke 20%** menggambarkan sisa ruang konteks dalam simulasi. Untuk pemakaian yang diukur, lihat [bukti](#bukti).
+
+![Saat semua baris masuk ke chat, meter simulasi turun ke 16%. Dengan ringkasan per sheet dan satu baris sumber, sisa ruang konteks 20%.](assets/demo-context.gif)
+
+[Coba dengan workbook yang sama](#coba-dalam-5-menit).
+
+## Dari mana kasus ujinya
+
+Ke-14 contoh workbook dan kasus evaluasi dibuat dari pekerjaan keuangan nyata. Struktur file aslinya (sheet, kolom, urutan baris) dipertahankan, dan semua nama serta angka diganti, sehingga tidak ada data perusahaan yang keluar. Dengan begitu masalahnya tetap realistis dan datanya aman dibagikan.
+
+Salah satu pekerjaan nyata di baliknya adalah workbook akuntansi produksi dengan puluhan tab dan ratusan ribu rumus. Workbook itu dicocokkan dengan referensinya sel demi sel sampai setiap selisih punya sebab yang tercatat, lalu dijalankan melalui lebih dari seribu laporan berturut-turut tanpa galat. Demo "pindah ke file Excel baru" di atas mengikuti pola yang sama dalam skala kecil.
 
 ## Cara kerja
 
-Agent memeriksa file dan periode yang tersedia, mencocokkan angka, lalu menelusuri selisih sampai ke baris sumber. Untuk pekerjaan besar, agent menyimpan rencana dan mencatat rujukan bukti untuk langkah yang selesai. Hasil, pratinjau, dan rencana masuk ke `fskill-output/` di samping data. Untuk target luas yang keputusannya belum jelas, minta Askboss: agent memberimu daftar tugas untuk diedit dan disetujui, lalu hanya menjalankan tugas yang disetujui. [Cara kerja Askboss](docs/cara-kerja.md#askboss-daftar-tugas-disetujui-dulu).
+Agent memeriksa file dan periode yang tersedia, mencocokkan angka, lalu menelusuri selisih sampai ke baris sumber. Untuk pekerjaan besar, agent menyimpan rencana dan mencatat rujukan bukti untuk langkah yang selesai. Hasil, pratinjau, dan rencana masuk ke `fskill-output/` di samping data.
 
 ![Alur dari pertanyaan awal dan pemeriksaan sumber sampai pratinjau, persetujuan, dan lembar bukti.](assets/flow.svg)
 
@@ -67,7 +73,7 @@ Agent memeriksa file dan periode yang tersedia, mencocokkan angka, lalu menelusu
 
 ![Tiga lapis pengaman: metode kerja, skrip pemeriksaan, dan pengaturan aplikasi opsional.](assets/layers.svg)
 
-## Mulai cepat
+## Coba dalam 5 menit
 
 **1. Pasang untuk agent-mu.** Untuk Codex, jalankan perintah di bawah dengan Python 3.10 atau lebih baru. Untuk Claude Code, ganti `codex` dengan `claude-code`. Untuk ChatGPT dan aplikasi lain, buka [panduan pemasangan](docs/pemasangan.md).
 
@@ -80,7 +86,7 @@ python -m pip install openpyxl
 
 Atau, kalau ada Node.js, cukup satu baris: `npx skills add redsandr/fskill -g`. Perintah ini hanya memasang skill-nya dan menanyakan ke agent mana skill dipasang.
 
-**2. Buat file Excel fiktif.** Jalankan perintah ini dari folder repo yang baru diunduh.
+**2. Buat file contoh.** Jalankan perintah ini dari folder repo yang baru diunduh.
 
 ```bash
 python examples/make_example.py migrasi ./fskill-example
@@ -88,9 +94,34 @@ python examples/make_example.py migrasi ./fskill-example
 
 **3. Tanyakan ke agent.** Buka atau mulai ulang agent, arahkan ke `fskill-example/migrasi`, lalu tempel pertanyaan yang muncul. Kamu juga bisa tanya, “Pakai fskill untuk bandingkan rekap penjualan lama dan baru. Selisihnya di mana, dan staf sudah bisa pindah belum?”
 
-Ganti `migrasi` dengan `kas` untuk kasus kas kecil, `mei` untuk demo bahan rapat, atau `rekap-rusak` untuk rekonsiliasi dengan data yang belum lengkap. Lihat [14 contoh fiktif dan kunci jawabannya](examples/README.md).
+Ganti `migrasi` dengan `kas` untuk kasus kas kecil, `mei` untuk demo bahan rapat, atau `rekap-rusak` untuk rekonsiliasi dengan data yang belum lengkap. Lihat [14 contoh dan kunci jawabannya](examples/README.md).
 
 **Coba Askboss.** Di folder `fskill-example/migrasi` yang sama, ketik `fskill askboss: tim mau pindah ke file baru bulan depan`. Agent menampilkan daftar tugas; balas dengan perubahan, misalnya "hapus 5, tambah cek per cabang", lalu setujui.
+
+## Bukti
+
+Pada 12 kasus dengan Claude Haiku, satu run per kasus dengan dan tanpa fskill, permintaan dan data sama:
+
+| | Chat AI biasa | Dengan fskill |
+|---|---|---|
+| Koreksi diuji terhadap buku besar sebelum ditampilkan | 0 dari 5 | **5 dari 5** |
+| Lembar bukti dengan setiap angka tertelusur ke sumber | 0 dari 12 | **12 dari 12** |
+| Mengusulkan mengedit entri terposting, bukan jurnal baru | 2 kasus | **0** |
+| Ringkasan gaji untuk grup chat | nama lengkap dan gaji di 2 dari 2 | **hanya total dan jumlah** |
+| Penyebab yang ditanam dan ditemukan | 90% | 95% |
+| Token agent dan waktu per kasus | sekitar 80.000, sekitar 50 dtk | sekitar 99.000 (+23%), sekitar 113 dtk |
+
+Menemukan penyebab sudah dikerjakan dengan baik oleh chat AI yang bagus; fskill menambahkan bukti di sekelilingnya, dengan tambahan sekitar seperempat token. Kasus dinilai dengan kunci jawaban, dan pemeriksa buta dikalibrasi oleh praktisi keuangan yang menilai sepuluh jawaban secara terpisah (mereka sepakat pada 51 dari 60 nilai). Setiap putaran uji mengubah metode; [log evaluasi](evals/RESULTS.md) menjelaskan apa yang dipelajari tiap putaran dan menyebut batasnya: satu model per putaran, satu run per kasus, dan penilai yang ditulis pembuat skill. Lebih dari 140 tes otomatis dan pemeriksaan data privat dijalankan sebelum setiap commit.
+
+![Hasil evaluasi 12 kasus dengan dan tanpa fskill.](assets/results.svg)
+
+## Yang baru di 1.2.0
+
+- **Pemeriksaan kosong menyatakannya.** Sumber yang hanya berisi header, atau filter yang tidak meloloskan baris, kini tertulis `NOTHING TESTED` dan keluar dengan kode 1, bukan tampak seperti lulus.
+- **Hasil besar tersimpan utuh.** Keluaran lengkap disimpan di `fskill-output/run-detail/`, terikat ke baris lognya lewat SHA-256, sementara layar menampilkan 20 selisih pertama.
+- **Rekonsiliasi dan edit rencana lebih aman.** Kunci gabungan dibandingkan tepat, tugas yang dihapus tidak pernah disetujui dalam edit yang sama, dan installer tidak akan menimpa sumbernya sendiri.
+
+Versi sebelumnya dan rinciannya: [Changelog](CHANGELOG.md#120-2026-12-02) · [Rilis dan zip pemasangan](https://github.com/redsandr/fskill/releases/tag/v1.2.0). Kalau kamu masih memegang pratinjau koreksi dari versi lama, buat ulang dan setujui pratinjau yang baru sebelum menerapkan koreksi.
 
 ## Tetap terbaru
 
@@ -100,13 +131,17 @@ Ganti `migrasi` dengan `kas` untuk kasus kas kecil, `mei` untuk demo bahan rapat
 | `npx skills add` | `npx skills ls -g` | `npx skills update -g` |
 | Zip yang diunggah (ChatGPT, aplikasi Claude) | Versi di kartu deskripsi skill | Unduh `fskill-<versi>.zip` dari [Releases](https://github.com/redsandr/fskill/releases), hapus skill lama, unggah yang baru |
 
-Supaya dapat email setiap ada versi baru, buka [repositori](https://github.com/redsandr/fskill), klik **Watch**, pilih **Custom**, lalu centang **Releases**. Isi perubahannya ada di [changelog](CHANGELOG.md). Mulai ulang agent setelah memperbarui.
+Supaya dapat email setiap ada versi baru, buka [repositori](https://github.com/redsandr/fskill), klik **Watch**, pilih **Custom**, lalu centang **Releases**. Mulai ulang agent setelah memperbarui.
 
-## Hasil uji
+## Istilah yang dipakai
 
-Dalam perbandingan 12 kasus fiktif pada Claude Haiku, fskill menguji kelima usulan koreksi terhadap buku besar dan membuat lembar bukti untuk semua kasus. Penggunaan token total sekitar 23% lebih tinggi dalam perbandingan tersebut. Catatan evaluasi juga memuat uji awal Askboss dengan Codex beserta batas pengukurannya. [Catatan evaluasi](evals/RESULTS.md)
-
-![Hasil evaluasi 12 kasus fiktif dengan dan tanpa fskill.](assets/results.svg)
+| Istilah | Artinya |
+|---|---|
+| Skill | Folder berisi instruksi dan skrip yang dimuat agent AI ketika permintaanmu cocok. |
+| Lembar bukti | Berkas berisi file yang dibaca, pemeriksaan yang dijalankan, temuan, dan pertanyaan yang masih terbuka, supaya peninjau bisa mengikuti pekerjaannya. |
+| Pratinjau dan kode persetujuan | Salinan buku besarmu dengan koreksi yang diusulkan, dan kode yang menunjuk tepat pratinjau itu. Koreksi baru diterapkan setelah kamu menyetujuinya. |
+| Askboss | Mode yang kamu minta dengan `fskill askboss: …`. Agent membaca file dan memberimu daftar tugas untuk diubah dan disetujui; hanya tugas yang disetujui yang dijalankan. |
+| `fskill-output/` | Folder di samping datamu tempat hasil, pratinjau, rencana, dan log disimpan. File aslimu tidak diedit. |
 
 ## Arsitektur
 
@@ -123,8 +158,8 @@ Skill memberi tahu agent kapan metode dipakai. Skrip menjalankan pemeriksaan, se
 
 ## Dokumentasi
 
-- [Pemasangan, daftar aplikasi, dan pemecahan masalah](docs/pemasangan.md)
-- [Alur kerja, pengaman, dan arsitektur](docs/cara-kerja.md)
-- [Perintah pemeriksaan dan padanannya di Excel](skills/fskill/checks/README.md)
-- [Referensi standar akuntansi](skills/fskill/references/standards.md)
-- [Catatan perubahan](CHANGELOG.md) · [Kontribusi](CONTRIBUTING.md) · [Lisensi MIT](LICENSE)
+- **Tutorial:** [Coba dalam 5 menit](#coba-dalam-5-menit) dan [14 contoh](examples/README.md)
+- **Cara melakukan:** [Pemasangan, daftar aplikasi, dan pemecahan masalah](docs/pemasangan.md) · [Tetap terbaru](#tetap-terbaru)
+- **Referensi:** [Perintah pemeriksaan dan padanannya di Excel](skills/fskill/checks/README.md) · [Referensi standar akuntansi](skills/fskill/references/standards.md)
+- **Penjelasan:** [Alur kerja, pengaman, dan arsitektur](docs/cara-kerja.md) · [Catatan keamanan](SECURITY.md) · [Log evaluasi](evals/RESULTS.md)
+- **Proyek:** [Catatan perubahan](CHANGELOG.md) · [Kontribusi](CONTRIBUTING.md) · [Lisensi MIT](LICENSE)
