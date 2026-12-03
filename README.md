@@ -6,7 +6,7 @@
 
 fskill is a skill for AI agents such as Claude Code, Codex and ChatGPT. Give the agent your ledgers, bank statements or workbooks and ask in your own words. You get a short answer, the rows it came from, a correction the agent has already tested against the ledger, and an evidence sheet a reviewer can check. By design, the agent changes nothing in your files until you approve a previewed correction.
 
-[Try the interactive showcase](https://redsandr.github.io/fskill-showcase/) · [See it work](#see-it-work) · [Try it in 5 minutes](#try-it-in-5-minutes) · [Evidence](#evidence) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
+[Try the interactive showcase](https://fskill-umber.vercel.app/) · [See it work](#see-it-work) · [Try it in 5 minutes](#try-it-in-5-minutes) · [Evidence](#evidence) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
 
 ## Who it is for
 

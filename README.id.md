@@ -6,7 +6,7 @@
 
 fskill adalah skill untuk agent AI seperti Claude Code, Codex, dan ChatGPT. Berikan buku besar, mutasi bank, atau workbook, lalu bertanya dengan bahasa sehari-hari. Kamu mendapat jawaban singkat, baris sumbernya, koreksi yang sudah diuji agent terhadap buku besar, dan lembar bukti yang bisa diperiksa peninjau. Secara rancangan, agent tidak mengubah apa pun di file-mu sebelum kamu menyetujui pratinjau koreksinya.
 
-[Coba showcase interaktif](https://redsandr.github.io/fskill-showcase/) · [Lihat cara kerjanya](#lihat-cara-kerjanya) · [Coba dalam 5 menit](#coba-dalam-5-menit) · [Bukti](#bukti) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
+[Coba showcase interaktif](https://fskill-umber.vercel.app/) · [Lihat cara kerjanya](#lihat-cara-kerjanya) · [Coba dalam 5 menit](#coba-dalam-5-menit) · [Bukti](#bukti) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
 
 ## Untuk siapa
 
