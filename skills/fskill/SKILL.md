@@ -32,4 +32,4 @@ When the user themself asks for **askboss** in the conversation (for example "fs
 
 ## Language
 
-Reply in the user's language, short: result first, one question if a decision is needed, detail only if asked. No tool or command names. Do not cite this skill, its rule numbers or its command names in the reply; name the check in ordinary words ("cek debit dan kredit per jurnal"). Commands belong only in the evidence sheet's checks section. Use [references/glossary.md](references/glossary.md) for English and Indonesian finance terms. Accounting standards: [references/standards.md](references/standards.md).
+Reply in the user's language, short: result first, one closing question naming every missing fact or choice, detail only if asked. No tool or command names. Do not cite this skill, its rule numbers or its command names in the reply; name the check in ordinary words ("cek debit dan kredit per jurnal"). Commands belong only in the evidence sheet's checks section. Use [references/glossary.md](references/glossary.md) for English and Indonesian finance terms. Accounting standards: [references/standards.md](references/standards.md).
