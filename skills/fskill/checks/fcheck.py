@@ -879,10 +879,20 @@ def check_evidence(path):
             problems.append(f"{p.name} has not passed simulate; run it and fix the proposal until it does")
         elif json.loads(proof.read_text(encoding="utf-8")).get("proposal_sha256") != _sha256(p):
             problems.append(f"{p.name} changed after simulate passed; run simulate again")
-    actions = dict(zip(heads, sections)).get(want[4], "")
-    if not proposals and re.search(r"(?i)\b(debit|kredit|credit|dr|cr)\b.{0,60}?\d", actions):
-        problems.append("the proposed actions contain a journal but there is no proposal-*.csv beside the sheet; "
-                        "write it and run simulate")
+    sections_by_head = dict(zip(heads, sections))
+    actions = sections_by_head.get(want[4], "")
+    findings = sections_by_head.get(want[3], "")
+    if not proposals:
+        # A journal is named, or a proposal is held back, but no proposal file exists beside the sheet.
+        named = sorted(set(re.findall(r"JU-\d{3,}", actions))) or sorted(set(re.findall(r"JU-\d{3,}", findings)))
+        held = re.search(r"(?i)belum ada usulan|menunggu bukti|belum disusun|belum dibuat", actions)
+        journal_in_actions = re.search(r"(?i)\b(debit|kredit|credit|dr|cr)\b.{0,60}?\d", actions) or re.search(
+            r"JU-\d{3,}", actions)
+        if journal_in_actions or (named and held):
+            names = f" ({', '.join(named)})" if named else ""
+            problems.append(f"a journal is proposed or held back{names} but there is no proposal-*.csv beside the sheet; "
+                            "write the proposal now, run simulate, and name any missing fact under 'Yang belum dicek': "
+                            "a missing fact is not a reason to hold a proposal back")
     rep = trace_report(path)
     for r in rep["untraced"]:
         problems.append(f"figure {r['figure']} on line {r['line']} does not come from a source cell, a check or a "
