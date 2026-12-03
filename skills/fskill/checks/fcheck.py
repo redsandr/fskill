@@ -1157,9 +1157,15 @@ def cmd_preflight(a):
         notes.append("the folder is synced to the cloud; sync can lock or replace files while you work")
     base = out / BASELINE_NAME
     if not problems and not base.exists():
-        base.write_text(json.dumps({str(p): _sha256(p) for p in files}, indent=2, ensure_ascii=False),
-                        encoding="utf-8")
-        notes.append(f"recorded how {len(files)} source file(s) look now, so integrity can prove they stay unchanged")
+        # Lock files (~$name) are Excel's own marks, not data; a file open in Excel is reported, not read.
+        try:
+            hashes = {str(p): _sha256(p) for p in files if not p.name.startswith("~$")}
+            base.write_text(json.dumps(hashes, indent=2, ensure_ascii=False), encoding="utf-8")
+            notes.append(f"recorded how {len(hashes)} source file(s) look now, so integrity can prove they stay unchanged")
+        except PermissionError as e:
+            name = Path(e.filename).name if e.filename else "a file"
+            problems.append(f"a file is locked, probably open in Excel ({name}); "
+                            "close it in Excel, then run the check again")
     report = {"folder": str(folder), "files": [p.name for p in usable], "problems": problems, "notes": notes}
     if a.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))

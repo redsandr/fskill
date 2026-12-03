@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from decimal import Decimal
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -233,6 +234,26 @@ class Checks(unittest.TestCase):
             self.assertEqual(fcheck.main(["inventory", str(path)]), 2)
         self.assertIn("Cannot read recap.xlsx as an Excel workbook", error.getvalue())
         self.assertEqual(digest(path), before)
+
+    def test_excel_lock_file_is_reported_not_hashed(self):
+        write_csv(self.d / "gl.csv", self.ledger_rows())
+        (self.d / "~$gl.csv").write_bytes(b"owner")
+        code, out = run("preflight", str(self.d))
+        self.assertEqual(code, 0)
+        self.assertIn("looks open in Excel", " ".join(out["notes"]))
+        base = json.loads((self.d / "fskill-output" / fcheck.BASELINE_NAME).read_text(encoding="utf-8"))
+        self.assertFalse(any(Path(p).name.startswith("~$") for p in base))
+
+    def test_locked_source_gives_a_plain_problem_not_a_traceback(self):
+        write_csv(self.d / "gl.csv", self.ledger_rows())
+
+        def locked(path):
+            raise PermissionError(13, "Permission denied", str(path))
+
+        with mock.patch.object(fcheck, "_sha256", locked):
+            code, out = run("preflight", str(self.d))
+        self.assertEqual(code, 1)
+        self.assertIn("close it in Excel", " ".join(out["problems"]))
 
     def test_evidence_skeleton_has_fixed_headings_and_never_overwrites(self):
         data = self.d / "data"

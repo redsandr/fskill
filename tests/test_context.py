@@ -11,7 +11,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evals"))
 import context_size  # noqa: E402
 
-BASELINE_LIMIT = 21700  # characters of SKILL.md plus core.md in 1.1.1: 21685
+# Characters of SKILL.md plus core.md: 21685 in 1.1.1. Raised to 22000 for the 1.3.0 candidate because the
+# UX rules (one question with a default before changing the user's file, revisions edit the same preview,
+# one final output file, short plain replies) need about 300 more characters. Raise again only for a rule
+# users need, and keep the wording short.
+BASELINE_LIMIT = 22000
 
 
 class Context(unittest.TestCase):
