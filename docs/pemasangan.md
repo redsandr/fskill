@@ -29,6 +29,7 @@ Pemasang hanya menyalin bagian skill ke folder yang dibaca agent Anda, dan hanya
 | `--dry-run` | Menampilkan lokasi pemasangan tanpa mengubah apa pun |
 | `--check` | Menampilkan semua pemasangan fskill beserta versinya, dibandingkan dengan rilis terbaru |
 | `update` | `git pull`, lalu memperbarui semua pemasangan yang dibuat pemasang (`--no-pull` melewati pull) |
+| `--update-hook` | Khusus Claude Code: menambahkan pengecekan saat sesi dimulai yang menampilkan satu baris jika ada rilis baru (`~/.claude/settings.json`; cadangan dibuat dulu) |
 
 fskill juga bisa dipasang dengan skills CLI terbuka, yang membutuhkan Node.js. Yang disalin hanya folder skill-nya, `skills/fskill/`:
 
@@ -361,7 +362,7 @@ python tools/install.py --check
 python tools/install.py update
 ```
 
-`--check` menanyakan rilis terbaru ke GitHub. `update` menjalankan `git pull`, memperbarui pemasangan yang dibuat pemasang, dan menampilkan pemasangan yang dibuat dengan cara lain. Kalau memasang dengan skills CLI, pakai `npx skills update -g`. Untuk zip yang diunggah, unduh zip baru, hapus skill lama di aplikasi, lalu unggah yang baru. Supaya tahu ada versi baru, klik **Watch**, **Custom**, **Releases** di halaman repositori. [Rilis GitHub](https://github.com/redsandr/fskill/releases)
+`--check` menanyakan rilis terbaru ke GitHub. `update` menjalankan `git pull`, memperbarui pemasangan yang dibuat pemasang, dan menampilkan pemasangan yang dibuat dengan cara lain. Kalau memasang dengan skills CLI, pakai `npx skills update -g`. Untuk zip yang diunggah, unduh zip baru, hapus skill lama di aplikasi, lalu unggah yang baru. Di Claude Code, `python tools/install.py claude-code --update-hook` menambahkan pengecekan saat sesi dimulai: paling sering sehari sekali, menampilkan satu baris jika ada rilis baru. Di luar hook sesi, skill sendiri menjalankan `fcheck.py update-check` sekali per percakapan dan menyebut baris yang sama. Set `FSKILL_NO_UPDATE_CHECK=1` untuk mematikan pengecekan jaringan. Supaya dapat email tiap ada versi baru, klik **Watch**, **Custom**, **Releases** di halaman repositori. [Rilis GitHub](https://github.com/redsandr/fskill/releases)
 
 Untuk menghapus, hapus folder `fskill` yang disebutkan pemasang, atau jalankan `npx skills remove fskill -g` untuk pemasangan lewat npx. Untuk zip yang diunggah, hapus skill-nya di aplikasi. Perubahan per rilis: [CHANGELOG.md](../CHANGELOG.md).
 
