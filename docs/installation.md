@@ -29,6 +29,7 @@ The installer copies only the skill into the folder your agent reads, and replac
 | `--dry-run` | Show where it would install, change nothing |
 | `--check` | List every fskill install with its version, against the latest release |
 | `update` | `git pull`, then refresh every install the installer made (`--no-pull` skips the pull) |
+| `--update-hook` | Claude Code only: add a session-start check that shows one line when a newer release exists (`~/.claude/settings.json`; a backup is kept) |
 
 fskill also installs with the open skills CLI, which needs Node.js. It copies only the skill folder, `skills/fskill/`:
 
@@ -361,7 +362,7 @@ python tools/install.py --check
 python tools/install.py update
 ```
 
-`--check` asks GitHub for the latest release. `update` runs `git pull`, refreshes installs made by the installer, and lists installs made another way. With the skills CLI, use `npx skills update -g`. For an uploaded zip, download the new zip, remove the old skill in the app and upload the new one. To hear about new versions, click **Watch**, **Custom**, **Releases** on the repository page. [GitHub releases](https://github.com/redsandr/fskill/releases)
+`--check` asks GitHub for the latest release. `update` runs `git pull`, refreshes installs made by the installer, and lists installs made another way. With the skills CLI, use `npx skills update -g`. For an uploaded zip, download the new zip, remove the old skill in the app and upload the new one. In Claude Code, `python tools/install.py claude-code --update-hook` adds a session-start check: once a day at most, it shows one line when a newer release exists. Outside a session hook, the skill itself runs `fcheck.py update-check` once per conversation and mentions the same line. Set `FSKILL_NO_UPDATE_CHECK=1` to turn the network check off. To hear about new versions by email, click **Watch**, **Custom**, **Releases** on the repository page. [GitHub releases](https://github.com/redsandr/fskill/releases)
 
 To uninstall, delete the `fskill` folder the installer reported, or run `npx skills remove fskill -g` for an npx install. For uploaded zips, remove the skill in the app. Changes per release: [CHANGELOG.md](../CHANGELOG.md).
 
