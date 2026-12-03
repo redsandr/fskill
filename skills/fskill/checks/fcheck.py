@@ -2376,6 +2376,12 @@ def cmd_formulas(a):
 
 # ---------- cli ----------
 
+def cmd_update_check(a):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import updates
+    return updates.main(quiet=a.quiet)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="fcheck", description="Read-only finance checks for fskill.")
     p.add_argument("--json", action="store_true", help="machine-readable output")
@@ -2476,6 +2482,8 @@ def main(argv=None):
     s.add_argument("sheet")
     common(s, header=False)
 
+    s = sub.add_parser("update-check", help="print one line when a newer fskill release exists (GitHub is checked once a day)")
+    s.add_argument("--quiet", action="store_true", help="for session-start hooks; same output")
     s = sub.add_parser("preflight", help="before any work: can the checks run here, and is the data at risk")
     s.add_argument("data_folder")
     common(s, header=False)
@@ -2544,7 +2552,7 @@ def main(argv=None):
                "scale": cmd_scale, "simulate": cmd_simulate, "calc": cmd_calc, "integrity": cmd_integrity,
                "verify-report": cmd_verify_report, "preflight": cmd_preflight, "find": cmd_find,
                "preview": cmd_preview, "apply": cmd_apply, "plan": cmd_plan, "macros": cmd_vba, "vba": cmd_vba,
-               "formulas": cmd_formulas}[a.cmd]
+               "formulas": cmd_formulas, "update-check": cmd_update_check}[a.cmd]
     tee = _Tee(sys.stdout)
     _DETAIL.clear()
     try:

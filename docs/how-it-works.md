@@ -83,6 +83,7 @@ Written instructions can be skipped; scripts cannot. What matters runs as a comm
 | Command | Prevents |
 |---|---|
 | `preflight` | Starting work on a folder the checks cannot read, or that puts the data at risk |
+| `update-check` | Once a day, tells the user when a newer fskill release exists; silent otherwise |
 | `inventory` | Analysing without knowing whether the data is complete |
 | `balance` | Missing a journal whose debits and credits differ |
 | `tie` | Guessing where a difference between two reports comes from |
@@ -155,6 +156,7 @@ For Claude Code, the optional [safety settings](installation.md#safety-settings)
 | **Change** | `simulate` `preview` `apply` | A correction is proven against the ledger, shown as a highlighted copy of your file, and written only after your approval, with a backup kept first. |
 | **Evidence** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | The final sheet has fixed sections, every amount in it traces to its source, the source files are proven unchanged, and personal data is masked. |
 | **Plan** | `plan` | A target gets a measurable finish line and small steps with tests; Askboss tasks stay proposed until you approve them; `plan --status` and `plan --todo` resume the work in a few lines. |
+| **Update** | `update-check` | Once a day at most, the agent says in one line when a newer release exists. The check sends only the repository name and a generic User-Agent, and `FSKILL_NO_UPDATE_CHECK=1` turns it off. |
 
 Every command and option is documented in [checks/README.md](../skills/fskill/checks/README.md), with the manual equivalent in Excel for working without Python.
 

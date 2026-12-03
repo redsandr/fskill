@@ -18,7 +18,9 @@ import context_size  # noqa: E402
 # Raised to 22700 on 4 Dec 2026: the per-case proposal paragraph (1.1.1 step 5) had been dropped in 1.3.0,
 # and agent runs stopped without a proposal when a fact was missing. The paragraph is restored verbatim,
 # which adds about 700 characters.
-BASELINE_LIMIT = 22700
+# Raised to 22900 on 4 Dec 2026: a short rule (about 200 characters) asks the agent to run the once-a-day
+# update check and mention a newer release in one line.
+BASELINE_LIMIT = 22900
 
 
 class Context(unittest.TestCase):
