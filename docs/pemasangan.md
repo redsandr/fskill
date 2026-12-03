@@ -366,6 +366,25 @@ python tools/install.py update
 
 Untuk menghapus, hapus folder `fskill` yang disebutkan pemasang, atau jalankan `npx skills remove fskill -g` untuk pemasangan lewat npx. Untuk zip yang diunggah, hapus skill-nya di aplikasi. Perubahan per rilis: [CHANGELOG.md](../CHANGELOG.md).
 
+### Pemberitahuan update
+
+fskill bisa memberi tahu kamu kalau ada rilis yang lebih baru. Ada tiga cara, dan masing-masing hanya mencetak satu baris; tidak ada yang terpasang atau berubah tanpa perintah dari kamu.
+
+| Di mana | Cara kerjanya | Hidupkan atau matikan |
+|---|---|---|
+| Skill itu sendiri | Sekali per percakapan, agen menjalankan `checks/fcheck.py update-check --quiet` dan menyebut barisnya sekali kalau ada | Selalu aktif; `FSKILL_NO_UPDATE_CHECK=1` mematikannya |
+| Awal sesi Claude Code | `python tools/install.py claude-code --update-hook` menambahkan hook `SessionStart` yang menjalankan pengecekan yang sama saat sesi dimulai | Ditambahkan sekali; hapus entri hook di `~/.claude/settings.json` untuk menghentikannya |
+| Email GitHub | **Watch**, **Custom**, **Releases** di [repositori](https://github.com/redsandr/fskill) | Diatur di GitHub, per akun |
+
+Yang dilakukan pengecekan:
+
+- Menanyakan rilis terbaru ke GitHub (`api.github.com/repos/redsandr/fskill/releases/latest`), paling sering sekali sehari. Hasilnya disimpan di `~/.fskill/update-check.json` beserta waktu pengecekannya.
+- Permintaannya hanya berisi nama repositori dan User-Agent umum. Tidak ada nama berkas, data, atau informasi pribadi yang dikirim.
+- Kalau GitHub tidak bisa dihubungi, tidak ada yang dicetak dan skill tetap berjalan.
+- Barisnya menyebut versi baru dan perintah update sesuai cara kamu memasang (`python tools/install.py update`, `npx skills update -g`, atau zip di halaman rilis).
+
+Menambahkan hook mengubah pengaturan Claude Code kamu. Pengaturan lain tetap dipertahankan, file disalin ke `settings.json.fskill-bak` lebih dulu, dan hook tidak ditambahkan dua kali kalau sudah ada. Untuk mencoba pengecekan secara manual, jalankan `python checks/fcheck.py update-check` dari folder skill yang terpasang; kalau versimu sudah terbaru, tidak ada yang dicetak.
+
 ### Mengatasi masalah
 
 | Masalah | Yang perlu dilakukan |
