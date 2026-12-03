@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.1 (2026-12-04)
+
+Proposals are no longer held back while a fact is missing, and installs can learn about new releases.
+
+- A correction is written and proven even when the user still has to confirm a fact: the agent asks for the policy and offers the journal as an option that depends on it. Step 5 of the method, which says each case gets one complete proposal, is restored; 1.3.0 had dropped it. Replies ask one closing question that names every missing fact or choice.
+- Askboss: the rule against proposing before list approval applies inside a to-do list only.
+- `evidence --check` flags a journal that is named but held back, or that has no proposal file beside the sheet.
+- New `fcheck.py update-check`: tells the user in one line when a newer release exists. GitHub is asked at most once a day, the answer is cached in `~/.fskill/update-check.json`, and `FSKILL_NO_UPDATE_CHECK=1` turns the network request off. The request carries only the repository name and a generic User-Agent.
+- `tools/install.py claude-code --update-hook` adds a session-start hook that runs the same check. It keeps the other settings, makes a backup, and adds the hook only once.
+- The method size budget is 22,900 characters (was 22,700), for the one-line update rule; the reason is recorded in `tests/test_context.py`.
+
 ## 1.3.0 (2026-12-03)
 
 Shorter replies, one clear question before changing a file, and stricter Askboss approvals.

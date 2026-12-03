@@ -15,7 +15,12 @@ import context_size  # noqa: E402
 # UX rules (one question with a default before changing the user's file, revisions edit the same preview,
 # one final output file, short plain replies) need about 300 more characters. Raise again only for a rule
 # users need, and keep the wording short.
-BASELINE_LIMIT = 22000
+# Raised to 22700 on 4 Dec 2026: the per-case proposal paragraph (1.1.1 step 5) had been dropped in 1.3.0,
+# and agent runs stopped without a proposal when a fact was missing. The paragraph is restored verbatim,
+# which adds about 700 characters.
+# Raised to 22900 on 4 Dec 2026: a short rule (about 200 characters) asks the agent to run the once-a-day
+# update check and mention a newer release in one line.
+BASELINE_LIMIT = 22900
 
 
 class Context(unittest.TestCase):

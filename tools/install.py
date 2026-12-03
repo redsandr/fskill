@@ -281,6 +281,38 @@ def write_safety(folder):
     return dest
 
 
+def update_hook_command(target):
+    """The command the Claude Code session-start hook runs: a silent check, one line when a newer release exists."""
+    return f'python "{Path(target) / "checks" / "fcheck.py"}" update-check --quiet'
+
+
+def add_update_hook(settings_file, command, dry_run=False):
+    """Add a SessionStart hook to a Claude Code settings file. Other settings are kept; a backup is made first.
+
+    Returns "added", "present" (already there) or "dry-run".
+    """
+    settings_file = Path(settings_file)
+    data = {}
+    if settings_file.exists():
+        try:
+            data = json.loads(settings_file.read_text(encoding="utf-8"))
+        except ValueError:
+            raise SystemExit(f"{settings_file} is not valid JSON; fix it, then run again. Nothing was changed.")
+    entries = data.setdefault("hooks", {}).setdefault("SessionStart", [])
+    for entry in entries:
+        for hook in entry.get("hooks", []):
+            if "update-check" in hook.get("command", ""):
+                return "present"
+    entries.append({"hooks": [{"type": "command", "command": command}]})
+    if dry_run:
+        return "dry-run"
+    settings_file.parent.mkdir(parents=True, exist_ok=True)
+    if settings_file.exists():
+        shutil.copy2(settings_file, settings_file.with_suffix(".json.fskill-bak"))
+    settings_file.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return "added"
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("agent", nargs="?", help="agent id; see --list")
@@ -293,6 +325,8 @@ def main(argv=None):
     p.add_argument("--check", action="store_true", help="show installed versions and the latest release")
     p.add_argument("--no-pull", action="store_true", help="with update: reinstall from this copy without git pull")
     p.add_argument("--markdown", choices=["en", "id"], help=argparse.SUPPRESS)
+    p.add_argument("--update-hook", action="store_true",
+                   help="claude-code only: add a session-start hook that shows one line when a newer release exists")
     a = p.parse_args(argv)
     if a.markdown:
         print(agents_markdown(a.markdown))
@@ -320,6 +354,14 @@ def main(argv=None):
         return 0
     target = install(target_for(a.agent, a.project, a.path), a.dry_run, a.force)
     print(f"{'Would install' if a.dry_run else 'Installed'} fskill {version()} for {AGENTS[a.agent][2]} in {target}")
+    if a.update_hook:
+        if a.agent != "claude-code":
+            p.error("--update-hook is for claude-code only")
+        cmd = update_hook_command(target)
+        result = add_update_hook(Path("~/.claude/settings.json").expanduser(), cmd, a.dry_run)
+        print({"added": "Added the update-check hook to ~/.claude/settings.json (a backup was kept beside it).",
+               "present": "The update-check hook is already in ~/.claude/settings.json.",
+               "dry-run": f"Would add this session-start hook to ~/.claude/settings.json: {cmd}"}[result])
     if a.safety and not a.dry_run:
         print(f"Safety settings written to {write_safety(a.safety)}")
     if not a.dry_run:

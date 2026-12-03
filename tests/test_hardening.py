@@ -334,3 +334,45 @@ class Installation(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HeldProposal(unittest.TestCase):
+    """A journal named as a finding but held back in the proposed actions must fail the evidence check.
+
+    Reproduced on 4 Dec 2026: a control run named JU-0303 as a suspected duplicate in Temuan, wrote
+    "Belum ada usulan jurnal koreksi ... menunggu bukti" under Usulan tindakan, and `evidence --check`
+    passed the sheet as complete.
+    """
+
+    def sheet(self, findings, actions):
+        heads = fcheck.EVIDENCE_HEADINGS["id"]
+        bodies = ["Apakah ada entri ganda?", "Buku besar.", "Cek.", findings, actions, "Tidak ada.", "Bukti luar."]
+        return "\n\n".join(f"## {h}\n\n{b}" for h, b in zip(heads, bodies)) + "\n"
+
+    def check(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "evidence-test.md"
+            path.write_text(text, encoding="utf-8")
+            return fcheck.check_evidence(path)
+
+    def test_held_journal_in_actions_is_reported(self):
+        text = self.sheet(
+            findings="1. Terukur: JU-0302 dan JU-0303 identik, keterangan sama.",
+            actions="| No | Jurnal atau tindakan | Debit | Kredit | Status |\n|---|---|---|---|---|\n"
+                    "| 1 | Belum ada usulan jurnal koreksi. Menunggu rekening koran. | - | - | menunggu |")
+        problems = self.check(text)
+        self.assertTrue(any("proposal" in p and "JU-0303" in p for p in problems), problems)
+
+    def test_proposal_stated_as_a_plain_action_without_file_is_reported(self):
+        text = self.sheet(
+            findings="1. Terukur: JU-0303 identik dengan JU-0302.",
+            actions="| No | Jurnal atau tindakan | Debit | Kredit | Status |\n|---|---|---|---|---|\n"
+                    "| 1 | Jurnal pembalik JU-0303 | 4100 | 1102 | menunggu persetujuan |")
+        problems = self.check(text)
+        self.assertTrue(any("proposal-*.csv" in p for p in problems), problems)
+
+    def test_a_sheet_that_names_no_journal_is_not_affected(self):
+        text = self.sheet(
+            findings="1. Terukur: rekap kasir tidak mencakup 14 Mei.",
+            actions="Tidak ada usulan jurnal. Menunggu rekening koran.")
+        self.assertEqual([p for p in self.check(text) if "journal" in p or "proposal" in p], [])

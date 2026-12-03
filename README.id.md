@@ -115,6 +115,11 @@ Menemukan penyebab sudah dikerjakan dengan baik oleh chat AI yang bagus; fskill 
 
 ![Hasil evaluasi 12 kasus dengan dan tanpa fskill.](assets/results.svg)
 
+## Yang baru di 1.3.1
+
+- **Usulan tidak ditahan.** Kalau ada fakta yang belum lengkap, agen tetap menulis dan membuktikan jurnal koreksinya, meminta kebijakan, dan menunggu persetujuan kamu sebelum menerapkan apa pun.
+- **Pemberitahuan update.** `fcheck.py update-check` memberi tahu kamu sekali sehari jika ada rilis yang lebih baru. Di Claude Code, `python tools/install.py claude-code --update-hook` membuat pengecekan itu jalan di awal setiap sesi.
+
 ## Yang baru di 1.3.0
 
 - **Jawaban yang paham sekali baca.** Hasil di depan, paling banyak satu pertanyaan, dan tanpa nama perintah.
@@ -133,6 +138,8 @@ Versi sebelumnya dan rinciannya: [Changelog](CHANGELOG.md#130-2026-12-03) · [Ri
 | Zip yang diunggah (ChatGPT, aplikasi Claude) | Versi di kartu deskripsi skill | Unduh `fskill-<versi>.zip` dari [Releases](https://github.com/redsandr/fskill/releases), hapus skill lama, unggah yang baru |
 
 Supaya dapat email setiap ada versi baru, buka [repositori](https://github.com/redsandr/fskill), klik **Watch**, pilih **Custom**, lalu centang **Releases**. Mulai ulang agent setelah memperbarui.
+
+Di Claude Code, `python tools/install.py claude-code --update-hook` juga menambahkan pengecekan saat sesi dimulai yang menampilkan satu baris jika ada rilis yang lebih baru.
 
 ## Istilah yang dipakai
 

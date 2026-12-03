@@ -3,7 +3,7 @@ name: fskill
 description: "Evidence-first method for finance work on real data: bookkeeping and journals, bank and account reconciliation, month-end close, financial statements, spreadsheet migration, budgeting, forecasting and financial analysis. Use when the user asks to check, trace, fix, reconcile, explain, report on, budget or forecast figures from ledgers, bank statements, spreadsheets or accounting exports, or types /fskill. Also plans and tracks larger finance targets step by step, such as moving staff from a heavy workbook to a new VBA workbook or system once its results match the reference. Not for general coding, personal investment advice or filing tax returns."
 license: MIT
 metadata:
-  version: "1.3.0"
+  version: "1.3.1"
 ---
 
 # fskill
@@ -30,6 +30,10 @@ When the user themself asks for **askboss** in the conversation (for example "fs
 - **Ask before you touch.** Propose, show the evidence, wait for approval.
 - **Foundation before automation.** Clean data and working checks come before any schedule or bot.
 
+## Updates
+
+Once per conversation, run `fcheck.py update-check --quiet` from this skill's checks folder. If it prints a line, tell the user that line once and carry on.
+
 ## Language
 
-Reply in the user's language, short: result first, one question if a decision is needed, detail only if asked. No tool or command names. Do not cite this skill, its rule numbers or its command names in the reply; name the check in ordinary words ("cek debit dan kredit per jurnal"). Commands belong only in the evidence sheet's checks section. Use [references/glossary.md](references/glossary.md) for English and Indonesian finance terms. Accounting standards: [references/standards.md](references/standards.md).
+Reply in the user's language, short: result first, one closing question naming every missing fact or choice, detail only if asked. No tool or command names. Do not cite this skill, its rule numbers or its command names in the reply; name the check in ordinary words ("cek debit dan kredit per jurnal"). Commands belong only in the evidence sheet's checks section. Use [references/glossary.md](references/glossary.md) for English and Indonesian finance terms. Accounting standards: [references/standards.md](references/standards.md).

@@ -79,6 +79,7 @@ Instruksi tertulis bisa terlewat. Skrip tidak. Jadi hal-hal yang penting dijalan
 | Perintah | Mencegah |
 |---|---|
 | `preflight` | Mulai bekerja di folder yang tidak bisa dibaca cek, atau yang membuat data berisiko |
+| `update-check` | Sekali sehari, memberi tahu jika ada rilis fskill yang lebih baru; diam jika tidak ada |
 | `inventory` | Menganalisis tanpa tahu datanya lengkap atau tidak |
 | `balance` | Melewatkan jurnal yang debit dan kreditnya berbeda |
 | `tie` | Menebak asal selisih dua laporan |
@@ -151,6 +152,7 @@ Untuk Claude Code, [pengaturan pengaman](pemasangan.md#pengaturan-pengaman) opsi
 | **Ubah** | `simulate` `preview` `apply` | Koreksi dibuktikan terhadap buku besar, ditampilkan sebagai salinan file Anda dengan baris baru ditandai, dan baru ditulis setelah Anda setujui, dengan cadangan disimpan dulu. |
 | **Bukti** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | Lembar akhir punya bagian tetap, setiap angkanya bisa ditelusuri ke sumber, file sumber terbukti tidak berubah, dan data pribadi disamarkan. |
 | **Rencana** | `plan` | Target diberi ukuran selesai yang bisa diukur dan langkah kecil dengan cek; tugas Askboss tetap berstatus usulan sampai kamu setujui; `plan --status` dan `plan --todo` melanjutkan pekerjaan dalam beberapa baris. |
+| **Pembaruan** | `update-check` | Paling sering sehari sekali, agen menyebut dalam satu baris jika ada rilis yang lebih baru. Pengecekan hanya mengirim nama repositori dan User-Agent umum; `FSKILL_NO_UPDATE_CHECK=1` mematikannya. |
 
 Setiap perintah dan opsinya dijelaskan di [checks/README.md](../skills/fskill/checks/README.md), beserta padanan manualnya di Excel untuk bekerja tanpa Python.
 
