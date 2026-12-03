@@ -366,6 +366,25 @@ python tools/install.py update
 
 To uninstall, delete the `fskill` folder the installer reported, or run `npx skills remove fskill -g` for an npx install. For uploaded zips, remove the skill in the app. Changes per release: [CHANGELOG.md](../CHANGELOG.md).
 
+### Update notice
+
+fskill can tell you when a newer release exists. It does this in three ways, and each one only prints a line; nothing is installed or changed without your command.
+
+| Where | How it works | Turn it on or off |
+|---|---|---|
+| The skill itself | Once per conversation, the agent runs `checks/fcheck.py update-check --quiet` and mentions the line once if one is printed | Always on; `FSKILL_NO_UPDATE_CHECK=1` disables it |
+| Claude Code session start | `python tools/install.py claude-code --update-hook` adds a `SessionStart` hook that runs the same check when a session begins | Added once; remove the hook entry from `~/.claude/settings.json` to stop it |
+| GitHub email | **Watch**, **Custom**, **Releases** on the [repository](https://github.com/redsandr/fskill) | Set on GitHub, per account |
+
+What the check does:
+
+- It asks GitHub for the latest release (`api.github.com/repos/redsandr/fskill/releases/latest`), at most once a day. The answer is kept in `~/.fskill/update-check.json` with the time it was checked.
+- The request carries only the repository name and a generic User-Agent. It sends no file names, no data and no personal information.
+- If GitHub cannot be reached, nothing is printed and the skill keeps working.
+- The line names the new version and the update command for the way you installed (`python tools/install.py update`, `npx skills update -g`, or the zip on the releases page).
+
+Adding the hook changes your Claude Code settings. It keeps every other setting, copies the file to `settings.json.fskill-bak` first, and does not add a second hook if one is already there. Test the check by hand with `python checks/fcheck.py update-check` from the installed skill folder; it prints nothing when you are up to date.
+
 ### Troubleshooting
 
 | Problem | What to do |
