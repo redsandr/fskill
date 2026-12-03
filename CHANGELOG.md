@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.3.0 (unreleased candidate, 2026-12-03)
+## 1.3.0 (2026-12-03)
 
-Candidate changes under evaluation; no release or installation update yet.
+Shorter replies, one clear question before changing a file, and stricter Askboss approvals.
 
 - Alternative correction proposals now keep distinct, stable preview paths. Before a source change, apply verifies the displayed approval code and the actual proposed rows, in addition to the recorded file hash and proof totals. Regression tests reproduce the earlier collision and reject a different proposal's preview even if its recorded hash and displayed code match.
 - Task completion requires evidence covering its own finish condition, period, population and grain. Reconciliation aligns scope on both sides; matching aggregates do not prove branch or receipt matches. Scope edits also reconcile the plan's decision summary. Lifecycle status is kept in the task table and approval history instead of duplicated inside fingerprinted decisions. Dropping work also removes it from current target, finish condition and outline before approval; prior scope stays in history.

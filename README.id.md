@@ -115,13 +115,14 @@ Menemukan penyebab sudah dikerjakan dengan baik oleh chat AI yang bagus; fskill 
 
 ![Hasil evaluasi 12 kasus dengan dan tanpa fskill.](assets/results.svg)
 
-## Yang baru di 1.2.0
+## Yang baru di 1.3.0
 
-- **Pemeriksaan kosong menyatakannya.** Sumber yang hanya berisi header, atau filter yang tidak meloloskan baris, kini tertulis `NOTHING TESTED` dan keluar dengan kode 1, bukan tampak seperti lulus.
-- **Hasil besar tersimpan utuh.** Keluaran lengkap disimpan di `fskill-output/run-detail/`, terikat ke baris lognya lewat SHA-256, sementara layar menampilkan 20 selisih pertama.
-- **Rekonsiliasi dan edit rencana lebih aman.** Kunci gabungan dibandingkan tepat, tugas yang dihapus tidak pernah disetujui dalam edit yang sama, dan installer tidak akan menimpa sumbernya sendiri.
+- **Jawaban yang paham sekali baca.** Hasil di depan, paling banyak satu pertanyaan, dan tanpa nama perintah.
+- **Satu pertanyaan sebelum file kamu diubah.** Agen bertanya sekali: langsung ke file asli, atau pratinjau dulu; bawaannya pratinjau. Revisi mengubah pratinjau yang sama, dan hasil berakhir di satu file final.
+- **Persetujuan Askboss lebih ketat.** Persetujuan terikat ke tugas yang persis, tugas baru selesai bila ada bukti untuk periode dan cakupannya sendiri, dan pekerjaan file rutin tidak pernah lewat daftar to-do.
+- **Workbook yang sedang terbuka di Excel** tidak lagi menghentikan pemeriksaan pertama dengan galat Python; kamu diminta menutup filenya.
 
-Versi sebelumnya dan rinciannya: [Changelog](CHANGELOG.md#120-2026-12-02) · [Rilis dan zip pemasangan](https://github.com/redsandr/fskill/releases/tag/v1.2.0). Kalau kamu masih memegang pratinjau koreksi dari versi lama, buat ulang dan setujui pratinjau yang baru sebelum menerapkan koreksi.
+Versi sebelumnya dan rinciannya: [Changelog](CHANGELOG.md#130-2026-12-03) · [Rilis dan zip pemasangan](https://github.com/redsandr/fskill/releases/tag/v1.3.0). Kalau kamu masih memegang pratinjau koreksi dari versi lama, buat ulang dan setujui pratinjau yang baru sebelum menerapkan koreksi.
 
 ## Tetap terbaru
 

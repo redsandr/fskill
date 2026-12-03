@@ -115,15 +115,14 @@ Finding the cause is something a good AI chat already does well; fskill adds the
 
 ![Evaluation results from 12 cases with and without fskill.](assets/results.svg)
 
-Source currently contains a **1.3.0 candidate** under evaluation; the latest published release remains **1.2.0**. See the [candidate changes](CHANGELOG.md#130-unreleased-candidate-2026-12-03).
+## What's new in 1.3.0
 
-## What's new in 1.2.0
+- **Replies you understand on first read.** The result comes first, at most one question follows, and command names stay out of the reply.
+- **One question before your file changes.** The agent asks once whether to change the file directly or make a preview first; the default is a preview. Revisions edit that same preview, and outputs end in one final file.
+- **Stricter Askboss approvals.** An approval is tied to the exact task, a task is done only with evidence for its own period and scope, and routine file work never goes through a to-do list.
+- **Workbooks open in Excel** no longer stop the first check with a Python error; you are asked to close the file.
 
-- **Empty checks say so.** A source with only a header, or a filter that keeps no rows, now reads `NOTHING TESTED` and exits 1, instead of looking like a pass.
-- **Large results keep every line.** The full output is saved under `fskill-output/run-detail/`, tied to its log line by SHA-256, while the screen shows the first 20 differences.
-- **Safer reconciliation and plan edits.** Composite keys compare exactly, a removed task is never approved in the same edit, and the installer will not replace its own source.
-
-Earlier versions and details: [Changelog](CHANGELOG.md#120-2026-12-02) · [Release and installable zip](https://github.com/redsandr/fskill/releases/tag/v1.2.0). If you have a correction preview from an earlier version, create a fresh preview and approve it again before applying the correction.
+Earlier versions and details: [Changelog](CHANGELOG.md#130-2026-12-03) · [Release and installable zip](https://github.com/redsandr/fskill/releases/tag/v1.3.0). If you have a correction preview from an earlier version, create a fresh preview and approve it again before applying the correction.
 
 ## Keep up to date
 
