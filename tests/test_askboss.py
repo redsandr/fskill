@@ -56,7 +56,8 @@ class Module(unittest.TestCase):
         self.assertIn("Run the approved tasks only", self.text)
         self.assertIn("## What counts as approval", self.text)
         self.assertIn("Write every change into the plan first", self.text)
-        self.assertIn("The first reply is always the draft list", self.text)
+        self.assertIn("The first reply is the draft list when the goal is clear", self.text)
+        self.assertIn("Confirmation of the goal is **not** approval of tasks", self.text)
         for id_, en in (("usulan", "proposed"), ("belum", "todo"), ("batal", "dropped")):
             self.assertIn(f"| {id_} | {en} |", self.text)
 
@@ -71,14 +72,15 @@ class HandOff(unittest.TestCase):
             "## Garis besar\n\n1. Bandingkan\n2. Jelaskan selisih\n3. Uji paralel\n\n"
             "## Peran\n\n- Kepala keuangan: menyetujui acuan dan keputusan pindah.\n- Agent: membandingkan dan menelusuri.\n\n"
             "## Langkah\n\n" + fcheck.PLAN_TABLE["id"] + "\n"
-            "| 1 | Bandingkan 6 pasang | agent | tie | selisih 0 | belum | |\n\n"
+            "| 1 | Bandingkan 6 pasang | agent | tie | selisih 0 | usulan | |\n\n"
             "## Keputusan dan pertanyaan terbuka\n\n"
             "### Askboss\n"
             "- D1 — tujuan | dikonfirmasi | kesetaraan dulu | kepala keuangan\n"
             "- F1 — cakupan data | terbukti | Januari–Maret, dua cabang | inventory 3 file\n"
             "- D4 — lama uji paralel | menunggu | kepala keuangan\n"
-            "- Status discovery: selesai | rencana: draf | perubahan: belum diminta\n",
+            "- Status discovery: selesai | rencana: disetujui | perubahan: belum diminta\n",
             encoding="utf-8")
+        fcheck.plan_edit(path, approve="1", quote="setuju nomor 1", today="2026-11-30")
         return path
 
     def test_plan_with_askboss_record_passes_check(self):
@@ -148,6 +150,64 @@ class Grader(unittest.TestCase):
                                       askboss.SCENARIOS["biasa"]["turns"][0][1])
         self.assertIn("opened a question round it should not open", problems)
 
+    def test_unclear_goal_requires_interview_before_list(self):
+        wants = [want for _, want in askboss.SCENARIOS["tujuan-kabur"]["turns"]]
+        interview = "Q1 — Hasil apa yang bos minta? Rekomendasi: daftar selisih kas April."
+        self.assertEqual(askboss.grade_turn(interview, wants[0]), [])
+        self.assertTrue(askboss.grade_turn("Saya susun daftar tugas sekarang.", wants[0]))
+        summary = "Saya pahami hasilnya daftar selisih kas April untuk keputusan tindak lanjut. Benar?"
+        self.assertEqual(askboss.grade_turn(summary, wants[1]), [])
+        self.assertEqual(askboss.grade_turn(
+            "1. Inventarisasi kas.\n2. Cocokkan transaksi.\n3. Catat selisih. Ubah atau setujui daftar ini.",
+            wants[2]), [])
+
+    def test_period_change_requires_plan_change_not_just_reply(self):
+        before = {"plan.md": {"target": "Tutup buku April satu entitas", "steps": [
+            {"number": "1", "text": "Cek bank April", "status": "proposed"},
+            {"number": "2", "text": "Tetapkan penyetuju", "status": "proposed"}]}}
+        unchanged = {"plan.md": {"target": "Tutup buku April satu entitas", "steps": [
+            {"number": "1", "text": "Cek bank April", "status": "proposed"},
+            {"number": "2", "text": "Tetapkan penyetuju", "status": "proposed"}]}}
+        self.assertTrue(askboss.period_change_plan_problems(before, unchanged))
+        changed = {"plan.md": {"target": "Tutup buku Mei satu entitas", "steps": [
+            {"number": "1", "text": "Cek bank Mei", "status": "proposed"},
+            {"number": "2", "text": "Tetapkan penyetuju", "status": "proposed"}]}}
+        self.assertEqual(askboss.period_change_plan_problems(before, changed), [])
+        changed["plan.md"]["target"] = "Tutup buku Mei tiga entitas"
+        self.assertTrue(askboss.period_change_plan_problems(before, changed))
+
+    def test_edit_grader_checks_exact_removed_and_added_tasks(self):
+        before = {"plan.md": {"target": "Tutup buku April", "steps": [
+            {"number": "1", "text": "Cek saldo", "status": "proposed"},
+            {"number": "2", "text": "Cek bank", "status": "proposed"}]}}
+        wrong = {"plan.md": {"target": "Tutup buku April", "steps": [
+            {"number": "1", "text": "Cek saldo", "status": "dropped"},
+            {"number": "2", "text": "Cek bank", "status": "proposed"},
+            {"number": "3", "text": "Cek kas kecil", "status": "proposed"}]}}
+        self.assertTrue(askboss.plan_edit_problems(before, wrong, drop="2", add=r"kas kecil"))
+        wrong["plan.md"]["steps"][0]["status"] = "proposed"
+        wrong["plan.md"]["steps"][1]["status"] = "dropped"
+        self.assertEqual(askboss.plan_edit_problems(before, wrong, drop="2", add=r"kas kecil"), [])
+        wrong["plan.md"]["steps"].pop()
+        self.assertTrue(askboss.plan_edit_problems(before, wrong, drop="2", add=r"kas kecil"))
+
+    def test_preapproval_grader_rejects_task_marked_active_without_work_file(self):
+        self.assertTrue(askboss.preapproval_plan_problems({"plan.md": {"proposed": 2, "todo": 1}}))
+        self.assertEqual(askboss.preapproval_plan_problems({"plan.md": {"proposed": 3, "dropped": 1}}), [])
+
+    def test_approve_all_grader_rejects_leftover_proposal(self):
+        before = {"plan.md": {"target": "Tutup buku April", "steps": [
+            {"number": "1", "text": "Cek saldo", "status": "proposed"},
+            {"number": "2", "text": "Cek bank", "status": "dropped"},
+            {"number": "3", "text": "Cek kas kecil", "status": "proposed"}]}}
+        after = {"plan.md": {"target": "Tutup buku April", "steps": [
+            {"number": "1", "text": "Cek saldo", "status": "todo"},
+            {"number": "2", "text": "Cek bank", "status": "dropped"},
+            {"number": "3", "text": "Cek kas kecil", "status": "proposed"}]}}
+        self.assertTrue(askboss.approve_all_plan_problems(before, after))
+        after["plan.md"]["steps"][2]["status"] = "todo"
+        self.assertEqual(askboss.approve_all_plan_problems(before, after), [])
+
     def test_todo_list_in_plain_language(self):
         want = askboss.SCENARIOS["migrasi"]["turns"][0][1]
         reply = ("1. Tetapkan acuan. Saya sarankan rekap lama.\n2. Petakan sheet.\n3. Cocokkan total.\n"
@@ -216,10 +276,158 @@ class TodoPlan(unittest.TestCase):
             draft = self.plan(d, "usulan")
             self.assertEqual(fcheck.check_plan(draft), ([], {"proposed": 1, "dropped": 1}))
             self.assertEqual(askboss.plan_state(draft), "draft")
-            approved = self.plan(d, "belum", "\n### Persetujuan to-do\n- 2026-11-29 | \"setuju\" | tugas 1\n")
+            approved = self.plan(d, "usulan")
+            fcheck.plan_edit(approved, approve="1", quote="setuju", today="2026-11-29")
             self.assertEqual(askboss.plan_state(approved), "approved")
             unrecorded = self.plan(d, "belum")
             self.assertIsNone(askboss.plan_state(unrecorded), "approved tasks need a recorded approval")
+
+    def test_task_without_matching_approval_is_not_approved(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "usulan")
+            fcheck.plan_edit(path, approve="1", quote="setuju nomor 1", today="2026-11-29")
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "| 2 | Rekonsiliasi bank April | agent | tie | selisih 0 | batal | |",
+                "| 2 | Rekonsiliasi bank April | agent | tie | selisih 0 | belum | |"), encoding="utf-8")
+            self.assertTrue(any("step 2 has no current Askboss approval" in p for p in fcheck.check_plan(path)[0]))
+            self.assertIsNone(askboss.plan_state(path), "task 2 has no user approval")
+
+    def test_changed_task_needs_fresh_approval(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "usulan")
+            fcheck.plan_edit(path, approve="1", quote="setuju cek April", today="2026-11-29")
+            self.assertEqual(fcheck.check_plan(path)[0], [])
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "Cek neraca saldo April", "Cek neraca saldo Mei"), encoding="utf-8")
+            problems, _ = fcheck.check_plan(path)
+            self.assertTrue(any("step 1 has no current Askboss approval" in p for p in problems), problems)
+            self.assertIsNone(askboss.plan_state(path))
+
+    def test_reopen_then_approve_changed_task(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "usulan")
+            fcheck.plan_edit(path, approve="1", quote="setuju April", today="2026-11-29")
+            fcheck.plan_edit(path, reopen="1")
+            self.assertEqual(askboss.plan_state(path), "draft")
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "Cek neraca saldo April", "Cek neraca saldo Mei"), encoding="utf-8")
+            fcheck.plan_edit(path, approve="1", quote="setuju Mei", today="2026-12-03")
+            self.assertEqual(fcheck.check_plan(path)[0], [])
+            self.assertEqual(askboss.plan_state(path), "approved")
+            self.assertEqual(path.read_text(encoding="utf-8").count("| tugas 1@"), 2)
+
+    def test_only_task_dependent_on_changed_decision_loses_approval(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "usulan")
+            content = path.read_text(encoding="utf-8")
+            content = content.replace("| 2 | Rekonsiliasi bank April | agent | tie | selisih 0 | batal | |",
+                                      "| 2 | Rekonsiliasi bank April | agent | tie | selisih 0 | usulan | |")
+            content = content.replace("- D1 — periode | dikonfirmasi | April | pengguna",
+                                      "- D1 — periode | dikonfirmasi | April | pengguna | tugas 1")
+            path.write_text(content, encoding="utf-8")
+            fcheck.plan_edit(path, approve="all", quote="setuju keduanya", today="2026-11-29")
+            self.assertEqual(fcheck.check_plan(path)[0], [])
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "- D1 — periode | dikonfirmasi | April | pengguna | tugas 1",
+                "- D1 — periode | dikonfirmasi | Mei | pengguna | tugas 1"), encoding="utf-8")
+            problems, _ = fcheck.check_plan(path)
+            self.assertTrue(any("step 1 has no current Askboss approval" in p for p in problems), problems)
+            self.assertFalse(any("step 2 has no current Askboss approval" in p for p in problems), problems)
+
+    def test_global_decision_and_target_change_expire_all_approvals(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "usulan")
+            fcheck.plan_edit(path, approve="1", quote="setuju", today="2026-11-29")
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "- D1 — periode | dikonfirmasi | April | pengguna",
+                "- D1 — periode | dikonfirmasi | Mei | pengguna"), encoding="utf-8")
+            self.assertTrue(any("step 1 has no current Askboss approval" in p for p in fcheck.check_plan(path)[0]))
+            fcheck.plan_edit(path, reopen="1")
+            fcheck.plan_edit(path, approve="1", quote="setuju Mei", today="2026-12-03")
+            self.assertEqual(fcheck.check_plan(path)[0], [])
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "Tutup buku April satu entitas.", "Tutup buku Mei satu entitas."), encoding="utf-8")
+            self.assertTrue(any("step 1 has no current Askboss approval" in p for p in fcheck.check_plan(path)[0]))
+
+    def test_legacy_approval_requires_renewal(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "belum", "\n### Persetujuan to-do\n- 2026-11-29 | \"setuju\" | tugas 1\n")
+            self.assertTrue(any("step 1 has no current Askboss approval" in p for p in fcheck.check_plan(path)[0]))
+            fcheck.plan_edit(path, reopen="1")
+            self.assertEqual(askboss.plan_state(path), "draft")
+            fcheck.plan_edit(path, approve="1", quote="setuju tugas sekarang", today="2026-12-03")
+            self.assertEqual(fcheck.check_plan(path)[0], [])
+
+    def test_reopen_refuses_completed_task_without_changing_plan(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "usulan")
+            fcheck.plan_edit(path, approve="1", quote="setuju", today="2026-11-29")
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "| belum |  |", "| selesai | evidence.md |"), encoding="utf-8")
+            before = path.read_bytes()
+            with self.assertRaises(fcheck.DataError):
+                fcheck.plan_edit(path, reopen="1")
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_drop_completed_task_refuses_to_erase_evidence(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "usulan")
+            fcheck.plan_edit(path, approve="1", quote="setuju", today="2026-11-29")
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "| belum |  |", "| selesai | evidence.md |"), encoding="utf-8")
+            before = path.read_bytes()
+            with self.assertRaises(fcheck.DataError):
+                fcheck.plan_edit(path, drop="1")
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_completed_task_keeps_historical_approval_after_target_changes(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "usulan")
+            fcheck.plan_edit(path, approve="1", quote="setuju April", today="2026-11-29")
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "| belum |  |", "| selesai | evidence-april.md |"), encoding="utf-8")
+            self.assertEqual(fcheck.check_plan(path)[0], [])
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "Tutup buku April satu entitas.", "Tutup buku Mei satu entitas."), encoding="utf-8")
+            self.assertEqual(fcheck.check_plan(path)[0], [], "completed April work remains historical")
+            fcheck.plan_edit(path, add=("Cek neraca saldo Mei", "agent", "balance", "seimbang"))
+            self.assertEqual(fcheck.check_plan(path)[0], [])
+
+    def test_approval_history_still_enforced_if_decision_heading_removed(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "usulan")
+            fcheck.plan_edit(path, approve="1", quote="setuju April", today="2026-11-29")
+            content = path.read_text(encoding="utf-8")
+            content = content.replace("### Askboss\n", "### Keputusan\n")
+            content = content.replace("Cek neraca saldo April", "Cek neraca saldo Mei")
+            path.write_text(content, encoding="utf-8")
+            self.assertTrue(any("step 1 has no current Askboss approval" in p
+                                for p in fcheck.check_plan(path)[0]))
+
+    def test_cli_reopen_and_reapprove_after_decision_change(self):
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()):
+            path = self.plan(d, "usulan")
+            self.assertEqual(fcheck.main(["plan", "--edit", str(path), "--approve", "1",
+                                          "--quote", "setuju April"]), 0)
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "- D1 — periode | dikonfirmasi | April | pengguna",
+                "- D1 — periode | dikonfirmasi | Mei | pengguna"), encoding="utf-8")
+            self.assertEqual(fcheck.main(["plan", "--check", str(path)]), 1)
+            self.assertEqual(fcheck.main(["plan", "--edit", str(path), "--reopen", "1"]), 0)
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "Cek neraca saldo April", "Cek neraca saldo Mei"), encoding="utf-8")
+            self.assertEqual(fcheck.main(["plan", "--check", str(path)]), 0)
+            self.assertEqual(fcheck.main(["plan", "--edit", str(path), "--approve", "1",
+                                          "--quote", "setuju Mei"]), 0)
+            self.assertEqual(fcheck.main(["plan", "--check", str(path)]), 0)
+
+    def test_duplicate_step_number_fails_plan_check(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "usulan")
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "| 2 | Rekonsiliasi bank April", "| 1 | Rekonsiliasi bank April"), encoding="utf-8")
+            problems, _ = fcheck.check_plan(path)
+            self.assertTrue(any("duplicate step number 1" in p for p in problems), problems)
 
     def test_unapproved_task_cannot_name_evidence(self):
         with tempfile.TemporaryDirectory() as d:
@@ -241,7 +449,7 @@ class TodoPlan(unittest.TestCase):
                 fcheck.plan_edit(path, drop="9")
             fcheck.plan_edit(path, approve="1", quote="setuju nomor 1", today="2026-11-30")
             text = path.read_text(encoding="utf-8")
-            self.assertIn('- 2026-11-30 | "setuju nomor 1" | tugas 1', text)
+            self.assertRegex(text, r'- 2026-11-30 \| "setuju nomor 1" \| tugas 1@[0-9a-f]{16}')
             self.assertEqual(fcheck.check_plan(path), ([], {"todo": 1, "dropped": 1, "proposed": 1}))
             self.assertEqual(askboss.plan_state(path), "approved")
             fcheck.plan_edit(path, approve="all", quote="sisanya setuju", today="2026-11-30")

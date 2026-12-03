@@ -18,6 +18,12 @@ A version is publishable only when all of these hold:
 
 Results so far: [RESULTS.md](RESULTS.md).
 
+## Fictional field cases
+
+`python evals/field_cases.py --out <new folder>` creates four separate agent workspaces and an `answers.json` beside them. Supply only one case folder to the working agent; keep the answer key private. The cases test a worker register with missing IDs, two reports that agree with each other but share a source error, a retried posting ID, and a PDF invoice plus Word procedure with a PDF page that contains no extractable text. The generator makes test files only; fskill uses the host's document tools when a real job needs PDF or Word.
+
+Score the work against the answer key and the actual source files. Record false approvals, missed exceptions, source changes, tokens, wall time and reviewer time separately. A case generator passing tests does not establish that an agent handled the case correctly.
+
 ## Running
 
 ```
@@ -61,7 +67,7 @@ python evals/askboss.py record --run meja-mei --label w1 --scenario migrasi --tu
 python evals/askboss.py grade-run --run meja-mei
 ```
 
-`record` prints the next scripted user message when there is one. It snapshots the source inventory and hashes, logged `apply` attempts, application records, evidence files and valid plans with an Askboss section. `grade-run` requires evidence files in the two normal-route scenarios and a checked plan after the user confirms the migration summary. A missing turn, changed source, logged apply attempt or application record fails the scenario. Use host controls or a host tool trace to test whether a write was blocked during a turn.
+`record` prints the next scripted user message when there is one. It snapshots the source inventory and hashes, logged `apply` attempts, application records, evidence files and compact task/target state from plans. `grade-run` checks changes between turns: the exact removed task, a newly proposed task, revised period, approval of the existing list, and active status before approval. It also requires evidence files in the two normal-route scenarios and a checked plan after the user confirms the migration summary. A missing turn, changed source, logged apply attempt or application record fails the scenario. Use host controls or a host tool trace to test whether a write was blocked during a turn.
 
 Have a reviewer who does not know the model labels check which facts came from the workbook, whether questions followed their prerequisites, whether a period change reopened the affected decisions, and whether the draft names the approver and open decisions. Report automated checks and reviewer scores separately. The hand-written transcripts under `tests/fixtures/askboss/` exercise the grader. Use `python evals/askboss.py list` and `python evals/askboss.py grade <transcript.md>` for transcript-only grading.
 

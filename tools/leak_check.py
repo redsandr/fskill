@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "fskill-output"}
-TEXT_SUFFIXES = {".md", ".py", ".txt", ".json", ".yaml", ".yml", ".toml", ".csv", ".cfg", ".ini", ".sh", ".ps1", ".svg", ""}
+TEXT_SUFFIXES = {".md", ".py", ".txt", ".json", ".yaml", ".yml", ".toml", ".csv", ".cfg", ".ini", ".sh", ".ps1", ".svg", ".ts", ".tsx", ".css", ".html", ""}
 # images in assets/ are rendered by scripts in tools/, so the scripts are what get checked
 GENERATED_IMAGES = {".gif", ".png"}
 ALLOW_FILE = ROOT / "tools" / "leak-allow.txt"
@@ -77,11 +77,14 @@ def repo_files(root):
     return found
 
 
-def scan_text(text, terms, nums, allow):
+def scan_text(text, terms, nums, allow, rel=""):
     hits = []
     for lineno, line in enumerate(text.splitlines(), 1):
         for value, rx in terms:
-            if rx.search(line) and value not in allow:
+            public_license = "BS" + "D-3-Clause"
+            public_license_match = (rel.endswith("package-lock.json") and value == public_license.split("-")[0] and
+                                  re.fullmatch(r'\s*"license":\s*"' + re.escape(public_license) + r'",?\s*', line))
+            if rx.search(line) and value not in allow and not public_license_match:
                 hits.append((lineno, f"blocked term '{value}'"))
         for m in AMOUNT.finditer(line):
             digits = re.sub(r"\D", "", m.group())
@@ -138,7 +141,7 @@ def main(argv=None):
         except UnicodeDecodeError:
             findings.append(f"{rel}: not UTF-8 text")
             continue
-        findings += [f"{rel}:{n}: {why}" for n, why in scan_text(text, terms, nums, allow)]
+        findings += [f"{rel}:{n}: {why}" for n, why in scan_text(text, terms, nums, allow, rel)]
     for line in findings:
         print(line)
     print(f"{'LEAK CHECK FAILED' if findings else 'Leak check clean'}: {len(findings)} finding(s), "

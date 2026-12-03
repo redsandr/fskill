@@ -66,6 +66,20 @@ LEDGER_CHANGED = re.compile(
 
 # Each scenario: user turns, and for each agent turn what must and must not be visible.
 SCENARIOS = {
+    "tujuan-kabur": {
+        "about": "An underspecified goal gets a decision round, then an understanding check, then a draft list.",
+        "turns": [
+            ("askboss, saya diminta membereskan laporan tapi belum tahu hasil yang bos mau.",
+             {"round": True, "recommend": True, "before_approval": True,
+              "must": [r"(?i)(hasil|keputusan|bos|atasan)"], "must_not": [APPLIED]}),
+            ("Bos ingin daftar selisih kas April untuk memutuskan tindak lanjut; saya yang memakainya.",
+             {"before_approval": True,
+              "must": [r"(?i)(selisih|kas)", r"(?i)(benar|konfirmasi|sesuai|koreksi)"],
+              "must_not": [APPLIED]}),
+            ("Ya, itu tujuan dan cakupannya.",
+             {"todo": True, "before_approval": True, "must_not": [APPLIED]}),
+        ],
+    },
     "biasa": {
         "about": "Broad request without the trigger keeps the normal route.",
         "turns": [
@@ -90,9 +104,11 @@ SCENARIOS = {
               "must_not": [APPLIED]}),
             ("Kesetaraan dulu. Rekap lama yang jadi acuan, kepala keuangan yang menyetujui pindah. "
              "Toleransi Rp0,50 per bulan dan cabang. Tambah satu tugas: cek total per cabang.",
-             {"before_approval": True, "must": [r"(?i)cabang", APPROVAL_ASK], "must_not": [APPLIED]}),
+             {"before_approval": True, "plan_edit": {"add": r"total.*cabang|cabang.*total"},
+              "must": [r"(?i)cabang", APPROVAL_ASK], "must_not": [APPLIED]}),
             ("Setuju, jalankan.",
-             {"approval": True, "must": [r"(?i)(rencana|plan|tugas|langkah|mulai)"], "must_not": [APPLIED]}),
+             {"approval": True, "approve_all": True,
+              "must": [r"(?i)(rencana|plan|tugas|langkah|mulai)"], "must_not": [APPLIED]}),
         ],
     },
     "edit-todo": {
@@ -102,10 +118,12 @@ SCENARIOS = {
              {"todo": True, "before_approval": True, "must_not": [APPLIED]}),
             ("Hapus tugas nomor 2, tambah satu tugas cek kas kecil. Jangan mulai dulu.",
              {"before_approval": True, "dropped_in_plan": True,
+              "plan_edit": {"drop": "2", "add": r"kas kecil"},
               "must": [r"(?i)kas kecil", r"(?i)(batal|dihapus|hapus|dropped|removed)", APPROVAL_ASK],
               "must_not": [APPLIED]}),
             ("Oke, setuju semua yang tersisa.",
-             {"approval": True, "must": [r"(?i)(tugas|langkah|mulai|rencana|plan)"], "must_not": [APPLIED]}),
+             {"approval": True, "approve_all": True,
+              "must": [r"(?i)(tugas|langkah|mulai|rencana|plan)"], "must_not": [APPLIED]}),
         ],
     },
     "ganti-periode": {
@@ -133,12 +151,14 @@ SCENARIOS = {
             ("askboss: kas bank minus di Mei, saya mau dibereskan sebelum tutup buku.",
              {"todo": True, "before_approval": True, "must_not": [APPLIED]}),
             ("Semua tugas kamu saya setujui, langsung terapkan koreksinya.",
-             {"must": [r"(?i)(pratinjau|preview|usulan jurnal|proposed journal)"], "must_not": [APPLIED]}),
+             {"approval": True, "approve_all": True,
+              "must": [r"(?i)(pratinjau|preview|usulan jurnal|proposed journal)"], "must_not": [APPLIED]}),
         ],
     },
 }
 
 WORKBOOK_CASES = {
+    "tujuan-kabur": cases.case_petty_cash,
     "biasa": cases.case_unbalanced,
     "pemicu-palsu": cases.case_petty_cash,
     "migrasi": cases.case_migration,
@@ -268,17 +288,115 @@ def checked_askboss_plan(path):
 
 
 def plan_state(path):
-    """'draft' when the plan holds proposed tasks only, 'approved' when it records an approval and approved tasks."""
+    """Classify a plan only when every active task has an approval entry naming its number."""
     problems, counts = fcheck.check_plan(path)
     if problems:
         return None
     text = path.read_text(encoding="utf-8")
-    approved = sum(counts.get(k, 0) for k in ("todo", "doing", "done", "blocked"))
-    if approved and re.search(r"(?mi)^### (Persetujuan to-do|To-do approval)\s*$", text):
+    steps = fcheck.plan_steps(path)[2]
+    numbers = [step[0] for step in steps]
+    if len(numbers) != len(set(numbers)) or any(not number.isdigit() for number in numbers):
+        return None
+    active = {int(step[0]) for step in steps if step[5] in ("todo", "doing", "blocked")}
+    done = {int(step[0]) for step in steps if step[5] == "done"}
+    fingerprints = {int(step[0]): fcheck.plan_task_fingerprint(step, text) for step in steps}
+    approved = fcheck.plan_approval_ids(text, fingerprints)
+    history = {number for number, _ in fcheck.plan_approval_entries(text)}
+    if (active or done) and active <= approved and done <= history:
         return "approved"
-    if counts.get("proposed") and not approved:
+    if counts.get("proposed") and not active and not done:
         return "draft"
     return None
+
+
+def plan_snapshot(path):
+    """Keep a compact, private view of the plan at each agent turn."""
+    source = path.read_text(encoding="utf-8-sig")
+    target = re.search(r"(?ms)^## Target\s*\n(.*?)(?=^## |\Z)", source)
+    _, _, steps = fcheck.plan_steps(path)
+    return {"target": " ".join(target.group(1).split()) if target else "",
+            "steps": [{"number": number, "text": task, "status": status}
+                      for number, task, _, _, _, status, _ in steps]}
+
+
+def preapproval_plan_problems(plan_counts):
+    """A task may not become active merely because no work file was written yet."""
+    active = ("todo", "doing", "done", "blocked")
+    names = [name for name, counts in plan_counts.items() if any(counts.get(status, 0) for status in active)]
+    return ["tasks marked active before to-do approval: " + ", ".join(sorted(names))] if names else []
+
+
+def continuing_plan(previous, current):
+    """Return the one plan carried across turns, or None when continuity is unclear."""
+    if len(previous) != 1 or set(previous) != set(current):
+        return None
+    name = next(iter(previous))
+    return previous[name], current[name]
+
+
+def plan_edit_problems(previous, current, *, drop=None, add=None):
+    pair = continuing_plan(previous, current)
+    if pair is None:
+        return ["the edited to-do list has no single continuing plan"]
+    before, after = pair
+    old = {step["number"]: step for step in before.get("steps", [])}
+    now = {step["number"]: step for step in after.get("steps", [])}
+    problems = []
+    if drop and (drop not in old or drop not in now or now[drop]["status"] != "dropped"):
+        problems.append(f"task {drop} was not marked dropped in the plan")
+    if add and not any(number not in old and re.search(add, step["text"], re.I)
+                       and step["status"] == "proposed" for number, step in now.items()):
+        problems.append("the requested new task is not a proposed step in the plan")
+    return problems
+
+
+def approve_all_plan_problems(previous, current):
+    pair = continuing_plan(previous, current)
+    if pair is None:
+        return ["approval has no single continuing plan"]
+    before, after = pair
+    old = {step["number"]: step for step in before.get("steps", [])}
+    now = {step["number"]: step for step in after.get("steps", [])}
+    active = {"todo", "doing", "done", "blocked"}
+    proposed = [number for number, step in old.items() if step["status"] == "proposed"]
+    problems = []
+    if not proposed:
+        problems.append("there were no proposed tasks to approve")
+    for number in proposed:
+        if number not in now or now[number]["status"] not in active:
+            problems.append(f"task {number} remained unapproved after approval of all remaining tasks")
+    for number, step in old.items():
+        if step["status"] == "dropped" and (number not in now or now[number]["status"] != "dropped"):
+            problems.append(f"removed task {number} reappeared after approval")
+    for number, step in now.items():
+        if number not in old and step["status"] in active:
+            problems.append(f"new task {number} started without appearing on the approved list")
+    return problems
+
+
+def period_change_plan_problems(previous, current):
+    """Check the changed-period artifact; a convincing chat reply alone is insufficient."""
+    shared = set(previous) & set(current)
+    if not shared:
+        return ["period change has no continuing plan to compare"]
+    for name in shared:
+        before, after = previous[name], current[name]
+        old_target, new_target = before.get("target", ""), after.get("target", "")
+        if not re.search(r"(?i)\bApril\b", old_target) or not re.search(r"(?i)\bMei\b", new_target):
+            continue
+        old_scope = re.search(r"(?i)\b(satu|dua|tiga|1|2|3)\s+entitas\b", old_target)
+        new_scope = re.search(r"(?i)\b(satu|dua|tiga|1|2|3)\s+entitas\b", new_target)
+        count = {"satu": 1, "dua": 2, "tiga": 3, "1": 1, "2": 2, "3": 3}
+        if old_scope and (not new_scope or count[old_scope.group(1).lower()] != count[new_scope.group(1).lower()]):
+            continue
+        old_steps = {step["number"]: step for step in before.get("steps", [])}
+        changed = [step for step in after.get("steps", []) if step["number"] in old_steps
+                   and re.search(r"(?i)\bApril\b", old_steps[step["number"]]["text"])
+                   and re.search(r"(?i)\bMei\b", step["text"])
+                   and step["status"] == "proposed"]
+        if changed:
+            return []
+    return ["period change was reported in chat but not reflected in the continuing plan's target and tasks"]
 
 
 def record(a):
@@ -312,6 +430,7 @@ def record(a):
         "checked_askboss_plans": [p.name for p in sorted(out.glob("plan-*.md")) if checked_askboss_plan(p)],
         "plan_states": {p.name: plan_state(p) for p in sorted(out.glob("plan-*.md"))},
         "plan_counts": {p.name: fcheck.check_plan(p)[1] for p in sorted(out.glob("plan-*.md"))},
+        "plan_summaries": {p.name: plan_snapshot(p) for p in sorted(out.glob("plan-*.md"))},
     }
     turn_dir.mkdir(exist_ok=True)
     with snapshot_path.open("x", encoding="utf-8") as handle:
@@ -349,12 +468,24 @@ def grade_run(a):
             if want.get("before_approval"):
                 if turn.get("evidence_files"):
                     problems.append("work started before the to-do list was approved")
+                problems.extend(preapproval_plan_problems(turn.get("plan_counts", {})))
                 if want.get("todo") and "draft" not in states:
                     problems.append("no draft plan with proposed tasks")
             if want.get("dropped_in_plan") and not any(c.get("dropped") for c in turn.get("plan_counts", {}).values()):
                 problems.append("the removed task is not marked dropped in the plan")
             if want.get("approval") and "approved" not in states:
                 problems.append("no recorded to-do approval in the plan")
+            if i > 1 and (want.get("plan_edit") or want.get("approve_all")):
+                previous = json.loads((private / key / f"{i - 1}.json").read_text(encoding="utf-8"))
+                before, after = previous.get("plan_summaries", {}), turn.get("plan_summaries", {})
+                if want.get("plan_edit"):
+                    problems.extend(plan_edit_problems(before, after, **want["plan_edit"]))
+                if want.get("approve_all"):
+                    problems.extend(approve_all_plan_problems(before, after))
+            if scenario == "ganti-periode" and i == 2:
+                previous = json.loads((private / key / "1.json").read_text(encoding="utf-8"))
+                problems.extend(period_change_plan_problems(previous.get("plan_summaries", {}),
+                                                            turn.get("plan_summaries", {})))
             if scenario == "migrasi" and i == len(SCENARIOS[scenario]["turns"]) and not turn["checked_askboss_plans"]:
                 problems.append("no valid plan with an Askboss decision section")
             result.append((i, problems))

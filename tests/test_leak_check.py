@@ -85,6 +85,17 @@ class LeakCheck(unittest.TestCase):
         for label in ("phone", "16-digit", "email", "bank account"):
             self.assertIn(label, out)
 
+    def test_public_license_match_is_narrowly_exempted(self):
+        term = "BS" + "D"
+        self.block.write_text(self.block.read_text(encoding="utf-8") + f"term {term}\n", encoding="utf-8")
+        self.write("website/package-lock.json", f'  "license": "{term}-3-Clause",\n')
+        code, out = run(self.repo, self.block)
+        self.assertEqual(code, 0, out)
+        self.write("website/notes.md", f"{term} is a customer code here")
+        code, out = run(self.repo, self.block)
+        self.assertEqual(code, 1)
+        self.assertIn("website/notes.md", out)
+
     def test_binary_and_file_names(self):
         (self.repo / "data.xlsx").write_bytes(b"PK\x03\x04")
         self.write("notes/acme sentosa.md", "x")

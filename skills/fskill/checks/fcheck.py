@@ -1678,6 +1678,61 @@ CHECK_WORDS = re.compile(r"(?i)\b(tie|balance|negative|dupes|simulate|integrity|
                          r"selisih|difference|sama|equal|match|cocok|lulus|pass)\b")
 
 
+def plan_task_fingerprint(cells, plan_text=""):
+    """Bind approval to a task and the decisions that govern it."""
+    scope = []
+    for heading in ("Target", "Done when", "Selesai jika"):
+        section = re.search(rf"(?ms)^## {re.escape(heading)}\s*\n(.*?)(?=^## |\Z)", plan_text)
+        if section:
+            body = re.sub(r"<!--.*?-->", "", section.group(1), flags=re.S)
+            scope.append(" ".join(body.split()))
+    decisions = re.search(r"(?ms)^### Askboss\s*\n(.*?)(?=^#{2,3} |\Z)", plan_text)
+    if decisions:
+        for line in decisions.group(1).splitlines():
+            if not re.match(r"^\s*-\s*[DF]\d+\b", line):
+                continue
+            bound = re.search(r"\|\s*(?:tugas|steps)\s+([\d,\s-]+)\s*$", line, re.I)
+            if bound:
+                ids = set()
+                for item in bound.group(1).split(","):
+                    match = re.fullmatch(r"\s*(\d+)(?:-(\d+))?\s*", item)
+                    if not match:
+                        ids.clear()
+                        break
+                    lo, hi = int(match.group(1)), int(match.group(2) or match.group(1))
+                    if hi < lo:
+                        ids.clear()
+                        break
+                    ids.update(range(lo, hi + 1))
+                if ids and cells[0].isdigit() and int(cells[0]) not in ids:
+                    continue
+            scope.append(" ".join(line.split()))
+    payload = json.dumps([list(cells[1:5]), scope], ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
+def plan_approval_entries(text):
+    """Read historical task approvals; a missing digest is a legacy, number-only entry."""
+    section = re.search(r"(?ms)^### (?:Persetujuan to-do|To-do approval)\s*\n(.*?)(?=^#{2,3} |\Z)", text)
+    entries = []
+    if section:
+        for line in section.group(1).splitlines():
+            if " | " not in line:
+                continue
+            label = line.rsplit(" | ", 1)[1]
+            match = re.fullmatch(r"(?:tugas|steps)\s+(\d+(?:@[0-9a-f]{16})?(?:,\s*\d+(?:@[0-9a-f]{16})?)*)", label)
+            if match:
+                entries.extend((int(number), digest or None) for number, digest in
+                               re.findall(r"(\d+)(?:@([0-9a-f]{16}))?", match.group(1)))
+    return entries
+
+
+def plan_approval_ids(text, fingerprints):
+    """Return active tasks whose recorded approval matches their current scope."""
+    return {number for number, digest in plan_approval_entries(text)
+            if digest and fingerprints.get(number) == digest}
+
+
 def check_plan(path):
     """Problems in a plan, and a count of steps per status."""
     text = Path(path).read_text(encoding="utf-8-sig")
@@ -1703,6 +1758,10 @@ def check_plan(path):
     rows = [l for l in body[want[4]].splitlines() if l.strip().startswith("|")]
     rows = [r for r in rows[2:] if r.strip("| -")]
     counts = defaultdict(int)
+    seen_numbers = set()
+    active_numbers = set()
+    done_numbers = set()
+    fingerprints = {}
     if not rows:
         problems.append(f"'{want[4]}' has no steps")
     for r in rows:
@@ -1711,11 +1770,22 @@ def check_plan(path):
             problems.append(f"step row needs 7 columns: {r.strip()[:60]}")
             continue
         no, step, who, check, done, status, evidence = cells[:7]
+        if not no.isdigit() or int(no) < 1:
+            problems.append(f"step number '{no}' is not a positive integer")
+        elif int(no) in seen_numbers:
+            problems.append(f"duplicate step number {int(no)}")
+        else:
+            seen_numbers.add(int(no))
+            fingerprints[int(no)] = plan_task_fingerprint(cells, text)
         st = STATUSES.get(status.lower())
         if st is None:
             problems.append(f"step {no}: status '{status}' is not one of {', '.join(sorted(set(STATUSES)))}")
             continue
         counts[st] += 1
+        if no.isdigit() and st in ("todo", "doing", "blocked"):
+            active_numbers.add(int(no))
+        if no.isdigit() and st == "done":
+            done_numbers.add(int(no))
         if not done:
             problems.append(f"step {no}: '{'Selesai jika' if lang == 'id' else 'Done when'}' is empty")
         if not who:
@@ -1724,6 +1794,14 @@ def check_plan(path):
             problems.append(f"step {no} is done but names no evidence")
         if st in ("proposed", "dropped") and evidence:
             problems.append(f"step {no} is {st} but names evidence; only approved steps are worked on")
+    has_askboss_record = re.search(r"(?m)^### Askboss\s*$", text)
+    has_approval_history = re.search(r"(?m)^### (?:Persetujuan to-do|To-do approval)\s*$", text)
+    if has_askboss_record or has_approval_history:
+        for number in sorted(active_numbers - plan_approval_ids(text, fingerprints)):
+            problems.append(f"step {number} has no current Askboss approval for its task definition")
+        history = {number for number, _ in plan_approval_entries(text)}
+        for number in sorted(done_numbers - history):
+            problems.append(f"completed step {number} has no recorded Askboss approval")
     return problems, dict(counts)
 
 
@@ -1816,7 +1894,7 @@ def _step_numbers(spec, available):
     return chosen
 
 
-def plan_edit(path, approve=None, drop=None, add=None, quote=None, today=None):
+def plan_edit(path, approve=None, drop=None, add=None, reopen=None, quote=None, today=None):
     """Change a plan's step table the way the user asked: approve or drop steps, or add a proposed step.
 
     Every change is made in memory and the plan is written once, so a refused edit leaves it untouched.
@@ -1844,13 +1922,18 @@ def plan_edit(path, approve=None, drop=None, add=None, quote=None, today=None):
             numbers[int(cells[0])] = i
     if add and approve:
         raise DataError("add the proposed step first, then approve the updated list in a separate edit")
+    if reopen and approve:
+        raise DataError("reopen the changed task first, show the list, then record a new approval")
     if approve and not (quote and quote.strip()):
         raise DataError("give the user's own words with --quote, so the approval can be traced")
     for value in add or ():
         if any(ch in value for ch in ("|", "\n", "\r")):
             raise DataError("step text must be one line without '|'")
     dropped = _step_numbers(drop, numbers) if drop else set()
+    reopened = _step_numbers(reopen, numbers) if reopen else set()
     chosen = _step_numbers(approve, numbers) if approve else set()
+    if dropped & reopened:
+        raise DataError("a task cannot be dropped and reopened in the same edit")
     changed = []
 
     def row(n):
@@ -1870,6 +1953,14 @@ def plan_edit(path, approve=None, drop=None, add=None, quote=None, today=None):
     for n in sorted(dropped):
         set_status(n, "dropped")
         changed.append(n)
+    for n in sorted(reopened):
+        status = STATUSES.get(row(n)[5].lower())
+        if row(n)[6] or status == "done":
+            raise DataError(f"step {n} has completed evidence; add a new proposed task instead of reopening its history")
+        if status not in ("todo", "doing", "blocked", "dropped"):
+            raise DataError(f"step {n} is not an approved or dropped task to reopen")
+        set_status(n, "proposed")
+        changed.append(n)
     if add:
         task, who, check, done = add
         n = max(numbers, default=0) + 1
@@ -1888,7 +1979,9 @@ def plan_edit(path, approve=None, drop=None, add=None, quote=None, today=None):
         if approved:
             heading = "### Persetujuan to-do" if lang == "id" else "### To-do approval"
             label = "tugas" if lang == "id" else "steps"
-            entry = f"- {today or dt.date.today().isoformat()} | {json.dumps(quote, ensure_ascii=False)} | {label} {', '.join(map(str, approved))}"
+            approval_scope = "\n".join(lines)
+            bindings = ", ".join(f"{n}@{plan_task_fingerprint(row(n), approval_scope)}" for n in approved)
+            entry = f"- {today or dt.date.today().isoformat()} | {json.dumps(quote, ensure_ascii=False)} | {label} {bindings}"
             if heading in lines:
                 at = lines.index(heading) + 1
                 while at < len(lines) and lines[at].startswith("- "):
@@ -1908,10 +2001,10 @@ def cmd_plan(a):
     if a.status:
         return plan_status(a.status)
     if a.edit:
-        if not (a.approve or a.drop or a.add):
-            raise DataError("with --edit, give --approve <steps> --quote, --drop <steps>, or --add <task>")
+        if not (a.approve or a.drop or a.add or a.reopen):
+            raise DataError("with --edit, give --approve <steps> --quote, --drop <steps>, --reopen <steps>, or --add <task>")
         add = (a.add, a.by or "agent", a.verify or "", a.done_when or "") if a.add else None
-        plan_edit(a.edit, approve=a.approve, drop=a.drop, add=add, quote=a.quote)
+        plan_edit(a.edit, approve=a.approve, drop=a.drop, add=add, reopen=a.reopen, quote=a.quote)
         return plan_todo(a.edit)
     if a.todo:
         return plan_todo(a.todo)
@@ -2344,6 +2437,7 @@ def main(argv=None):
     s.add_argument("--approve", metavar="STEPS", help="with --edit: proposed steps the user approved (all, 3, 1-4, 1-3,6)")
     s.add_argument("--quote", help="with --approve: the user's own words, recorded with the date")
     s.add_argument("--drop", metavar="STEPS", help="with --edit: steps the user removed; they stay visible as dropped")
+    s.add_argument("--reopen", metavar="STEPS", help="with --edit: return changed or old-approval tasks to proposed for fresh approval")
     s.add_argument("--add", metavar="TASK", help="with --edit: a new proposed step")
     s.add_argument("--by", help="with --add: who does it (default: agent)")
     s.add_argument("--verify", help="with --add: the check that proves it done")

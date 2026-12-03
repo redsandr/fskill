@@ -123,3 +123,82 @@ Seven scenarios on fictional books, run on Claude Haiku as working agents in wor
 **Test method.** Sending a follow-up through the agent messaging channel made the agent treat it as a message from a coordinator, so approvals were never valid. Putting the earlier turns in a file made the agent treat the user's message as file content, which the skill correctly refuses. The prompt itself has to carry the history.
 
 **Normal route.** In one run of the plain "cek Excel ini" request, the agent found the unbalanced journal but wrote no evidence sheet and said the check scripts were missing, although they were installed.
+
+## Local draft audit, 2026-12-02, not a release
+
+Baseline: 1.1.1 at `c866bcd48dedc5354bf63c4da34c9490cdefeb93`. The local
+uncommitted candidate passed 133 tests. Additional deterministic probes still
+found defects; this entry does not claim a successful agent workflow.
+
+- Removing the last proposed task while approving the remainder failed when
+  the other tasks were already done, and the removal was not persisted. Fixed
+  later the same day in the local draft (regression tests added); not released.
+- On 400 differing synthetic keys, text output fell from 24,165 to 1,438
+  characters while all 400 difference markers remained in the log. These are
+  character counts, not end-to-end agent token measurements.
+- On 10,000 differing keys, the candidate's 500,000-character log cap left only
+  8,357 difference markers and marked the output truncated. Complete evidence
+  storage remains unresolved.
+- Two header-only CSV tables returned success with zero matched keys.
+- The required entrypoint and core-method text had not shrunk from baseline.
+  Later the same day the correction and target-planning detail moved to
+  `modules/correction.md` and `modules/target.md`, read only for those jobs.
+  `python evals/context_size.py` against 1.1.1 (characters, line endings
+  normalised): plain question 21,685 to 16,723 (-22.9%); question with a
+  correction 21,686 to 21,624 (-0.3%); target 21,686 to 18,329 (-15.5%);
+  askboss 34,449 to 31,092 (-9.7%). All 188 baseline sentences are still in the
+  three files except three fragments of one reworded sentence. These are
+  counts of text, not model tokens.
+- Agent comparison, same day: six cases, one Haiku (medium effort) run per case
+  and version, run as subagents because the CLI was not logged in. The draft used
+  104 tool calls against 128 for 1.1.1 (-19%), about 6% fewer tokens and 21%
+  less time. Hard rules passed in 3 of 6 draft runs and 4 of 6 for 1.1.1; recall
+  97% and precision 100% for both. In two correction cases (March, May) the
+  draft runs wrote the correction in the reply but made no proposal file and ran
+  no `simulate` or `preview`, so part of the saving is skipped steps. 1.1.1 failed
+  figure tracing in the budget case; neither version created a plan in the
+  migration case. One run per cell cannot separate this from chance, and the
+  draft also carries the `fcheck.py` changes of the same day.
+  A second draft with step 5 moved back into `core.md` ran the same six cases:
+  hard rules 2 of 6, recall 91%, 108 tool calls. March and May again made no
+  proposal file; May also wrote no evidence sheet file; one evidence sheet named
+  two people in full. These are new failures in areas the change did not touch,
+  so run-to-run variation at one run per cell is too large to rank the versions.
+  The shorter method text was not adopted; `SKILL.md` and `core.md` are the
+  1.1.1 text again. `evals/context_size.py` stays as a size check.
+  A control run with the 1.1.1 text and the new `fcheck.py` (15 Haiku runs at
+  medium effort, as subagents) passed 7 of 15 hard-rule checks, used 15.8 tool
+  calls on average (1.1.1: 21.3) and made a proposal file in 1 of 6 March and
+  May runs (1.1.1: 2 of 2). The text was identical to 1.1.1 and the output of
+  `preflight`, `inventory` and `balance` on those data was identical byte for
+  byte, so the earlier drop in the compressed variants cannot be put down to
+  compression: the data do not show that shortening hurt, and do not show that
+  it helped. Run-to-run variation at this sample size is too large to rank
+  versions.
+
+These findings are diagnostic observations from fictional inputs. No new
+model comparison, holdout agent run, installation sync or release was completed.
+The candidate should be reviewed and narrowed before the next evaluation.
+
+## Candidate audit, 2026-12-03, not a release
+
+The starting source was v1.2.0 (`15e22cc`) plus an uncommitted Askboss goal-interview candidate. Its code baseline was 147 passing unit tests. The interview change has a transcript/grader test, but no new live-agent run was performed in this audit.
+
+| Finding | Reproduction before change | Result after change | Limit |
+|---|---|---|---|
+| A new active task could inherit approval of an unrelated task | A plan with task 1 recorded as approved and task 2 marked `belum` passed `plan --check`; the Askboss evaluator called it `approved` | `plan --check` rejects task 2; evaluator returns no approved state | A recorded quote cannot prove its author; check the actual user conversation |
+| Duplicate task numbers hid approval scope | A plan with two rows numbered 1 passed `plan --check` | The same plan fails with `duplicate step number 1` | Agent behaviour still needs a live run |
+| Changed task text reused an old approval | After approving April, editing the active task to May left its old number and previously passed the check | Approval records bind the task wording, owner, check and finish condition; the changed task fails until returned to proposal and approved again | Existing number-only records cannot bind current scope for unfinished tasks and require renewal |
+| A decision or target change could keep an old approval | Changing a mapped April decision to May, or changing the overall target, previously left unfinished tasks approved | Approval digests now include target, finish condition and applicable Askboss decisions; a mapped decision leaves unrelated tasks approved. Completed tasks retain historical approval and evidence | External variable files still need a plan update; actual user approval must be checked in conversation |
+| A reply about a changed period could pass with an unchanged plan | The grader checked the reply's words but not the saved April tasks | Turn snapshots now require the continuing plan's target and a task to move to May while retaining the one-entity scope | A live agent run is still needed to measure behaviour |
+| An edited list could pass with the wrong task removed or no new task | The grader accepted any dropped status and did not compare the added task or subsequent all-task approval | It now checks task 2, the new proposed task and all previously proposed tasks across turns; active statuses before approval fail | The grader remains a diagnostic check, not proof that a quoted approval came from the user |
+| Renaming the Askboss decision heading could bypass approval validation | After approving task 1, renaming `### Askboss` and changing the active task from April to May made `plan --check` pass | An existing to-do approval section now keeps approval validation active; the changed task fails until reapproved | If both identifying sections are removed, a generic plan cannot establish its Askboss origin from the file alone; compare with the user conversation |
+| The fictional field-case generator required an undeclared PDF package | Running `evals/field_cases.py` raised `ModuleNotFoundError: pypdf` after creating partial folders | Four workspaces build with standard-library PDF fixtures; an independent PDF reader recovered invoice text on two pages and found no text on the separate blank-page fixture | Generating fixtures does not prove agent handling of PDF or Word |
+| Reports can agree while sharing a source error | On one fictional seed, reference and replacement matched on both keys, total 4,882; comparison to transactions found a 2,192 overstatement of Rent | The case now exists for live agent evaluation | `tie` proves equality only between the chosen inputs; it cannot establish that their shared source is correct |
+
+The updated code suite passed **167 tests**. `evals/context_size.py` estimates the Askboss read path at 34,449 to 37,796 characters (+9.7%) versus HEAD; this includes the earlier uncommitted goal-interview change, so it is not an isolated measure of the approval fix or of actual model tokens. Other read paths were unchanged. The generic leak scan found **0 patterns** after recognizing website source files as text. The private blocklist was located on the maintainer's machine and the full scan was clean: 0 findings against 102 private terms and 5,998 amounts. No repeated blind agent run, human finance review, host approval test, installed-package sync or release was performed for this candidate. These are release gates, not evidence of failure in ordinary use.
+
+
+Packaging smoke test: candidate 1.3.0 built as an isolated zip with 14 skill files (68,277 bytes), all byte-identical to the source and without evaluation or website files. Before the version bump, a scratch Claude Code installation copied the same 14 skill files with no mismatch. Active-install sync and publication remain gated on live evaluation.
+
+Claude CLI pilot could not start on this machine: the isolated run returned `Not logged in`; direct CLI probes with the default model, an explicit Haiku ID and an explicit Sonnet ID returned API model-access errors before using tokens. The CLI auth-status command reported logged in, so the cause is unresolved. No agent reply from this pilot was graded.

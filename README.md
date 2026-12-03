@@ -115,6 +115,8 @@ Finding the cause is something a good AI chat already does well; fskill adds the
 
 ![Evaluation results from 12 cases with and without fskill.](assets/results.svg)
 
+Source currently contains a **1.3.0 candidate** under evaluation; the latest published release remains **1.2.0**. See the [candidate changes](CHANGELOG.md#130-unreleased-candidate-2026-12-03).
+
 ## What's new in 1.2.0
 
 - **Empty checks say so.** A source with only a header, or a filter that keeps no rows, now reads `NOTHING TESTED` and exits 1, instead of looking like a pass.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 (unreleased candidate, 2026-12-03)
+
+Candidate changes under evaluation; no release or installation update yet.
+
+- Askboss approvals now bind to the task's wording, owner, check, finish condition, target and applicable decision records. `plan --edit --reopen` returns a changed task to proposal for a separate fresh approval without erasing completed work. `plan --check` rejects active Askboss tasks without a matching current approval and duplicate task numbers. Older number-only approvals require confirmation for unfinished tasks; completed tasks retain historical approval and evidence after scope changes. Validation also remains active if the Askboss decision heading is renamed but the approval history remains.
+- The Askboss evaluator checks each active task's approval instead of treating any approval heading as approval of the whole plan. It now compares plan snapshots across turns: the exact dropped task, newly proposed task, changed period, all-task approval and any active status before approval.
+- Fictional field cases build PDF and Word fixtures without adding a PDF reader or runtime dependency to the shipped skill. The generic leak scan reads website source files as text. A narrow public-license metadata exception lets the private blocklist scan the website lockfile without exempting the same term in ordinary content.
+
+
 ## 1.2.0 (2026-12-02)
 
 Clearer results, complete records of large checks, and safer plan edits.

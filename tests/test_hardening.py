@@ -244,7 +244,7 @@ class Approval(unittest.TestCase):
             fcheck.plan_edit(plan, drop="2", approve="all", quote="remove 2, approve the rest")
             _, _, steps = fcheck.plan_steps(plan)
             self.assertEqual([s[5] for s in steps], ["todo", "dropped"])
-            self.assertIn("steps 1\n", plan.read_text(encoding="utf-8"))
+            self.assertRegex(plan.read_text(encoding="utf-8"), r"steps 1@[0-9a-f]{16}\n")
 
     def test_removing_the_last_proposed_task_is_saved_when_the_rest_is_already_done(self):
         with tempfile.TemporaryDirectory() as d:
