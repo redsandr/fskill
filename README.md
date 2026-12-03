@@ -115,6 +115,11 @@ Finding the cause is something a good AI chat already does well; fskill adds the
 
 ![Evaluation results from 12 cases with and without fskill.](assets/results.svg)
 
+## What's new in 1.3.1
+
+- **Proposals are not held back.** When a fact is missing, the agent writes and proves the correcting journal, asks for the policy, and waits for your approval before applying anything.
+- **Update notice.** `fcheck.py update-check` tells you once a day when a newer release exists. In Claude Code, `python tools/install.py claude-code --update-hook` makes that check run at the start of each session.
+
 ## What's new in 1.3.0
 
 - **Replies you understand on first read.** The result comes first, at most one question follows, and command names stay out of the reply.
@@ -133,6 +138,8 @@ Earlier versions and details: [Changelog](CHANGELOG.md#130-2026-12-03) · [Relea
 | An uploaded zip (ChatGPT, Claude apps) | The version in the skill's description card | Download `fskill-<version>.zip` from [Releases](https://github.com/redsandr/fskill/releases), remove the old skill, upload the new one |
 
 To get an email for each new version, open the [repository](https://github.com/redsandr/fskill), click **Watch**, choose **Custom**, and tick **Releases**. Restart the agent after an update.
+
+In Claude Code, `python tools/install.py claude-code --update-hook` also adds a session-start check that shows one line when a newer release exists.
 
 ## Words used here
 
