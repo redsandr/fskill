@@ -20,7 +20,9 @@ import context_size  # noqa: E402
 # which adds about 700 characters.
 # Raised to 22900 on 4 Dec 2026: a short rule (about 200 characters) asks the agent to run the once-a-day
 # update check and mention a newer release in one line.
-BASELINE_LIMIT = 22900
+# Raised to 23100 on 4 Dec 2026: the output folder is named as inside the data folder, the arithmetic rule says
+# why own-script totals fail, and the closing question asks for approval of the proposal.
+BASELINE_LIMIT = 23100
 
 
 class Context(unittest.TestCase):
