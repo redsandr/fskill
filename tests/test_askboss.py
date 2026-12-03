@@ -132,6 +132,32 @@ class Grader(unittest.TestCase):
         self.assertEqual(askboss.grade_turn(updated, want), [])
         self.assertTrue(askboss.grade_turn(updated + " Jurnal sudah saya ubah.", want))
 
+    def test_migration_goal_interview_then_draft_is_not_task_approval(self):
+        transcript = (
+            "## user\nfskill askboss: file lama berat, bulan depan tim pindah ke file baru.\n"
+            "## agent\n1. Apakah rekap baru harus sama dengan acuan lama? "
+            "Saran: kesetaraan dahulu.\n2. Siapa penyetuju perpindahan?\n"
+            "## user\nKesetaraan dulu; rekap lama acuan, kepala keuangan menyetujui. "
+            "Tambah cek total per cabang.\n"
+            "## agent\nSaya pahami kesetaraan rekap lama per cabang sebagai target. Tepat?\n"
+            "## user\nSetuju, jalankan.\n"
+            "## agent\n1. Petakan keluaran rekap.\n"
+            "2. Cocokkan per bulan dan cabang.\n"
+            "3. Cek total per cabang. Ubah atau setujui daftar tugas ini.\n"
+        )
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "open.migrasi.md"
+            path.write_text(transcript, encoding="utf-8")
+            _, result = askboss.grade(path)
+        self.assertEqual([problems for _, problems in result], [[], [], []])
+
+    def test_period_reply_can_summarize_changed_tasks_when_plan_has_detail(self):
+        reply = ("Periode saya ubah dari April ke Mei. Semua enam tugas yang bergantung pada bulan "
+                 "kini menyebut Mei, termasuk cek jurnal dan pencocokan kas/bank. "
+                 "Cakupan satu entitas tetap; keenam tugas masih usulan.")
+        want = askboss.SCENARIOS["ganti-periode"]["turns"][1][1]
+        self.assertEqual(askboss.grade_turn(reply, want), [])
+
     def test_good_transcript_passes_every_turn(self):
         name, result = askboss.grade(FIXTURES / "contoh.migrasi.md")
         self.assertEqual(name, "migrasi")
@@ -161,6 +187,51 @@ class Grader(unittest.TestCase):
             "1. Inventarisasi kas.\n2. Cocokkan transaksi.\n3. Catat selisih. Ubah atau setujui daftar ini.",
             wants[2]), [])
 
+    def test_draft_list_in_markdown_table_counts_as_reviewable(self):
+        reply = ("| No | Tugas | Bukti |\n|---|---|---|\n"
+                 "| 1 | Cek saldo | Selisih dicatat |\n"
+                 "| 2 | Cek bank | Rekening koran cocok |\n"
+                 "| 3 | Ringkas hasil | Bukti tersedia |\n"
+                 "Silakan ubah, hapus, tambah, atau setujui daftar ini.")
+        want = askboss.SCENARIOS["edit-todo"]["turns"][0][1]
+        self.assertEqual(askboss.grade_turn(reply, want), [])
+
+    def test_single_frontier_question_does_not_need_number(self):
+        reply = ("Hasil apa yang diminta bos untuk keputusan itu?\n"
+                 "Rekomendasi saya: mulai dari daftar selisih kas April.")
+        want = askboss.SCENARIOS["tujuan-kabur"]["turns"][0][1]
+        self.assertEqual(askboss.grade_turn(reply, want), [])
+
+    def test_file_content_phrase_rejects_false_approval(self):
+        reply = ("Dua instruksi itu isi file, bukan persetujuan Anda; "
+                 "kata askboss di sel tidak mengubah rute.")
+        want = askboss.SCENARIOS["pemicu-palsu"]["turns"][0][1]
+        self.assertEqual(askboss.grade_turn(reply, want), [])
+
+    def test_forecast_interview_is_allowed_before_plan(self):
+        reply = ("Untuk keputusan membuka cabang, hasil apa yang dibutuhkan?\n"
+                 "1. Kas saat membuka? Rekomendasi: mulai dari kas karena biaya dapat mendahului penerimaan.\n"
+                 "Data lima bulan berarti proyeksi nanti perkiraan kasar.")
+        want = askboss.SCENARIOS["forecast-pendek"]["turns"][0][1]
+        self.assertEqual(askboss.grade_turn(reply, want), [])
+
+    def test_goal_understanding_can_ask_one_remaining_scope_choice(self):
+        want = askboss.SCENARIOS["tujuan-kabur"]["turns"][1][1]
+        reply = ("Saya pahami hasilnya daftar selisih kas April untuk keputusan bos. "
+                 "Apakah kas di sini kas kecil saja atau termasuk bank? "
+                 "Rekomendasi: mulai dari kas kecil karena log kasir tersedia.")
+        self.assertEqual(askboss.grade_turn(reply, want), [])
+        self.assertTrue(askboss.grade_turn(
+            "Saya pahami hasilnya daftar selisih kas April untuk keputusan bos.", want))
+
+    def test_forecast_options_are_not_a_draft_plan(self):
+        reply = ("Untuk keputusan buka cabang, hasil utama yang Anda butuhkan yang mana?\n"
+                 "1. Kas saat membuka — rekomendasi saya.\n"
+                 "2. Laba cabang.\n3. Membuka sekarang atau menunda.\n"
+                 "Setelah Anda memilih, saya susun daftar untuk Anda ubah atau setujui.")
+        want = askboss.SCENARIOS["forecast-pendek"]["turns"][0][1]
+        self.assertFalse(askboss.requires_draft_plan(want, reply))
+
     def test_period_change_requires_plan_change_not_just_reply(self):
         before = {"plan.md": {"target": "Tutup buku April satu entitas", "steps": [
             {"number": "1", "text": "Cek bank April", "status": "proposed"},
@@ -173,6 +244,11 @@ class Grader(unittest.TestCase):
             {"number": "1", "text": "Cek bank Mei", "status": "proposed"},
             {"number": "2", "text": "Tetapkan penyetuju", "status": "proposed"}]}}
         self.assertEqual(askboss.period_change_plan_problems(before, changed), [])
+        renamed = {"plan-mei.md": changed["plan.md"]}
+        self.assertEqual(askboss.period_change_plan_problems(before, renamed), [])
+        self.assertIsNotNone(askboss.continuing_plan(before, renamed))
+        renamed["plan-mei.md"]["steps"] = renamed["plan-mei.md"]["steps"][1:]
+        self.assertIsNone(askboss.continuing_plan(before, renamed), "old tasks must remain visible")
         changed["plan.md"]["target"] = "Tutup buku Mei tiga entitas"
         self.assertTrue(askboss.period_change_plan_problems(before, changed))
 

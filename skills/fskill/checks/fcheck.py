@@ -1157,9 +1157,15 @@ def cmd_preflight(a):
         notes.append("the folder is synced to the cloud; sync can lock or replace files while you work")
     base = out / BASELINE_NAME
     if not problems and not base.exists():
-        base.write_text(json.dumps({str(p): _sha256(p) for p in files}, indent=2, ensure_ascii=False),
-                        encoding="utf-8")
-        notes.append(f"recorded how {len(files)} source file(s) look now, so integrity can prove they stay unchanged")
+        # Lock files (~$name) are Excel's own marks, not data; a file open in Excel is reported, not read.
+        try:
+            hashes = {str(p): _sha256(p) for p in files if not p.name.startswith("~$")}
+            base.write_text(json.dumps(hashes, indent=2, ensure_ascii=False), encoding="utf-8")
+            notes.append(f"recorded how {len(hashes)} source file(s) look now, so integrity can prove they stay unchanged")
+        except PermissionError as e:
+            name = Path(e.filename).name if e.filename else "a file"
+            problems.append(f"a file is locked, probably open in Excel ({name}); "
+                            "close it in Excel, then run the check again")
     report = {"folder": str(folder), "files": [p.name for p in usable], "problems": problems, "notes": notes}
     if a.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
@@ -1532,8 +1538,11 @@ def _ledger_checked(proof):
     return ledger
 
 
-def preview_path(ledger):
-    return output_dir_for(ledger) / f"{ledger.stem}.preview{ledger.suffix}"
+def preview_path(ledger, proposal):
+    """A stable preview name for one proposal, distinct from alternatives on the same ledger."""
+    proposal = Path(proposal).resolve()
+    tag = hashlib.sha256(str(proposal).encode("utf-8")).hexdigest()[:12]
+    return output_dir_for(ledger) / f"{ledger.stem}.{proposal.stem}-{tag}.preview{ledger.suffix}"
 
 
 def cmd_preview(a):
@@ -1552,7 +1561,7 @@ def cmd_preview(a):
                 if any(parse_amount(cell(row, col), decimal) != parse_amount(cell(row, col), a.decimal) for col in columns):
                     raise DataError(f"decimal override changes an amount at row {rownum}; run simulate again")
     rows = _new_rows(proof, prop, pc, led, a.decimal, a.id_column)
-    out = preview_path(ledger)
+    out = preview_path(ledger, a.proposal)
     out.parent.mkdir(exist_ok=True)
     code = secrets.token_hex(6).upper()
     last = _write_corrected(proof, ledger, led, rows, out, highlight=True, code=code)
@@ -1576,6 +1585,38 @@ def cmd_preview(a):
     return 0
 
 
+def _preview_matches_proposal(preview, ledger, proof, led, rows, code):
+    """Check that the file being approved actually shows this proposal."""
+    if ledger.suffix.lower() == ".csv":
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            expected = Path(folder) / ledger.name
+            _write_corrected(proof, ledger, led, rows, expected, highlight=True, code=code)
+            return preview.read_bytes() == expected.read_bytes()
+
+    import openpyxl
+    wb = openpyxl.load_workbook(preview, read_only=True, data_only=True)
+    try:
+        if "fskill changes" not in wb.sheetnames:
+            return False
+        if wb["fskill changes"]["A2"].value != f"Approval code: {code}":
+            return False
+        ws = wb[led.sheet]
+        last = max(n for n, _ in led.rows) if led.rows else proof["header_row"]
+        if ws.max_row != last + len(rows):
+            return False
+        for offset, expected in enumerate(rows, start=1):
+            actual = [ws.cell(last + offset, col).value for col in range(1, len(led.headers) + 1)]
+            for left, right in zip(actual, expected):
+                if isinstance(left, dt.datetime):
+                    left = left.date() if left.time() == dt.time() else left
+                if left != right:
+                    return False
+        return True
+    finally:
+        wb.close()
+
+
 def cmd_apply(a):
     """After approval: back up the original into fskill-output/backup/, then replace it with the corrected version."""
     proof = _proven(a.proposal)
@@ -1589,7 +1630,7 @@ def cmd_apply(a):
     if a.approve.strip().upper() != code:
         raise DataError("the approval code does not match the current preview; show it to the user")
     ledger = _ledger_checked(proof)
-    pv = preview_path(ledger)
+    pv = preview_path(ledger, a.proposal)
     if rec.get("preview") != str(pv) or not pv.exists() or _sha256(pv) != rec.get("preview_sha256"):
         raise DataError("the preview file is missing or was edited after it was made; run preview again")
     decimal = rec["decimal"]
@@ -1600,6 +1641,8 @@ def cmd_apply(a):
     led = Table(str(ledger), proof["sheet"], proof["header_row"], ())
     prop, pc = _proposal_table(a.proposal)
     rows = _new_rows(proof, prop, pc, led, decimal, rec.get("id_column"))
+    if not _preview_matches_proposal(pv, ledger, proof, led, rows, code):
+        raise DataError("the preview does not show this proposal; run preview again")
     out_dir = output_dir_for(ledger)
     tmp = out_dir / f".final-{ledger.name}"
     _write_corrected(proof, ledger, led, rows, tmp)

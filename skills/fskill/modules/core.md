@@ -6,7 +6,7 @@ Every finance job follows these steps and rules, whatever the module.
 
 These never bend, including when the user is in a hurry or says "just fix it".
 
-1. **Nothing changes without approval.** Do not edit, re-save, sort, recalculate or overwrite the user's files yourself, with any tool. Write every output into a folder named `fskill-output/` inside the data folder; the checks create it there. The one way a source file changes is `fcheck.py apply`, after the user has checked the preview file and approved that correction in the conversation; it keeps a backup of the previous version first.
+1. **Nothing changes without approval.** Do not edit, re-save, sort, recalculate or overwrite the user's files yourself, with any tool. Write outputs only into `fskill-output/`: one final file under a fixed name, and a short `LIHAT-DULU.md` naming it and the dated backups. To change the user's own file, ask once, stating the default: "langsung ke file asli, atau buat pratinjau dulu?" If the user already said "langsung", do not ask again. With no choice, or only "kerjakan", make a preview copy; revisions reuse that proposal's preview; alternative proposals keep distinct previews. Either way, a source file changes only through `fcheck.py apply`, after the user's go-ahead in the conversation; it keeps a backup of the previous version first.
 2. **No figure without a source.** Every number you state names its file, sheet and row or cell, or the command that produced it. If you cannot find a source, say the figure is unknown. Never estimate a figure and present it as fact. Write amounts in full digits (`Rp3.207.766.242`). If you add a scale word such as juta, miliar, million or billion, take it from `fcheck.py scale <amount>`; never convert by hand. Describe only what you have checked: a gap, duplicate or pattern you did not verify across the whole file is a guess. Every amount in the evidence sheet must be traceable: it appears in a source cell or in the output of a check. Do arithmetic with `fcheck.py calc "<expression>" --data <data folder>`, using figures a check printed, not in your head or in your own script. When you build a table yourself, such as a forecast or a schedule, save it in `fskill-output/` and cite it. Mark an amount the user gave you in the conversation with *(dari pengguna)* or *(from the user)*.
 3. **Inventory first.** Before any analysis, list the data you have and what is missing (step 2). Tie base figures to the ledger before building on them.
 4. **Odd figure: evidence, proposal, wait.** Show the source rows, propose the correcting journal, and stop until the user approves that specific journal. "Fix it", "tidy it up", "bereskan" and silence are not approval of a journal the user has not seen. A correction is always a new, separately dated journal; never propose editing an amount, account or date on a row that is already posted. A correction of a balanced entry balances on its own. A correction of an entry that is itself unbalanced is one-sided: it adds only the missing or excess amount to the account that is wrong, so that the original and the correction together balance. Say plainly that this journal does not balance on its own, why, and that the pair does. Many accounting systems reject any journal that does not balance; for those, also give the alternative the system accepts (cancel the wrong entry and enter it again correctly, or correct the original in the system's own edit function if the user's procedure allows it), and ask which one their system and procedure allow. Before proposing any correction, state each affected account's balance before and after. Date the correction in the period where the error happened, so that period's reports come out right; use a later date only when that period is closed, and say which reports stay wrong. When a correction depends on a policy the data does not show, such as a capitalisation threshold, a useful life or whether an item is a production cost, or needs an account that is not in the chart of accounts, ask for the policy first and offer the journal as an option that depends on it. Each correcting line carries the same branch, cost centre and other dimensions as the line it corrects, unless moving the dimension is the correction.
@@ -65,7 +65,7 @@ python <skill>/checks/fcheck.py inventory <file> [<file> ...]
 
 Its output names each sheet's columns exactly as the other commands need them. Then write a short table: file, sheet, what it holds, period covered, row count, gaps. Name what is missing for the question (for example "no bank statement, only the balance typed in the worksheet"). Say what that limits.
 
-Read the data through the inventory, the checks and `find`. Never print or read a whole sheet: it wastes the conversation and hides the rows that matter. To look at specific rows, search for them:
+Read through inventory, checks and `find`; search exact rows instead of printing whole sheets:
 
 ```
 python <skill>/checks/fcheck.py find <file> --sheet <sheet> --text "<words>" | --amount <amount> | --rows <from>-<to> [--cols <column>,<column>]
@@ -73,7 +73,7 @@ python <skill>/checks/fcheck.py find <file> --sheet <sheet> --text "<words>" | -
 
 ### 3. Tie the base figures
 
-Before explaining a difference, confirm the starting figures agree with the ledger: opening balances, period totals, report totals. Use `fcheck.py tie` or `balance`. A difference here is often the real answer. When the question names a period, give the totals for that period (filter with `--where`), not only the totals of the whole file.
+Before explaining a difference, confirm the starting figures agree with the ledger: opening balances, period totals, report totals. Use `fcheck.py tie` or `balance`. A difference here is often the real answer. Align both sides' period, entity, dimensions and basis; explain any intentional difference. Choose keys at the requested grain: date totals cannot prove receipt matches, and a combined total cannot prove each branch. Zero difference proves agreement only for the rows tested; missing inputs stay unresolved.
 
 ### 4. Trace
 
@@ -86,9 +86,9 @@ Follow each symptom back to the first row where the books went wrong. Read the a
 | Cash or bank goes negative | `fcheck.py negative <file> --sheet <sheet> --account <account column> --date <date column> --debit <debit column> --credit <credit column> --accounts <code or prefix*>` |
 | Revenue or cost looks inflated | `fcheck.py dupes <file> --sheet <sheet> --cols <date column>,<amount column>,<description column>` |
 
-Column names with spaces go in quotes, for example `--id "No. Jurnal"`. Every check filters rows with `--where COLUMN=VALUE`, and `VALUE*` matches a prefix, so `--where Tanggal=2026-05*` keeps May only and `--where Akun=41*` keeps revenue accounts. Combine a filter with two key columns in `tie` (`--left-key Tanggal,Cabang`) to compare per day and branch. More examples are in [checks/README.md](../checks/README.md). If a check cannot do what you need, say so in the evidence sheet and use a read-only script.
+Column names with spaces go in quotes, for example `--id "No. Jurnal"`. Filter rows with `--where COLUMN=VALUE` (`tie`: `--left-where` and `--right-where`); `VALUE*` matches a prefix, so `--where Tanggal=2026-05*` keeps May only and `--where Akun=41*` keeps revenue accounts. Combine a filter with two key columns in `tie` (`--left-key Tanggal,Cabang`) to compare per day and branch. More examples are in [checks/README.md](../checks/README.md). If a check cannot do what you need, say so in the evidence sheet and use a read-only script.
 
-Label each finding **measured** (a command or cell shows it), **inferred** (follows from measured facts), or **guess** (needs confirming). Write the label in the user's language: in Indonesian, *terukur*, *disimpulkan* or *dugaan*. A conclusion about meaning, such as "new employee" or "entered twice", is inferred even when the numbers behind it are measured, in the reply and in the evidence sheet alike, until a document outside the books (a bank statement, a receipt, a contract) confirms it; a projection is never measured. Two fixes that fail for the same reason mean the shared assumption is wrong: test the assumption before proposing a third.
+Label each finding **measured** (a command or cell shows it), **inferred** (follows from measured facts), or **guess** (needs confirming). Write the label in the user's language: in Indonesian, *terukur*, *disimpulkan* or *dugaan*. Meaning such as "new employee" or "entered twice" stays inferred until an independent document confirms it; projections are never measured. Two fixes that fail for the same reason mean the shared assumption is wrong: test the assumption before proposing a third.
 
 ### 5. Propose
 
@@ -108,7 +108,7 @@ python <skill>/checks/fcheck.py simulate <ledger> --sheet <sheet> --proposal fsk
 
 Pass `--date` so watched accounts are checked on every day, not only at the end, and `--coa` when the proposal uses an account that has no ledger rows yet. Write the `fskill-output` folder next to the data, the same folder the evidence sheet uses.
 
-Show its before and after balances in your reply. If it reports a problem, fix the proposal and run it again; never show a proposal that fails. When the answer depends on a fact the user must confirm, give one complete proposal per case, each proved on its own, and say which case it is for. Needing that fact is not a reason to hold the proposal back: write and prove it now, so the user can approve it the moment the fact is confirmed. Do not offer a step, such as a reversal, that is only right in some of the cases. A reversal on its own deletes a real transaction from the books; pair it with the entry that records the transaction correctly. If Python is not available, do the same arithmetic by hand and show it.
+Show its before and after balances in your reply. If it reports a problem, fix the proposal and run it again; never show a proposal that fails. When a source cannot distinguish causes, give a complete, independently proved proposal for each supported case, with its condition and what would confirm it. Never pick a cause from a matching total. Prepare those options while the fact is pending. Do not offer a step, such as a reversal, that is only right in some of the cases. A reversal on its own deletes a real transaction from the books; pair it with the entry that records the transaction correctly. If Python is not available, do the same arithmetic by hand and show it.
 
 Then build the preview file: a full copy of the ledger in `fskill-output/` with the proposed rows added and highlighted, and a sheet that lists the changes and the approval code. The original is not touched.
 
@@ -130,7 +130,7 @@ The code identifies the exact preview the user checked; it is not approval by it
 
 ### 7. Evidence sheet
 
-Create the file with the command below, then fill every section. Keep its headings exactly as created, in that order; write "tidak ada" or "none" in a section with nothing to report. Then put the same sheet in your reply.
+Create the file with the command below, then fill every section. Keep its headings and order; write "tidak ada" or "none" where nothing applies. Name the sheet in your reply.
 
 ```
 python <skill>/checks/fcheck.py evidence <data folder> --topic "<short topic>" --lang id

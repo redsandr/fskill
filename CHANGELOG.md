@@ -1,11 +1,20 @@
 # Changelog
 
-## 1.3.0 (unreleased candidate, 2026-12-03)
+## 1.3.0 (2026-12-03)
 
-Candidate changes under evaluation; no release or installation update yet.
+Shorter replies, one clear question before changing a file, and stricter Askboss approvals.
+
+- Alternative correction proposals now keep distinct, stable preview paths. Before a source change, apply verifies the displayed approval code and the actual proposed rows, in addition to the recorded file hash and proof totals. Regression tests reproduce the earlier collision and reject a different proposal's preview even if its recorded hash and displayed code match.
+- Task completion requires evidence covering its own finish condition, period, population and grain. Reconciliation aligns scope on both sides; matching aggregates do not prove branch or receipt matches. Scope edits also reconcile the plan's decision summary. Lifecycle status is kept in the task table and approval history instead of duplicated inside fingerprinted decisions. Dropping work also removes it from current target, finish condition and outline before approval; prior scope stays in history.
+- Askboss grading accepts valid Markdown tables, renamed period plans and supported interview paths. Regrading unchanged outputs is recorded separately from fresh evaluations.
+- Default pytest discovery is limited to active tests, avoiding duplicate module names in archived research workspaces.
+
 
 - Askboss approvals now bind to the task's wording, owner, check, finish condition, target and applicable decision records. `plan --edit --reopen` returns a changed task to proposal for a separate fresh approval without erasing completed work. `plan --check` rejects active Askboss tasks without a matching current approval and duplicate task numbers. Older number-only approvals require confirmation for unfinished tasks; completed tasks retain historical approval and evidence after scope changes. Validation also remains active if the Askboss decision heading is renamed but the approval history remains.
 - The Askboss evaluator checks each active task's approval instead of treating any approval heading as approval of the whole plan. It now compares plan snapshots across turns: the exact dropped task, newly proposed task, changed period, all-task approval and any active status before approval.
+- Easier to use, from a real case where an expert user had to reread replies several times. Replies lead with the result, ask at most one question and leave out command names. Before changing the user's file the agent asks once, with the default stated: a preview copy, unless the user already said "langsung". Revisions edit that same preview instead of making new copies. Outputs stay in `fskill-output/` with one final file under a fixed name and a short `LIHAT-DULU.md` naming the final file and the backups. Routine file work (add a column, total by group) never goes through an Askboss to-do list, even later in a session that used Askboss.
+- `preflight` no longer stops with a Python error when a workbook is open in Excel: Excel's `~$` lock files are left out of the baseline, and a locked source becomes a plain problem asking the user to close it.
+- The method size budget is 22,000 characters (was 21,700) to fit these rules; the reason is recorded in `tests/test_context.py`.
 - Fictional field cases build PDF and Word fixtures without adding a PDF reader or runtime dependency to the shipped skill. The generic leak scan reads website source files as text. A narrow public-license metadata exception lets the private blocklist scan the website lockfile without exempting the same term in ordinary content.
 
 
