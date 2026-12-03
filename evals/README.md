@@ -18,6 +18,10 @@ A version is publishable only when all of these hold:
 
 Results so far: [RESULTS.md](RESULTS.md).
 
+## Targeted follow-up
+
+Four focused cases and their reproducible generator are described in [followup_four.md](followup_four.md). They test the latest confirmed failure modes without repeating the earlier sixteen-case run.
+
 ## Fictional field cases
 
 `python evals/field_cases.py --out <new folder>` creates four separate agent workspaces and an `answers.json` beside them. Supply only one case folder to the working agent; keep the answer key private. The cases test a worker register with missing IDs, two reports that agree with each other but share a source error, a retried posting ID, and a PDF invoice plus Word procedure with a PDF page that contains no extractable text. The generator makes test files only; fskill uses the host's document tools when a real job needs PDF or Word.

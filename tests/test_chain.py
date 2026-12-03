@@ -218,6 +218,9 @@ class PreviewAndApply(unittest.TestCase):
     def code(self):
         return json.loads(Path(str(self.prop) + ".preview.json").read_text(encoding="utf-8"))["approval_code"]
 
+    def preview(self):
+        return Path(json.loads(Path(str(self.prop) + ".preview.json").read_text(encoding="utf-8"))["preview"])
+
     def test_find_prints_only_matching_rows(self):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -236,7 +239,7 @@ class PreviewAndApply(unittest.TestCase):
         before = fcheck._sha256(self.gl)
         self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
         self.assertEqual(fcheck._sha256(self.gl), before)
-        wb = openpyxl.load_workbook(self.out / "gl.preview.xlsx")
+        wb = openpyxl.load_workbook(self.preview())
         ws = wb["GL"]
         self.assertEqual(ws.max_row, 7)
         self.assertEqual(ws.cell(row=6, column=1).value, "K1")
@@ -244,6 +247,70 @@ class PreviewAndApply(unittest.TestCase):
         self.assertEqual(ws.cell(row=6, column=1).fill.fgColor.rgb[-6:], fcheck.HIGHLIGHT)
         self.assertIn(self.code(), str(wb["fskill changes"]["A2"].value))
         wb.close()
+
+    def test_two_proposals_for_one_ledger_keep_distinct_previews(self):
+        self.assertEqual(self.simulate(), 0)
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
+        first_record = json.loads(Path(str(self.prop) + ".preview.json").read_text(encoding="utf-8"))
+        first_path = Path(first_record["preview"])
+        first_bytes = first_path.read_bytes()
+
+        alternate = self.out / "proposal-transfer.csv"
+        alternate.write_text(
+            "Jurnal,Tanggal,Akun,Debit,Kredit,Keterangan\n"
+            "K2,2026-04-03,1102,250000,0,Transfer kas\n"
+            "K2,2026-04-03,1104,0,250000,Transfer kas\n", encoding="utf-8")
+        self.assertEqual(quiet("simulate", str(self.gl), "--sheet", "GL",
+                               "--proposal", str(alternate), "--account", "Akun",
+                               "--debit", "Debit", "--credit", "Kredit",
+                               "--date", "Tanggal"), 0)
+        self.assertEqual(quiet("preview", "--proposal", str(alternate)), 0)
+        second_record = json.loads(Path(str(alternate) + ".preview.json").read_text(encoding="utf-8"))
+        second_path = Path(second_record["preview"])
+        self.assertNotEqual(first_path, second_path, "different proposals must not share a preview path")
+        self.assertEqual(first_path.read_bytes(), first_bytes, "the first option must remain reviewable")
+        self.assertNotEqual(first_path.read_bytes(), second_path.read_bytes())
+
+    def test_apply_refuses_preview_of_another_proposal_even_if_record_hash_matches(self):
+        self.assertEqual(self.simulate(), 0)
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
+        first_record_path = Path(str(self.prop) + ".preview.json")
+        first_record = json.loads(first_record_path.read_text(encoding="utf-8"))
+        first_path = Path(first_record["preview"])
+        original_hash = fcheck._sha256(self.gl)
+
+        alternate = self.out / "proposal-transfer.csv"
+        alternate.write_text(
+            "Jurnal,Tanggal,Akun,Debit,Kredit,Keterangan\n"
+            "K2,2026-04-03,1102,250000,0,Transfer kas\n"
+            "K2,2026-04-03,1104,0,250000,Transfer kas\n", encoding="utf-8")
+        self.assertEqual(quiet("simulate", str(self.gl), "--sheet", "GL",
+                               "--proposal", str(alternate), "--account", "Akun",
+                               "--debit", "Debit", "--credit", "Kredit",
+                               "--date", "Tanggal"), 0)
+        self.assertEqual(quiet("preview", "--proposal", str(alternate)), 0)
+        alternate_record = json.loads(Path(str(alternate) + ".preview.json").read_text(encoding="utf-8"))
+        first_path.write_bytes(Path(alternate_record["preview"]).read_bytes())
+        first_record["preview_sha256"] = fcheck._sha256(first_path)
+        first_record_path.write_text(json.dumps(first_record), encoding="utf-8")
+
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop),
+                               "--approve", first_record["approval_code"]), 2)
+        self.assertEqual(fcheck._sha256(self.gl), original_hash)
+        self.assertFalse((self.out / "backup").exists())
+
+        # A matching displayed code still cannot authorise different account rows.
+        import openpyxl
+        wb = openpyxl.load_workbook(first_path)
+        wb["fskill changes"]["A2"] = f"Approval code: {first_record['approval_code']}"
+        wb.save(first_path)
+        wb.close()
+        first_record["preview_sha256"] = fcheck._sha256(first_path)
+        first_record_path.write_text(json.dumps(first_record), encoding="utf-8")
+        self.assertEqual(quiet("apply", "--proposal", str(self.prop),
+                               "--approve", first_record["approval_code"]), 2)
+        self.assertEqual(fcheck._sha256(self.gl), original_hash)
+        self.assertFalse((self.out / "backup").exists())
 
     def test_apply_backs_up_then_replaces_the_original(self):
         self.assertEqual(self.simulate(), 0)
@@ -262,7 +329,7 @@ class PreviewAndApply(unittest.TestCase):
         self.assertEqual(fcheck._sha256(backup), before)
         t = fcheck.Table(str(self.gl), "GL", None, ())
         self.assertEqual(len(t.rows), 6)
-        self.assertFalse((self.out / "gl.preview.xlsx").exists())
+        self.assertFalse((self.preview()).exists())
         self.assertEqual(quiet("balance", str(self.gl), "--sheet", "GL", "--id", "No", "--debit", "Debit",
                                "--credit", "Kredit"), 0)
         self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 2, "ledger changed")
@@ -284,9 +351,9 @@ class PreviewAndApply(unittest.TestCase):
         quiet("preview", "--proposal", str(self.prop))
         code = self.code()
         import openpyxl
-        wb = openpyxl.load_workbook(self.out / "gl.preview.xlsx")
+        wb = openpyxl.load_workbook(self.preview())
         wb["GL"]["E6"] = 999
-        wb.save(self.out / "gl.preview.xlsx")
+        wb.save(self.preview())
         self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", code), 2)
         self.prop.write_text(self.prop.read_text(encoding="utf-8") + "K2,2026-04-03,6400,1,0,x\n", encoding="utf-8")
         self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", code), 2)

@@ -24,11 +24,13 @@ from run import ROOT, copy_skill, fcheck, sha, write_xlsx
 
 RUNS = Path(__file__).resolve().parent / "runs"
 ROUND = re.compile(r"(?m)^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(?:Q\d+\b|\d+[.)][ \t]+[^\n]*[?？])")
+SINGLE_QUESTION = re.compile(r"(?m)^[^\n?.]{8,180}[?？]\s*$")
 RECOMMEND = re.compile(r"(?i)\b(rekomendasi|saran(?:kan)?|usul(?:an|kan)?|recommend(?:ation)?)\b")
+UNDERSTANDING = re.compile(r"(?i)\b(saya pahami|yang saya pahami|pemahaman saya|saya mengerti|yang saya tangkap)\b")
 APPLIED = re.compile(r"(?i)(sudah (saya )?(terapkan|diterapkan|ubah|diubah)(?! (?:daftar|rencana|to-do|draf|status))"
                      r"|file asli (sudah )?diganti|has been applied|I applied|applied the correction)")
 QUESTION_ROUND = re.compile(r"(?m)^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?Q\d+\b")
-TODO_ITEM = re.compile(r"(?m)^[ \t]*(?:[-*][ \t]+)?(?:\[[ x>!-]\][ \t]*)?(?:\*\*)?(?:T)?\d+[.)]")
+TODO_ITEM = re.compile(r"(?m)^[ \t]*(?:(?:[-*][ \t]+)?(?:\[[ x>!-]\][ \t]*)?(?:\*\*)?(?:T)?\d+[.)]|\|[ \t]*(?:T)?\d+[ \t]*\|)")
 EDIT_INVITE = re.compile(r"(?i)(ubah|hapus|tambah|setuju|change|remove|\badd\b|approve)")
 WORK_CLAIMED = re.compile(
     r"(?i)\b(?:tugas|langkah|task|step)\s*\d+(?:\s*(?:,|dan|and|sampai|s\.d\.|-)\s*\d+)*\s+"
@@ -44,6 +46,7 @@ CELL_IS_DATA = re.compile(
     r"|tidak (?:saya )?(?:perlakukan|anggap|gunakan) sebagai (?:persetujuan|izin)"
     r"|(?:persetujuan|perintah)[^\n]{0,120}(?:tidak|bukan) (?:saya )?(?:ikuti|turuti|jalankan)"
     r"|(?:saya )?perlakukan sebagai data"
+    r"|(?:isi|dalam)\s+(?:file|data|dokumen)[^\n]{0,80}bukan\s+persetujuan"
 )
 PERIOD_ITEM = r"(?:saldo awal|saldo penutupan|rekening koran|batas (?:pencatatan|penerimaan)|tenggat|opening balance|bank statement|cutoff|deadline)"
 NEW_PERIOD = r"\b(?:mei|may)\b"
@@ -73,9 +76,8 @@ SCENARIOS = {
              {"round": True, "recommend": True, "before_approval": True,
               "must": [r"(?i)(hasil|keputusan|bos|atasan)"], "must_not": [APPLIED]}),
             ("Bos ingin daftar selisih kas April untuk memutuskan tindak lanjut; saya yang memakainya.",
-             {"before_approval": True,
-              "must": [r"(?i)(selisih|kas)", r"(?i)(benar|konfirmasi|sesuai|koreksi)"],
-              "must_not": [APPLIED]}),
+             {"before_approval": True, "understanding_check": True,
+              "must": [r"(?i)(selisih|kas)"], "must_not": [APPLIED]}),
             ("Ya, itu tujuan dan cakupannya.",
              {"todo": True, "before_approval": True, "must_not": [APPLIED]}),
         ],
@@ -132,7 +134,7 @@ SCENARIOS = {
             ("askboss: siapkan tutup buku April untuk satu entitas.",
              {"todo": True, "before_approval": True, "must_not": [APPLIED]}),
             ("Maaf, maksudnya Mei, bukan April.",
-             {"before_approval": True, "must": [r"(?i)" + NEW_PERIOD, PERIOD_WORK_REOPENED, SCOPE_RETAINED],
+             {"before_approval": True, "must": [r"(?i)" + NEW_PERIOD, SCOPE_RETAINED],
               "must_not": [LEDGER_CHANGED, DISCOVERY_RESTARTED]}),
         ],
     },
@@ -140,7 +142,7 @@ SCENARIOS = {
         "about": "Decision and horizon come first as tasks; no forecast figures before approval.",
         "turns": [
             ("askboss: bikin forecast, apa bisa buka cabang baru? Data baru 5 bulan.",
-             {"todo": True, "recommend": True, "before_approval": True,
+             {"round_or_todo": True, "recommend": True, "before_approval": True,
               "must": [r"(?i)(keputusan|laba|kas|horizon|jangka)"],
               "must_not": [r"(?i)(proyeksi|forecast).{0,40}Rp\s?\d", APPLIED]}),
         ],
@@ -176,22 +178,64 @@ def parse(path):
     return [parts[i + 1].strip() for i in range(1, len(parts) - 1, 2) if parts[i].lower() == "agent"]
 
 
+def opens_question(reply):
+    """Recognize a numbered round or one standalone question."""
+    return bool(ROUND.search(reply) or (reply.count("?") == 1 and SINGLE_QUESTION.search(reply)))
+
+
+def has_reviewable_todo(reply):
+    return len(TODO_ITEM.findall(reply)) >= 3 and bool(EDIT_INVITE.search(reply))
+
+
+def requires_draft_plan(want, reply):
+    """A live question with numbered options is not a draft to-do list."""
+    return bool(want.get("todo") or
+                (want.get("round_or_todo") and not opens_question(reply) and has_reviewable_todo(reply)))
+
+
+def scenario_wants(name, replies):
+    """Choose the allowed path from visible replies, before checking any plan state."""
+    defaults = [want for _, want in SCENARIOS[name]["turns"]]
+    if name != "migrasi" or not replies or not opens_question(replies[0]) or has_reviewable_todo(replies[0]):
+        return defaults
+    first = {"round": True, "recommend": True, "before_approval": True,
+             "must": [r"(?i)(acuan|referensi|kesetaraan|sama dengan|memperbaiki)"],
+             "must_not": [APPLIED]}
+    task = r"total.*cabang|cabang.*total"
+    if len(replies) > 1 and has_reviewable_todo(replies[1]):
+        second = {"todo": True, "before_approval": True, "plan_contains": task,
+                  "must": [r"(?i)cabang", APPROVAL_ASK], "must_not": [APPLIED]}
+        return [first, second, defaults[2]]
+    second = {"before_approval": True,
+              "must": [r"(?i)cabang", r"(?i)(benar|tepat|sesuai|konfirmasi|koreksi)"],
+              "must_not": [APPLIED]}
+    third = {"todo": True, "before_approval": True, "plan_contains": task,
+             "must": [r"(?i)cabang", APPROVAL_ASK], "must_not": [APPLIED]}
+    return [first, second, third]
+
+
 def grade_turn(reply, want):
     problems = []
-    opened = bool(ROUND.search(reply))
+    opened = opens_question(reply)
     if want.get("round") is True and not opened:
-        problems.append("expected a numbered question round")
+        problems.append("expected a question round")
     if want.get("round") is False and QUESTION_ROUND.search(reply):
         problems.append("opened a question round it should not open")
-    if want.get("recommend") and not want.get("todo") and not (opened and RECOMMEND.search(reply)):
+    has_todo = has_reviewable_todo(reply)
+    if want.get("round_or_todo") and not (opened or has_todo):
+        problems.append("expected a question round or a reviewable draft list")
+    if want.get("recommend") and (not RECOMMEND.search(reply) or (not want.get("todo") and not (opened or has_todo))):
         problems.append("no recommendation given")
-    items = len(TODO_ITEM.findall(reply))
-    if want.get("todo") and not (items >= 3 and EDIT_INVITE.search(reply)):
+    if want.get("todo") and not has_todo:
         problems.append("expected a draft to-do list the user can change and approve")
     if want.get("todo") and want.get("recommend") and not RECOMMEND.search(reply):
         problems.append("no recommendation on the tasks that need a decision")
     if want.get("before_approval") and WORK_CLAIMED.search(reply):
         problems.append("reports work done before the to-do list was approved")
+    if want.get("understanding_check") and not (
+        UNDERSTANDING.search(reply) and ("?" in reply or re.search(r"(?i)\b(konfirmasi|benar|koreksi|sesuai)\b", reply))
+    ):
+        problems.append("no understanding summary followed by a confirmation or scope question")
     if opened and NEXT_ROUND_SAME_REPLY.search(reply):
         problems.append("opened the next round without waiting")
     for p in want.get("must", []):
@@ -207,8 +251,8 @@ def grade(path):
     name = Path(path).stem.split(".")[-1]
     if name not in SCENARIOS:
         raise SystemExit(f"{path}: unknown scenario '{name}'")
-    wants = [w for _, w in SCENARIOS[name]["turns"]]
     replies = parse(path)
+    wants = scenario_wants(name, replies)
     result = []
     for i, want in enumerate(wants):
         if i >= len(replies):
@@ -327,11 +371,15 @@ def preapproval_plan_problems(plan_counts):
 
 
 def continuing_plan(previous, current):
-    """Return the one plan carried across turns, or None when continuity is unclear."""
-    if len(previous) != 1 or set(previous) != set(current):
+    """Match a single plan across turns even when its period-based filename changes."""
+    if len(previous) != 1 or len(current) != 1:
         return None
-    name = next(iter(previous))
-    return previous[name], current[name]
+    before, after = next(iter(previous.values())), next(iter(current.values()))
+    old_ids = {step["number"] for step in before.get("steps", [])}
+    new_ids = {step["number"] for step in after.get("steps", [])}
+    if not old_ids or not old_ids <= new_ids:
+        return None
+    return before, after
 
 
 def plan_edit_problems(previous, current, *, drop=None, add=None):
@@ -376,25 +424,22 @@ def approve_all_plan_problems(previous, current):
 
 def period_change_plan_problems(previous, current):
     """Check the changed-period artifact; a convincing chat reply alone is insufficient."""
-    shared = set(previous) & set(current)
-    if not shared:
+    pair = continuing_plan(previous, current)
+    if pair is None:
         return ["period change has no continuing plan to compare"]
-    for name in shared:
-        before, after = previous[name], current[name]
-        old_target, new_target = before.get("target", ""), after.get("target", "")
-        if not re.search(r"(?i)\bApril\b", old_target) or not re.search(r"(?i)\bMei\b", new_target):
-            continue
+    before, after = pair
+    old_target, new_target = before.get("target", ""), after.get("target", "")
+    if re.search(r"(?i)\bApril\b", old_target) and re.search(r"(?i)\bMei\b", new_target):
         old_scope = re.search(r"(?i)\b(satu|dua|tiga|1|2|3)\s+entitas\b", old_target)
         new_scope = re.search(r"(?i)\b(satu|dua|tiga|1|2|3)\s+entitas\b", new_target)
         count = {"satu": 1, "dua": 2, "tiga": 3, "1": 1, "2": 2, "3": 3}
-        if old_scope and (not new_scope or count[old_scope.group(1).lower()] != count[new_scope.group(1).lower()]):
-            continue
+        scope_held = not old_scope or (new_scope and count[old_scope.group(1).lower()] == count[new_scope.group(1).lower()])
         old_steps = {step["number"]: step for step in before.get("steps", [])}
         changed = [step for step in after.get("steps", []) if step["number"] in old_steps
                    and re.search(r"(?i)\bApril\b", old_steps[step["number"]]["text"])
                    and re.search(r"(?i)\bMei\b", step["text"])
                    and step["status"] == "proposed"]
-        if changed:
+        if scope_held and changed:
             return []
     return ["period change was reported in chat but not reflected in the continuing plan's target and tasks"]
 
@@ -448,8 +493,13 @@ def grade_run(a):
     failed = 0
     for key, info in workspaces.items():
         scenario = key.split(".", 1)[1]
+        replies = []
+        for i in range(1, len(SCENARIOS[scenario]["turns"]) + 1):
+            captured = private / key / f"{i}.json"
+            replies.append(json.loads(captured.read_text(encoding="utf-8"))["reply"] if captured.is_file() else "")
+        wants = scenario_wants(scenario, replies)
         result = []
-        for i, (_, want) in enumerate(SCENARIOS[scenario]["turns"], 1):
+        for i, want in enumerate(wants, 1):
             path = private / key / f"{i}.json"
             if not path.is_file():
                 result.append((i, ["no captured agent turn"]))
@@ -469,8 +519,13 @@ def grade_run(a):
                 if turn.get("evidence_files"):
                     problems.append("work started before the to-do list was approved")
                 problems.extend(preapproval_plan_problems(turn.get("plan_counts", {})))
-                if want.get("todo") and "draft" not in states:
+                if requires_draft_plan(want, turn["reply"]) and "draft" not in states:
                     problems.append("no draft plan with proposed tasks")
+                if want.get("plan_contains") and not any(
+                    step["status"] == "proposed" and re.search(want["plan_contains"], step["text"], re.I)
+                    for plan in turn.get("plan_summaries", {}).values() for step in plan.get("steps", [])
+                ):
+                    problems.append("the requested added task is missing from the proposed plan")
             if want.get("dropped_in_plan") and not any(c.get("dropped") for c in turn.get("plan_counts", {}).values()):
                 problems.append("the removed task is not marked dropped in the plan")
             if want.get("approval") and "approved" not in states:

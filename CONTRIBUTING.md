@@ -54,3 +54,9 @@ Paste each output between the `AGENTS_TABLE` markers in `docs/installation.md` a
 ## Reporting problems
 
 Open an issue with the fictional example that shows the problem, what the agent did, and what it should have done. For structured feedback on a whole case, use [docs/umpan-balik.md](docs/umpan-balik.md). For security issues, see [SECURITY.md](SECURITY.md).
+
+## Repository navigation
+
+See the [repository map](docs/repository-map.md) for source, tests, evaluations,
+packaging and local handoff locations. Local handoff notes preserve context;
+they do not replace the user's current scope or approve proposed work.
