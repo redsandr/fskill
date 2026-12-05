@@ -1,6 +1,6 @@
 # Workflow completion: acceptance and field gate
 
-6 December 2026. This is the implementation record for the single-result route after v2.0.0. It is a local candidate, not a published release or a claim of unattended production closing.
+6 December 2026. This is the implementation record for the single-result route after v2.0.0. The candidate is in the GitHub source on `main`, but has no release tag and no claim of unattended production closing.
 
 The user contract is simple: give the agent raw files and a goal; receive one workbook that can be reviewed, with source backups. The agent owns the intermediate investigation. The existing operator boundary still governs changes to an original ledger.
 
