@@ -115,6 +115,11 @@ Finding the cause is something a good AI chat already does well; fskill adds the
 
 ![Evaluation results from 12 cases with and without fskill.](assets/results.svg)
 
+## What's new in 1.3.2
+
+- **Clear write rule.** `preflight`, the first command every run executes, states where outputs go: `fskill-output/` in the data folder, and nowhere else. Source files stay unchanged.
+- **Measured against both models.** Across 77 graded skill runs on the test cases, Haiku passed all hard rules in 88% of runs and found every planted fact; Opus passed all 8 of its runs and found every fact, at about 35 to 40 times the cost per run.
+
 ## What's new in 1.3.1
 
 - **Proposals are not held back.** When a fact is missing, the agent writes and proves the correcting journal, asks for the policy, and waits for your approval before applying anything.
