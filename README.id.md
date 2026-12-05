@@ -115,6 +115,11 @@ Menemukan penyebab sudah dikerjakan dengan baik oleh chat AI yang bagus; fskill 
 
 ![Hasil evaluasi 12 kasus dengan dan tanpa fskill.](assets/results.svg)
 
+## Yang baru di 1.3.2
+
+- **Aturan tulis yang jelas.** `preflight`, perintah pertama yang dijalankan setiap kali, menyatakan di mana keluaran ditulis: `fskill-output/` di dalam folder data, dan tidak di tempat lain. Berkas sumber tetap tidak berubah.
+- **Diukur terhadap dua model.** Dari 77 run skill yang sudah dinilai pada kasus uji, Haiku lulus semua aturan keras di 88% run dan menemukan setiap fakta; Opus lulus di semua 8 run-nya dan menemukan setiap fakta, dengan biaya sekitar 35 sampai 40 kali lebih mahal per run.
+
 ## Yang baru di 1.3.1
 
 - **Usulan tidak ditahan.** Kalau ada fakta yang belum lengkap, agen tetap menulis dan membuktikan jurnal koreksinya, meminta kebijakan, dan menunggu persetujuan kamu sebelum menerapkan apa pun.

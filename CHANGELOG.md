@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2 (2026-12-05)
+
+Clearer write rule for outputs, and a measured comparison of the models.
+
+- `preflight` now prints one note: `fskill-output/` inside the data folder is the one place the checks and the agent write outputs, and source files are never changed. Agents used to refuse to run the checks when the method text said outputs go inside the data folder; the rule is now stated where the agent reads it first.
+- Evaluation tooling: `evals/summarize.py` prints one table for every graded run set, and `evals/diagnose.py` classifies why a run failed a hard rule.
+- The evaluation grader keeps owner-loan (account 2300) as a valid alternative in the bank case, accepts a shared fact across two adjacent paragraphs, and records CSV input copies in the manifest.
+
 ## 1.3.1 (2026-12-04)
 
 Proposals are no longer held back while a fact is missing, and installs can learn about new releases.
