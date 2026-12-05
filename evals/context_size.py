@@ -27,6 +27,7 @@ ROUTES = {
     "target": [*CORE, "modules/target.md"],
     "askboss": [*CORE, "modules/askboss.md", "modules/target.md"],
     "single result workflow": [*CORE, "modules/workflow.md"],
+    "month-long close": [*CORE, "modules/workflow.md", "modules/monthly.md"],
 }
 EVERY_FILE = sorted({name for names in ROUTES.values() for name in names} | {"modules/correction.md"})
 

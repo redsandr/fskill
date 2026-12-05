@@ -39,6 +39,12 @@ class Context(unittest.TestCase):
         self.assertLessEqual(len(workflow), 26000)
         self.assertNotIn("workflow-finish", regular)
 
+    def test_monthly_instructions_are_conditional_and_bounded(self):
+        regular = "\n".join(context_size.tree_text(n) for n in context_size.CORE)
+        monthly = "\n".join(context_size.tree_text(n) for n in context_size.ROUTES["month-long close"])
+        self.assertNotIn("month-start", regular)
+        self.assertLessEqual(len(monthly), 29000)
+
     def test_step_five_stays_whole_in_core(self):
         core = context_size.tree_text("modules/core.md")
         step5 = core[core.index("### 5. Propose"):core.index("### 6. After approval")]
