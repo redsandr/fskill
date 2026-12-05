@@ -4,7 +4,7 @@
 
 **Temukan di mana angka di pembukuan Excel atau CSV-mu bermasalah, dan lihat baris sumber di balik setiap jawaban.**
 
-fskill adalah skill untuk agent AI seperti Claude Code, Codex, dan ChatGPT. Berikan buku besar, mutasi bank, atau workbook, lalu bertanya dengan bahasa sehari-hari. Kamu mendapat jawaban singkat, baris sumbernya, koreksi yang sudah diuji agent terhadap buku besar, dan lembar bukti yang bisa diperiksa peninjau. Secara rancangan, agent tidak mengubah apa pun di file-mu sebelum kamu menyetujui pratinjau koreksinya.
+fskill adalah skill untuk agent AI seperti Claude Code, Codex, dan ChatGPT. Berikan buku besar, mutasi bank, atau workbook, lalu bertanya dengan bahasa sehari-hari. Kamu mendapat jawaban singkat, baris sumber, usulan koreksi yang sudah diuji, dan lembar bukti. Operator memeriksa pratinjau dan menerapkan perubahan dari terminal terpisah.
 
 [Coba showcase interaktif](https://fskill-umber.vercel.app/) · [Lihat cara kerjanya](#lihat-cara-kerjanya) · [Coba dalam 5 menit](#coba-dalam-5-menit) · [Bukti](#bukti) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
 
@@ -115,30 +115,13 @@ Menemukan penyebab sudah dikerjakan dengan baik oleh chat AI yang bagus; fskill 
 
 ![Hasil evaluasi 12 kasus dengan dan tanpa fskill.](assets/results.svg)
 
-## Yang baru di 1.4.0
+## Yang baru di 2.0.0
 
-- **Persetujuan sebelum koreksi dihitung.** Jurnal usulan harus datang bersama pratinjau dan kode persetujuan yang diperiksa pengguna. Lembar bukti ditolak tanpa keduanya.
-- **Satu folder keluaran.** `--out` menulis semua keluaran pemeriksaan ke satu folder pilihan Anda, dan agen meneruskannya ke setiap perintah yang menulis keluaran.
-- **Diukur.** Dengan masukan CSV saja pada kasus Maret, Haiku lulus semua aturan keras di 10 dari 10 run (naik dari 8 dan 9 dari 10 sebelum perubahan ini). Sonnet lulus 8 dari 10 dengan teks yang sama.
+- **Koreksi diterapkan oleh operator.** Agent membuat usulan. Operator memakai instalasi tepercaya, membuat ulang bukti dan pratinjau di folder privat, lalu mengonfirmasi ledger yang dipilih di terminal interaktif. Pisahkan izin filesystem sebelum menerapkan koreksi ke pembukuan produksi.
+- **Pemeriksaan Excel membaca sheet yang diminta.** Pemeriksaan seluruh workbook memuat sheet bergantian. Pada workbook delapan tab, memilih satu sheet turun dari 2,127 ke 0,891 detik, dan puncak alokasi Python turun dari 15,93 ke 2,67 MiB.
+- **Mesin cek lebih modular.** Perintah tetap `fcheck.py`, sementara pembaca sumber, siklus rencana, dan inspeksi formula/VBA berada di modul masing-masing. Pemeriksaan integritas mengecualikan folder output khusus di dalam sumber.
 
-## Yang baru di 1.3.2
-
-- **Aturan tulis yang jelas.** `preflight`, perintah pertama yang dijalankan setiap kali, menyatakan di mana keluaran ditulis: `fskill-output/` di dalam folder data, dan tidak di tempat lain. Berkas sumber tetap tidak berubah.
-- **Diukur terhadap dua model.** Dari 77 run skill yang sudah dinilai pada kasus uji, Haiku lulus semua aturan keras di 88% run dan menemukan setiap fakta; Opus lulus di semua 8 run-nya dan menemukan setiap fakta, dengan biaya sekitar 35 sampai 40 kali lebih mahal per run.
-
-## Yang baru di 1.3.1
-
-- **Usulan tidak ditahan.** Kalau ada fakta yang belum lengkap, agen tetap menulis dan membuktikan jurnal koreksinya, meminta kebijakan, dan menunggu persetujuan kamu sebelum menerapkan apa pun.
-- **Pemberitahuan update.** `fcheck.py update-check` memberi tahu kamu sekali sehari jika ada rilis yang lebih baru. Di Claude Code, `python tools/install.py claude-code --update-hook` membuat pengecekan itu jalan di awal setiap sesi.
-
-## Yang baru di 1.3.0
-
-- **Jawaban yang paham sekali baca.** Hasil di depan, paling banyak satu pertanyaan, dan tanpa nama perintah.
-- **Satu pertanyaan sebelum file kamu diubah.** Agen bertanya sekali: langsung ke file asli, atau pratinjau dulu; bawaannya pratinjau. Revisi mengubah pratinjau yang sama, dan hasil berakhir di satu file final.
-- **Persetujuan Askboss lebih ketat.** Persetujuan terikat ke tugas yang persis, tugas baru selesai bila ada bukti untuk periode dan cakupannya sendiri, dan pekerjaan file rutin tidak pernah lewat daftar to-do.
-- **Workbook yang sedang terbuka di Excel** tidak lagi menghentikan pemeriksaan pertama dengan galat Python; kamu diminta menutup filenya.
-
-Versi sebelumnya dan rinciannya: [Changelog](CHANGELOG.md#130-2026-12-03) · [Rilis dan zip pemasangan](https://github.com/redsandr/fskill/releases/tag/v1.3.0). Kalau kamu masih memegang pratinjau koreksi dari versi lama, buat ulang dan setujui pratinjau yang baru sebelum menerapkan koreksi.
+[Panduan upgrade dan operator](docs/produksi.md) · [Benchmark dan audit evaluasi](docs/benchmarks.md) · [Catatan perubahan](CHANGELOG.md) · [Unduhan rilis](https://github.com/redsandr/fskill/releases)
 
 ## Tetap terbaru
 

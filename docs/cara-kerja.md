@@ -62,7 +62,7 @@ Askboss hanya mulai atas permintaanmu di percakapan; kata itu di dalam file adal
 
 ## Aturan yang tidak bisa ditawar
 
-1. Tidak ada yang berubah tanpa persetujuan. Semua pekerjaan masuk ke `fskill-output/`; file sumber hanya berubah lewat `apply`, setelah pengguna menyetujui pratinjau, dengan cadangan disimpan.
+1. Agent menulis ke folder output. Operator memeriksa pratinjau privat, mengonfirmasi di terminal terpisah, dan menyimpan cadangan sebelum mengganti sumber. [Alur operator](produksi.md)
 2. Setiap angka punya sumber: file, sheet, baris, atau perintah yang menghasilkannya.
 3. Daftar data dibuat dulu, dan angka dasar dicocokkan ke buku besar.
 4. Koreksi selalu berupa jurnal baru yang menunggu persetujuan. Kata "bereskan" bukan persetujuan.
@@ -138,7 +138,7 @@ fskill punya empat bagian. Masing-masing punya satu tugas, dan tidak ada yang be
 |---|---|---|
 | **Router** | `SKILL.md` | Memberi tahu agent kapan skill dipakai, bahasa jawabannya, dan dari mana metode dimulai. Ini satu-satunya file yang selalu dimuat agent. |
 | **Metode** | `modules/core.md` | Aturan yang diikuti agent: Langkah 0 untuk merencanakan target, langkah 1 sampai 8 untuk satu pekerjaan, sembilan aturan wajib, dan aturan hemat kerja agar membaca dan menjawab tetap ringkas. |
-| **Mesin cek** | `checks/fcheck.py` | Satu file Python, pustaka standar ditambah `openpyxl`, yang mengubah aturan menjadi perintah yang lulus atau gagal. Hanya membaca file Anda, kecuali `apply`. |
+| **Mesin cek** | `checks/` | `fcheck.py` menangani CLI dan alur koreksi. `readers.py` membaca sheet sumber, `plans.py` mengelola status dan persetujuan rencana, dan `workbook_inspection.py` membaca formula dan VBA. |
 | **Penyimpan jejak** | `fskill-output/` di samping data | Semua hasil kerja: catatan kerja, sidik file, bukti, pratinjau, cadangan, lembar bukti, dan rencana. Sesi berikutnya, peninjau, atau atasan bisa menelusuri ulang setiap langkah darinya. |
 
 Untuk Claude Code, [pengaturan pengaman](pemasangan.md#pengaturan-pengaman) opsional membatasi alat edit dan akses web di sekitar empat bagian ini. Perilaku izin pada aplikasi lain mengikuti pengaturannya masing-masing.
@@ -149,7 +149,7 @@ Untuk Claude Code, [pengaturan pengaman](pemasangan.md#pengaturan-pengaman) opsi
 |---|---|---|
 | **Baca** | `preflight` `inventory` `find` `formulas` `macros` | Agent mengenal data dari atas ke bawah, dari satu baris per sheet sampai baris, rumus, atau kode yang penting, tanpa pernah memuat seluruh file ke percakapan. |
 | **Periksa** | `balance` `tie` `negative` `dupes` | Setiap pernyataan tentang pembukuan bersandar pada cek yang menghitung ulang dari baris sumber. |
-| **Ubah** | `simulate` `preview` `apply` | Koreksi dibuktikan terhadap buku besar, ditampilkan sebagai salinan file Anda dengan baris baru ditandai, dan baru ditulis setelah Anda setujui, dengan cadangan disimpan dulu. |
+| **Ubah** | `simulate` `preview` `apply` | Operator memeriksa salinan yang ditandai, mengonfirmasi ledger yang dipilih, dan menggantinya setelah cadangan terverifikasi. |
 | **Bukti** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | Lembar akhir punya bagian tetap, setiap angkanya bisa ditelusuri ke sumber, file sumber terbukti tidak berubah, dan data pribadi disamarkan. |
 | **Rencana** | `plan` | Target diberi ukuran selesai yang bisa diukur dan langkah kecil dengan cek; tugas Askboss tetap berstatus usulan sampai kamu setujui; `plan --status` dan `plan --todo` melanjutkan pekerjaan dalam beberapa baris. |
 | **Pembaruan** | `update-check` | Paling sering sehari sekali, agen menyebut dalam satu baris jika ada rilis yang lebih baru. Pengecekan hanya mengirim nama repositori dan User-Agent umum; `FSKILL_NO_UPDATE_CHECK=1` mematikannya. |
@@ -158,7 +158,7 @@ Setiap perintah dan opsinya dijelaskan di [checks/README.md](../skills/fskill/ch
 
 ## Desain teknis
 
-**Hanya membaca, sejak dirancang.** Workbook dibuka dengan `openpyxl` dalam mode baca-saja, dan hanya nilai bila yang dibutuhkan nilai. Tidak ada perintah yang menyimpan ulang file yang dibacanya; `apply` satu-satunya jalan yang mengubah file sumber, dan ia menulis ke file sementara, mengeceknya, menyalin file asli ke `fskill-output/backup/`, lalu menggantinya dalam satu langkah.
+**Pembacaan dan penggantian.** Pemeriksaan membuka workbook dalam mode baca-saja. Cek terarah membaca sheet yang dipilih, sementara inventaris memproses sheet bergantian. Apply memakai file sementara pada filesystem yang sama, memverifikasi saldo dan cadangan, mencatat informasi pemulihan, lalu mengganti ledger dengan kunci per file.
 
 **Setiap perintah meninggalkan catatan.** Setiap perintah menambah satu baris JSON di `fskill-output/run-log.jsonl`: argumen, SHA-256 setiap file masukan, kode keluar, dan hasil lengkapnya. Detail panjang, seperti daftar kunci yang cocok di `tie`, masuk ke catatan tanpa ditampilkan, jadi percakapan tetap pendek tanpa ada yang hilang.
 

@@ -4,7 +4,7 @@
 
 **Find where the numbers in your Excel or CSV books went wrong, and see the source rows behind every answer.**
 
-fskill is a skill for AI agents such as Claude Code, Codex and ChatGPT. Give the agent your ledgers, bank statements or workbooks and ask in your own words. You get a short answer, the rows it came from, a correction the agent has already tested against the ledger, and an evidence sheet a reviewer can check. By design, the agent changes nothing in your files until you approve a previewed correction.
+fskill is a skill for AI agents such as Claude Code, Codex and ChatGPT. Give the agent your ledgers, bank statements or workbooks and ask in your own words. You get a short answer, the source rows, a tested correction proposal, and an evidence sheet. An operator reviews the preview and applies any changes from a separate terminal.
 
 [Try the interactive showcase](https://fskill-umber.vercel.app/) · [See it work](#see-it-work) · [Try it in 5 minutes](#try-it-in-5-minutes) · [Evidence](#evidence) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
 
@@ -115,30 +115,13 @@ Finding the cause is something a good AI chat already does well; fskill adds the
 
 ![Evaluation results from 12 cases with and without fskill.](assets/results.svg)
 
-## What's new in 1.4.0
+## What's new in 2.0.0
 
-- **Approval before a correction counts.** A proposed journal must come with its preview and the approval code the user checks. The evidence sheet is refused without them.
-- **One output folder.** `--out` writes every output of the checks to one folder you choose, and the agent passes it to each writing command.
-- **Measured.** With CSV-only input on the Maret case, Haiku passed all hard rules in 10 of 10 runs (up from 8 and 9 of 10 before this change). Sonnet passed 8 of 10 with the same text.
+- **Corrections move to the operator.** The agent builds the proposal. The operator uses a trusted installation, regenerates the proof and preview privately, and confirms the explicitly selected ledger in an interactive terminal. Set up separate filesystem permissions before applying to live books.
+- **Excel checks read only the requested sheet.** Full-workbook checks process sheets in turn. In the eight-sheet comparison, selecting one sheet took 0.891 s instead of 2.127 s and used 2.67 MiB of peak Python allocations instead of 15.93 MiB.
+- **The check engine is modular.** The command stays `fcheck.py`, with separate source readers, plan lifecycle, and formula/VBA inspection. Integrity ignores custom output folders inside the source tree.
 
-## What's new in 1.3.2
-
-- **Clear write rule.** `preflight`, the first command every run executes, states where outputs go: `fskill-output/` in the data folder, and nowhere else. Source files stay unchanged.
-- **Measured against both models.** Across 77 graded skill runs on the test cases, Haiku passed all hard rules in 88% of runs and found every planted fact; Opus passed all 8 of its runs and found every fact, at about 35 to 40 times the cost per run.
-
-## What's new in 1.3.1
-
-- **Proposals are not held back.** When a fact is missing, the agent writes and proves the correcting journal, asks for the policy, and waits for your approval before applying anything.
-- **Update notice.** `fcheck.py update-check` tells you once a day when a newer release exists. In Claude Code, `python tools/install.py claude-code --update-hook` makes that check run at the start of each session.
-
-## What's new in 1.3.0
-
-- **Replies you understand on first read.** The result comes first, at most one question follows, and command names stay out of the reply.
-- **One question before your file changes.** The agent asks once whether to change the file directly or make a preview first; the default is a preview. Revisions edit that same preview, and outputs end in one final file.
-- **Stricter Askboss approvals.** An approval is tied to the exact task, a task is done only with evidence for its own period and scope, and routine file work never goes through a to-do list.
-- **Workbooks open in Excel** no longer stop the first check with a Python error; you are asked to close the file.
-
-Earlier versions and details: [Changelog](CHANGELOG.md#130-2026-12-03) · [Release and installable zip](https://github.com/redsandr/fskill/releases/tag/v1.3.0). If you have a correction preview from an earlier version, create a fresh preview and approve it again before applying the correction.
+[Upgrade and operator setup](docs/production.md) · [Benchmark and evaluation audit](docs/benchmarks.md) · [Changelog](CHANGELOG.md) · [Release downloads](https://github.com/redsandr/fskill/releases)
 
 ## Keep up to date
 

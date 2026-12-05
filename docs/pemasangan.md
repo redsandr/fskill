@@ -353,6 +353,8 @@ Ditambah `claude-apps` dan `chatgpt`, yang membuat zip untuk diunggah. Nama pend
 
 ### Pengaturan pengaman
 
+Untuk menerapkan koreksi pada file produksi atau upgrade dari 1.x, ikuti [panduan setup operator](produksi.md).
+
 Untuk Claude Code, `python tools/install.py claude-code --safety <folder>` menulis [templates/claude-settings.json](../templates/claude-settings.json) ke `<folder>/.claude/settings.json`. Claude Code lalu menolak mengubah atau menulis file Excel, memblokir akses web, penghapusan dan `git push`, hanya mengizinkan menulis di `fskill-output/`, dan meminta izin sebelum menjalankan skrip Python lain. Pengaturan yang sudah ada tidak pernah ditimpa. Penjelasan: [templates/README.md](../templates/README.md).
 
 ### Memperbarui dan menghapus
