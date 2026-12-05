@@ -308,6 +308,11 @@ class Checks(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             fcheck.main(["simulate", gl, "--proposal", str(prop), "--account", "Account", "--debit", "Debit",
                          "--credit", "Credit"])
+        # A proven proposal also needs its preview, and the approval code under 'Usulan tindakan'.
+        Path(str(prop) + ".preview.json").write_text('{"approval_code": "AB12CD34EF56"}', encoding="utf-8")
+        self.assertTrue(any("AB12CD34EF56" in p for p in fcheck.check_evidence(sheet)))
+        body["Usulan tindakan"] += " kode AB12CD34EF56"
+        sheet.write_text("# Lembar bukti\n\n" + "".join(f"## {h}\n\n{v}\n\n" for h, v in body.items()), encoding="utf-8")
         self.assertEqual(fcheck.check_evidence(sheet), [])
         prop.write_text(prop.read_text(encoding="utf-8") + "K2,2026-03-31,5100,,1,0\n", encoding="utf-8")
         self.assertTrue(any("changed after simulate" in p for p in fcheck.check_evidence(sheet)))
