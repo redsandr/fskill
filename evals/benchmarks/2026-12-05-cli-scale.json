@@ -1,0 +1,143 @@
+{
+  "purpose": "Synthetic Windows end-to-end CLI scale pilot",
+  "release": "v2.0.0",
+  "system": "Windows",
+  "python": "3.11.9",
+  "openpyxl": "3.1.5",
+  "columns_per_sheet": 5,
+  "timed_trials": 3,
+  "warmups_excluded": 1,
+  "precision_note": "Stored time and working-set samples rounded to six decimal places.",
+  "scenarios": [
+    {
+      "rows": 5000,
+      "tabs": 2,
+      "file_bytes": 205650,
+      "median_budget_s": 5,
+      "peak_budget_mib": 512,
+      "results": {
+        "find": {
+          "seconds": [
+            0.925466,
+            0.925772,
+            0.906172
+          ],
+          "median_seconds": 0.925466,
+          "peak_working_set_mib": [
+            44.269531,
+            44.242188,
+            44.222656
+          ],
+          "passed": true
+        },
+        "inventory": {
+          "seconds": [
+            2.432622,
+            2.554562,
+            2.49957
+          ],
+          "median_seconds": 2.49957,
+          "peak_working_set_mib": [
+            46.890625,
+            46.910156,
+            47
+          ],
+          "passed": true
+        },
+        "tie": {
+          "seconds": [
+            1.030115,
+            0.933715,
+            0.940885
+          ],
+          "median_seconds": 0.940885,
+          "peak_working_set_mib": [
+            49.066406,
+            48.207031,
+            48.996094
+          ],
+          "passed": true
+        },
+        "preview": {
+          "seconds": [
+            2.158107,
+            2.075605,
+            2.036939
+          ],
+          "median_seconds": 2.075605,
+          "peak_working_set_mib": [
+            67.253906,
+            67.941406,
+            67.097656
+          ],
+          "passed": true
+        }
+      }
+    },
+    {
+      "rows": 20000,
+      "tabs": 2,
+      "file_bytes": 801841,
+      "median_budget_s": 20,
+      "peak_budget_mib": 512,
+      "results": {
+        "find": {
+          "seconds": [
+            1.813324,
+            1.80682,
+            1.794233
+          ],
+          "median_seconds": 1.80682,
+          "peak_working_set_mib": [
+            49.425781,
+            50.40625,
+            49.609375
+          ],
+          "passed": true
+        },
+        "inventory": {
+          "seconds": [
+            9.957089,
+            8.098154,
+            9.713633
+          ],
+          "median_seconds": 9.713633,
+          "peak_working_set_mib": [
+            59.613281,
+            60.46875,
+            59.847656
+          ],
+          "passed": true
+        },
+        "tie": {
+          "seconds": [
+            2.059413,
+            2.128364,
+            2.111812
+          ],
+          "median_seconds": 2.111812,
+          "peak_working_set_mib": [
+            69.640625,
+            69.386719,
+            69.695313
+          ],
+          "passed": true
+        },
+        "preview": {
+          "seconds": [
+            6.644014,
+            6.790966,
+            6.627999
+          ],
+          "median_seconds": 6.644014,
+          "peak_working_set_mib": [
+            144.898438,
+            144.757813,
+            145.066406
+          ],
+          "passed": true
+        }
+      }
+    }
+  ]
+}

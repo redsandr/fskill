@@ -15,6 +15,16 @@ Baseline was v1.4.0 on Windows with CPython 3.11.9 and openpyxl 3.1.5. The reade
 
 The timing covers decoding and hashing results, excluding fixture creation and Python startup. Python allocations exclude process-wide memory. These tests cover source reading and do not measure reconciliation, formula-heavy production workbooks, or Excel preview and replacement. A selected sheet is still materialized in memory. Use the [benchmark script](../tools/benchmark_readers.py) with a checkout of v1.4.0 and the checkout to compare.
 
+## End-to-end CLI scale pilot
+
+A separate Windows pilot measured find, inventory, tie, and preview through the installed v2.0 CLI. It includes Python startup and logging and reports process peak working set. No baseline version was timed on this pilot. [Results and method](evidence-and-cost.md#3-benchmark-skala) · [Individual trials](../evals/benchmarks/2026-12-05-cli-scale.json)
+
+To reproduce on Windows, use Python 3.11 with openpyxl installed and a new output directory:
+
+```text
+python tools/benchmark_pilot_windows.py <new-results-directory> <path-to-installed-fcheck.py>
+```
+
 ## Earlier March model evaluation
 
 The stored CSV skill runs from v1.4.0 record all mandatory checks passing in 10/10 Haiku 5.5 and 8/10 Sonnet 5.5 runs. Both matched 30/30 checks, representing the same three facts repeated ten times. The grader missed one Sonnet approval request because of its wording. One other Sonnet run lacked proof for its proposal.
