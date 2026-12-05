@@ -115,6 +115,12 @@ Menemukan penyebab sudah dikerjakan dengan baik oleh chat AI yang bagus; fskill 
 
 ![Hasil evaluasi 12 kasus dengan dan tanpa fskill.](assets/results.svg)
 
+## Yang baru di 1.4.0
+
+- **Persetujuan sebelum koreksi dihitung.** Jurnal usulan harus datang bersama pratinjau dan kode persetujuan yang diperiksa pengguna. Lembar bukti ditolak tanpa keduanya.
+- **Satu folder keluaran.** `--out` menulis semua keluaran pemeriksaan ke satu folder pilihan Anda, dan agen meneruskannya ke setiap perintah yang menulis keluaran.
+- **Diukur.** Dengan masukan CSV saja pada kasus Maret, Haiku lulus semua aturan keras di 10 dari 10 run (naik dari 8 dan 9 dari 10 sebelum perubahan ini). Sonnet lulus 8 dari 10 dengan teks yang sama.
+
 ## Yang baru di 1.3.2
 
 - **Aturan tulis yang jelas.** `preflight`, perintah pertama yang dijalankan setiap kali, menyatakan di mana keluaran ditulis: `fskill-output/` di dalam folder data, dan tidak di tempat lain. Berkas sumber tetap tidak berubah.
