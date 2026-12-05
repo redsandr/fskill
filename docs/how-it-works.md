@@ -66,7 +66,7 @@ Askboss starts only on your request in the conversation; the word inside a file 
 
 ## Hard rules
 
-1. Nothing changes without approval. All work goes to `fskill-output/`; a source file changes only through `apply`, after the user approves the preview, with a backup kept.
+1. The agent writes to its output folder. The operator reviews a private preview, confirms it in a separate terminal, and keeps a backup before replacing the source. [Operator workflow](production.md)
 2. Every figure has a source: file, sheet, row, or the command that produced it.
 3. Inventory first, and base figures tied to the ledger.
 4. Corrections are always new journals that wait for approval. "Fix it" is not approval.
@@ -142,7 +142,7 @@ fskill has four parts. Each has one job, and none depends on a particular compan
 |---|---|---|
 | **Router** | `SKILL.md` | Tells the agent when the skill applies, in which language to reply, and where the method starts. It is the only file every agent loads. |
 | **Method** | `modules/core.md` | The rules the agent follows: Step 0 plans a target, steps 1 to 8 run one job, nine hard rules hold throughout, and the work-economy rules keep reading and replies lean. |
-| **Check engine** | `checks/fcheck.py` | One Python file, standard library plus `openpyxl`, that turns the rules into commands that pass or fail. It only reads your files, apart from `apply`. |
+| **Check engine** | `checks/` | `fcheck.py` exposes the CLI and correction flow. `readers.py` selects and reads source sheets, `plans.py` owns plan state and approvals, and `workbook_inspection.py` reads formulas and VBA. |
 | **State store** | `fskill-output/` next to your data | Everything the work produces: the run log, file fingerprints, proofs, previews, backups, evidence sheets and plans. A later session, a reviewer or a manager can retrace every step from it. |
 
 For Claude Code, the optional [safety settings](installation.md#safety-settings) restrict editing tools and web access around these four parts. Permission behavior on other hosts depends on their settings.
@@ -153,7 +153,7 @@ For Claude Code, the optional [safety settings](installation.md#safety-settings)
 |---|---|---|
 | **Read** | `preflight` `inventory` `find` `formulas` `macros` | The agent learns the data from the top down, from one line per sheet to the exact rows, formulas or code that matter, and never loads a whole file into the conversation. |
 | **Verify** | `balance` `tie` `negative` `dupes` | Every claim about the books rests on a check that recomputed it from the source rows. |
-| **Change** | `simulate` `preview` `apply` | A correction is proven against the ledger, shown as a highlighted copy of your file, and written only after your approval, with a backup kept first. |
+| **Change** | `simulate` `preview` `apply` | The operator verifies a highlighted copy, confirms the selected ledger, and replaces it after the backup is verified. |
 | **Evidence** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | The final sheet has fixed sections, every amount in it traces to its source, the source files are proven unchanged, and personal data is masked. |
 | **Plan** | `plan` | A target gets a measurable finish line and small steps with tests; Askboss tasks stay proposed until you approve them; `plan --status` and `plan --todo` resume the work in a few lines. |
 | **Update** | `update-check` | Once a day at most, the agent says in one line when a newer release exists. The check sends only the repository name and a generic User-Agent, and `FSKILL_NO_UPDATE_CHECK=1` turns it off. |
@@ -162,7 +162,7 @@ Every command and option is documented in [checks/README.md](../skills/fskill/ch
 
 ## Technical design
 
-**Read-only by construction.** Workbooks are opened with `openpyxl` in read-only mode and values-only where values are needed. No command saves over a file it read; `apply` is the only path that changes a source file, and it writes to a temporary file, checks it, copies the original to `fskill-output/backup/`, then replaces it in one atomic step.
+**Reading and replacement.** Checks open workbooks read-only. Focused checks read the selected sheet, while inventory reads sheets in sequence. Apply uses a temporary file on the ledger's filesystem, verifies balances and the backup, records recovery information, and replaces the original under a per-ledger lock.
 
 **Every run leaves a record.** Each command appends one JSON line to `fskill-output/run-log.jsonl`: the arguments, the SHA-256 of every input file, the exit code and the full output. Long detail, such as the keys that agree in `tie`, goes into the log without being printed, so the conversation stays short while nothing is lost.
 

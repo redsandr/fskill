@@ -353,6 +353,8 @@ Plus `claude-apps` and `chatgpt`, which build the zip to upload. Short names als
 
 ### Safety settings
 
+For live corrections or an upgrade from 1.x, follow the [operator setup and upgrade guide](production.md).
+
 For Claude Code, `python tools/install.py claude-code --safety <folder>` writes [templates/claude-settings.json](../templates/claude-settings.json) to `<folder>/.claude/settings.json`. Claude Code then refuses to edit or write Excel files, blocks web access, deleting and `git push`, allows writing only in `fskill-output/`, and asks before running any other Python script. It never overwrites existing settings. Details: [templates/README.md](../templates/README.md).
 
 ### Update and uninstall

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0 (2026-12-05)
+
+- Ledger replacement now requires an operator terminal, the explicit `--ledger` target, and confirmation of the current preview. Automated apply callers must migrate to the [operator workflow](docs/production.md).
+- Replacement uses a per-ledger lock, a same-volume staged file, a verified backup, and a recovery receipt. The operator's filesystem permissions keep source writes out of the agent's account.
+- Excel checks select sheets before reading rows and load full workbooks one sheet at a time. File hashing uses fixed-size chunks and `find` keeps only the displayed matches.
+- The check engine separates readers, Askboss plans, and formula and VBA inspection while keeping the existing `fcheck.py` entry point. Custom output folders inside source folders are excluded from integrity baselines. Evidence with a custom output directory uses source paths recorded by checks and the baseline.
+- Published [reader measurements and an audit of the stored March evaluation](docs/benchmarks.md). The release tests exercise the packaged CLI on a generated workbook.
+
 ## 1.4.0 (2026-12-05)
 
 Evidence sheets refuse a proposal that has no preview and approval code, and every output can go to one folder.

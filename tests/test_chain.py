@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "fskill"
@@ -162,7 +163,8 @@ class Preflight(unittest.TestCase):
 class PermissionsTemplate(unittest.TestCase):
     def test_template_blocks_excel_edits_and_web(self):
         cfg = json.loads((ROOT / "templates" / "claude-settings.json").read_text(encoding="utf-8"))["permissions"]
-        for rule in ("Edit(**/*.xlsx)", "Write(**/*.xlsx)", "WebFetch", "WebSearch", "Bash(git push:*)"):
+        for rule in ("Edit(**/*.xlsx)", "Write(**/*.xlsx)", "WebFetch", "WebSearch", "Bash(git push:*)",
+                     "Bash(*fcheck.py apply*)"):
             self.assertIn(rule, cfg["deny"])
         self.assertIn("Write(**/fskill-output/**)", cfg["allow"])
         self.assertFalse(set(cfg["allow"]) & set(cfg["deny"]))
@@ -220,6 +222,10 @@ class PreviewAndApply(unittest.TestCase):
 
     def preview(self):
         return Path(json.loads(Path(str(self.prop) + ".preview.json").read_text(encoding="utf-8"))["preview"])
+
+    def apply(self, *args, ledger=None):
+        with patch.object(fcheck, "_confirm_operator"):
+            return quiet("apply", "--ledger", str(ledger or self.gl), *args)
 
     def test_find_prints_only_matching_rows(self):
         buf = io.StringIO()
@@ -294,7 +300,7 @@ class PreviewAndApply(unittest.TestCase):
         first_record["preview_sha256"] = fcheck._sha256(first_path)
         first_record_path.write_text(json.dumps(first_record), encoding="utf-8")
 
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop),
+        self.assertEqual(self.apply("--proposal", str(self.prop),
                                "--approve", first_record["approval_code"]), 2)
         self.assertEqual(fcheck._sha256(self.gl), original_hash)
         self.assertFalse((self.out / "backup").exists())
@@ -307,7 +313,7 @@ class PreviewAndApply(unittest.TestCase):
         wb.close()
         first_record["preview_sha256"] = fcheck._sha256(first_path)
         first_record_path.write_text(json.dumps(first_record), encoding="utf-8")
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop),
+        self.assertEqual(self.apply("--proposal", str(self.prop),
                                "--approve", first_record["approval_code"]), 2)
         self.assertEqual(fcheck._sha256(self.gl), original_hash)
         self.assertFalse((self.out / "backup").exists())
@@ -315,15 +321,15 @@ class PreviewAndApply(unittest.TestCase):
     def test_apply_backs_up_then_replaces_the_original(self):
         self.assertEqual(self.simulate(), 0)
         before = fcheck._sha256(self.gl)
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", "UNSHOWN"), 2, "no preview yet")
+        self.assertEqual(self.apply("--proposal", str(self.prop), "--approve", "UNSHOWN"), 2, "no preview yet")
         self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
         with self.assertRaises(SystemExit) as missing:
-            quiet("apply", "--proposal", str(self.prop))
+            self.apply("--proposal", str(self.prop))
         self.assertEqual(missing.exception.code, 2)
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", "WRONG"), 2)
+        self.assertEqual(self.apply("--proposal", str(self.prop), "--approve", "WRONG"), 2)
         self.assertEqual(fcheck._sha256(self.gl), before)
         self.assertFalse((self.out / "backup").exists())
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code().lower()), 0)
+        self.assertEqual(self.apply("--proposal", str(self.prop), "--approve", self.code().lower()), 0)
         self.assertNotEqual(fcheck._sha256(self.gl), before)
         (backup,) = (self.out / "backup").iterdir()
         self.assertEqual(fcheck._sha256(backup), before)
@@ -332,13 +338,59 @@ class PreviewAndApply(unittest.TestCase):
         self.assertFalse((self.preview()).exists())
         self.assertEqual(quiet("balance", str(self.gl), "--sheet", "GL", "--id", "No", "--debit", "Debit",
                                "--credit", "Kredit"), 0)
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 2, "ledger changed")
+        self.assertEqual(self.apply("--proposal", str(self.prop), "--approve", self.code()), 2, "ledger changed")
+
+    def test_apply_needs_selected_ledger_and_operator_terminal(self):
+        self.assertEqual(self.simulate(), 0)
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
+        before = fcheck._sha256(self.gl)
+        code = self.code()
+        args = ["--proposal", str(self.prop), "--approve", code]
+        self.assertEqual(self.apply(*args, ledger=self.data / "other.xlsx"), 2)
+        cli = ["apply", "--ledger", str(self.gl), *args]
+        self.assertEqual(quiet(*cli), 2)
+
+        class Terminal(io.StringIO):
+            def isatty(self):
+                return True
+
+        for reply, expected in ((f"{code}\n", 2), (f"APPLY {code}\n", 0)):
+            stderr = Terminal()
+            with patch.object(sys, "stdin", Terminal(reply)), contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(fcheck.main(cli), expected)
+            self.assertIn(self.gl.name, stderr.getvalue())
+            self.assertIn(str(self.preview().name), stderr.getvalue())
+            if expected == 2:
+                self.assertEqual(fcheck._sha256(self.gl), before)
+                self.assertFalse((self.out / "backup").exists())
+        self.assertNotEqual(fcheck._sha256(self.gl), before)
+
+    def test_apply_keeps_recovery_record_if_receipt_cannot_be_finalized(self):
+        self.assertEqual(self.simulate(), 0)
+        self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
+        before = fcheck._sha256(self.gl)
+        replace = fcheck.os.replace
+        receipt = Path(str(self.prop) + ".applied.json")
+
+        def replace_ledger_only(src, dst):
+            if dst == receipt:
+                raise PermissionError("receipt could not be finalized")
+            return replace(src, dst)
+
+        with patch.object(fcheck.os, "replace", side_effect=replace_ledger_only):
+            self.assertEqual(self.apply("--proposal", str(self.prop), "--approve", self.code()), 2)
+        self.assertFalse(receipt.exists())
+        pending = json.loads(receipt.with_suffix(".pending").read_text(encoding="utf-8"))
+        self.assertEqual(pending["ledger_sha256_before"], before)
+        self.assertEqual(pending["ledger_sha256_after"], fcheck._sha256(self.gl))
+        self.assertEqual(fcheck._sha256(pending["backup"]), before)
+        self.assertNotEqual(pending["ledger_sha256_after"], before)
 
     def test_integrity_accepts_only_approved_changes(self):
         quiet("preflight", str(self.data))
         self.assertEqual(self.simulate(), 0)
         quiet("preview", "--proposal", str(self.prop))
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 0)
+        self.assertEqual(self.apply("--proposal", str(self.prop), "--approve", self.code()), 0)
         self.assertEqual(quiet("integrity", str(self.data)), 0)
         import openpyxl
         wb = openpyxl.load_workbook(self.gl)
@@ -354,9 +406,9 @@ class PreviewAndApply(unittest.TestCase):
         wb = openpyxl.load_workbook(self.preview())
         wb["GL"]["E6"] = 999
         wb.save(self.preview())
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", code), 2)
+        self.assertEqual(self.apply("--proposal", str(self.prop), "--approve", code), 2)
         self.prop.write_text(self.prop.read_text(encoding="utf-8") + "K2,2026-04-03,6400,1,0,x\n", encoding="utf-8")
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", code), 2)
+        self.assertEqual(self.apply("--proposal", str(self.prop), "--approve", code), 2)
         self.assertFalse((self.out / "backup").exists())
 
     def test_apply_refuses_code_from_a_replaced_preview(self):
@@ -371,32 +423,32 @@ class PreviewAndApply(unittest.TestCase):
         wb.close()
         current = self.gl.read_bytes()
         self.assertEqual(self.simulate(), 0)
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", stale_code), 2)
+        self.assertEqual(self.apply("--proposal", str(self.prop), "--approve", stale_code), 2)
 
         self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
         self.assertNotEqual(self.code(), stale_code)
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", stale_code), 2)
+        self.assertEqual(self.apply("--proposal", str(self.prop), "--approve", stale_code), 2)
         self.assertEqual(self.gl.read_bytes(), current)
         self.assertFalse((self.out / "backup").exists())
         self.assertFalse(Path(str(self.prop) + ".applied.json").exists())
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 0)
+        self.assertEqual(self.apply("--proposal", str(self.prop), "--approve", self.code()), 0)
 
     def test_apply_preserves_preview_settings(self):
         original = self.gl.read_bytes()
         self.assertEqual(self.simulate(), 0)
         self.assertEqual(quiet("preview", "--proposal", str(self.prop), "--decimal", "comma"), 0)
-        args = ("apply", "--proposal", str(self.prop), "--approve", self.code())
-        self.assertEqual(quiet(*args, "--decimal", "dot"), 2)
+        args = ("--proposal", str(self.prop), "--approve", self.code())
+        self.assertEqual(self.apply(*args, "--decimal", "dot"), 2)
         self.assertEqual(self.gl.read_bytes(), original)
         self.assertFalse((self.out / "backup").exists())
-        self.assertEqual(quiet(*args), 0)
+        self.assertEqual(self.apply(*args), 0)
 
     def test_apply_refuses_open_workbook_even_with_current_code(self):
         original = self.gl.read_bytes()
         self.assertEqual(self.simulate(), 0)
         self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
         (self.gl.parent / f"~${self.gl.name}").touch()
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 2)
+        self.assertEqual(self.apply("--proposal", str(self.prop), "--approve", self.code()), 2)
         self.assertEqual(self.gl.read_bytes(), original)
         self.assertFalse((self.out / "backup").exists())
         self.assertFalse(Path(str(self.prop) + ".applied.json").exists())
@@ -406,7 +458,7 @@ class PreviewAndApply(unittest.TestCase):
         gl.write_text("No,Akun,Debit,Kredit\nJ1,1104,100,0\nJ1,1102,0,100\n", encoding="utf-8")
         self.assertEqual(self.simulate(gl), 0)
         self.assertEqual(quiet("preview", "--proposal", str(self.prop)), 0)
-        self.assertEqual(quiet("apply", "--proposal", str(self.prop), "--approve", self.code()), 0)
+        self.assertEqual(self.apply("--proposal", str(self.prop), "--approve", self.code(), ledger=gl), 0)
         text = gl.read_text(encoding="utf-8")
         self.assertIn("K1,6400,250000,0", text)
         self.assertNotIn("\n\n", text.replace("\r\n", "\n"))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fskill checks. No command writes to the files it reads. Every command except `mask` appends its arguments,
+"""fskill checks. Only operator-confirmed apply replaces a source. Every command except `mask` appends its arguments,
 input hashes and output to fskill-output/run-log.jsonl beside the data. `evidence` creates a sheet there,
 `simulate` leaves <proposal>.proof.json beside a proposal that passed, and `integrity` keeps a hash baseline.
 
@@ -17,64 +17,21 @@ import datetime as dt
 import json
 import re
 import sys
+import tempfile
 from collections import OrderedDict, defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
+from plans import (PLAN_HEADINGS, PLAN_HINTS, PLAN_TABLE, STATUS_ORDER, check_plan, plan_approval_entries,
+                   plan_approval_ids, plan_edit, plan_status, plan_steps, plan_task_fingerprint, plan_todo)
+from readers import DataError, load_rows, sheets_of
+from workbook_inspection import _ovba_decompress, cmd_formulas, cmd_vba
+
 ZERO = Decimal("0")
 
 
-class DataError(Exception):
-    pass
-
-
 # ---------- reading ----------
-
-def _open_workbook(path):
-    try:
-        import openpyxl
-    except ImportError:
-        raise DataError("Reading .xlsx needs openpyxl: pip install openpyxl. Or export the sheet to CSV.")
-    try:
-        return openpyxl.load_workbook(path, read_only=True, data_only=True)
-    except (BadZipFile, openpyxl.utils.exceptions.InvalidFileException) as e:
-        raise DataError(f"Cannot read {Path(path).name} as an Excel workbook. Get a fresh export or use CSV.") from e
-
-
-def _read_csv(path):
-    raw = Path(path).read_bytes()
-    for enc in ("utf-8-sig", "cp1252", "latin-1"):
-        try:
-            text = raw.decode(enc)
-            break
-        except UnicodeDecodeError:
-            continue
-    sample = text[:4096]
-    try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
-    except csv.Error:
-        dialect = csv.excel
-    return [row for row in csv.reader(text.splitlines(), dialect)]
-
-
-def sheets_of(path):
-    """Yield (sheet_name, rows) where rows is a list of lists."""
-    p = Path(path)
-    if not p.exists():
-        raise DataError(f"File not found: {path}")
-    if p.suffix.lower() in (".xlsx", ".xlsm"):
-        wb = _open_workbook(p)
-        try:
-            sheets = [(ws.title, [list(r) for r in ws.iter_rows(values_only=True)]) for ws in wb.worksheets]
-        finally:
-            wb.close()
-        yield from sheets
-    elif p.suffix.lower() in (".csv", ".tsv", ".txt"):
-        yield p.stem, _read_csv(p)
-    else:
-        raise DataError(f"Unsupported file type: {p.suffix}. Use .xlsx, .xlsm or .csv")
-
 
 def split_source(spec):
     """'file.xlsx::Sheet' -> (file, sheet). '::' keeps Windows drive letters intact."""
@@ -82,19 +39,6 @@ def split_source(spec):
         f, s = spec.rsplit("::", 1)
         return f, s
     return spec, None
-
-
-def load_rows(path, sheet=None):
-    found = list(sheets_of(path))
-    if sheet is None:
-        if len(found) > 1:
-            names = ", ".join(n for n, _ in found)
-            raise DataError(f"{path} has several sheets ({names}). Pick one with --sheet or file::Sheet")
-        return found[0]
-    for name, rows in found:
-        if name.strip().lower() == sheet.strip().lower():
-            return name, rows
-    raise DataError(f"Sheet '{sheet}' not in {path}. Sheets: {', '.join(n for n, _ in found)}")
 
 
 def _norm(v):
@@ -828,7 +772,11 @@ def cmd_simulate(a):
 
 
 def _sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 EVIDENCE_HEADINGS = {
@@ -1073,10 +1021,18 @@ def log_output(entry, out_dir):
     return inline
 
 
+def _in_source_tree(path, folder, out):
+    return (folder in path.parents and "fskill-output" not in path.relative_to(folder).parts
+            and not (folder in out.parents and out in path.parents))
+
+
 def source_files(folder):
     folder = Path(folder).resolve()
+    out = out_root(folder)
+    if out == folder:
+        raise DataError("choose an output folder separate from the source directory")
     return sorted(p for p in folder.rglob("*")
-                  if p.is_file() and "fskill-output" not in p.relative_to(folder).parts)
+                  if _in_source_tree(p, folder, out) and p.is_file())
 
 
 def cmd_integrity(a):
@@ -1095,7 +1051,7 @@ def cmd_integrity(a):
     for e in read_log(out):
         for i in e.get("inputs", []):
             p = Path(i["path"])
-            if folder in p.parents and "fskill-output" not in p.relative_to(folder).parts:
+            if _in_source_tree(p, folder, out):
                 recorded[str(p)].add(i["sha256"])
     if not base.exists():
         out.mkdir(exist_ok=True)
@@ -1173,7 +1129,7 @@ def cmd_preflight(a):
         notes.append("not read by the checks: " + ", ".join(p.name for p in other[:10]) +
                      (f" and {len(other) - 10} more" if len(other) > 10 else ""))
     out = out_root(folder)
-    notes.append("fskill-output/ inside this folder is the one place the checks and the agent write outputs; source files are never changed, and the integrity check proves it")
+    notes.append(f"{out} is the one place the checks and the agent write outputs; integrity can verify source changes")
     try:
         out.mkdir(exist_ok=True)
         probe = out / ".write-test"
@@ -1318,10 +1274,17 @@ def trace_report(sheet):
     """Where each money figure in an evidence sheet comes from: a source cell, a check, a calc, an output file."""
     sheet = Path(sheet).resolve()
     out_dir = output_dir_for(sheet)
-    folder = out_dir.parent
     log = read_log(out_dir)
     levels = OrderedDict((k, set()) for k in ("source", "check", "file"))
-    for p in source_files(folder):
+    baseline = out_dir / BASELINE_NAME
+    if OUT_ROOT:
+        paths = set(json.loads(baseline.read_text(encoding="utf-8"))) if baseline.is_file() else set()
+        paths.update(item["path"] for entry in log for item in entry.get("inputs", []))
+        sources = sorted(p for p in map(Path, paths)
+                         if out_dir not in p.parents and "fskill-output" not in p.parts)
+    else:
+        sources = source_files(out_dir.parent)
+    for p in sources:
         if p.suffix.lower() in (".xlsx", ".xlsm", ".csv", ".tsv", ".txt"):
             try:
                 for _, rows in sheets_of(p):
@@ -1391,7 +1354,9 @@ def cmd_verify_report(a):
 # ---------- find, preview, apply ----------
 
 def cmd_find(a):
-    """Only the rows that match, with their sheet row numbers, so a ledger never has to be read whole."""
+    """Report matching source rows and keep only the requested number of hits."""
+    if a.limit < 0:
+        raise DataError("limit must be nonnegative")
     t = Table(a.file, a.sheet, a.header_row, ())
     cols = [c.strip() for c in a.cols.split(",")] if a.cols else [h for h in t.headers if h]
     idx = [t.col(c) for c in cols]
@@ -1406,7 +1371,7 @@ def cmd_find(a):
         raise DataError(f"Not an amount: {a.amount}")
     if not (a.text or a.amount or a.rows or a.where):
         raise DataError("give at least one of --text, --amount, --rows or --where")
-    hits = []
+    matches, shown = 0, []
     for rownum, r in t.where(a.where):
         if lo is not None and not lo <= rownum <= hi:
             continue
@@ -1416,8 +1381,9 @@ def cmd_find(a):
             nums = [parse_amount(v, a.decimal) for v in r if not isinstance(v, (dt.date, dt.datetime))]
             if not any(n is not None and n != ZERO and abs(n) == abs(want) for n in nums):
                 continue
-        hits.append((rownum, r))
-    shown = hits[:a.limit]
+        matches += 1
+        if len(shown) < a.limit:
+            shown.append((rownum, r))
 
     def show(v):
         if isinstance(v, (dt.date, dt.datetime)):
@@ -1426,16 +1392,16 @@ def cmd_find(a):
         return fmt(n) if n is not None else ("" if v is None else str(v))
 
     if a.json:
-        print(json.dumps({"sheet": t.sheet, "matches": len(hits), "rows": [
+        print(json.dumps({"sheet": t.sheet, "matches": matches, "rows": [
             {"row": n, **{c: show(cell(r, i)) for c, i in zip(cols, idx)}} for n, r in shown]},
             indent=2, ensure_ascii=False))
     else:
-        print(f"{a.file} :: {t.sheet}: {len(hits)} matching row(s)")
+        print(f"{a.file} :: {t.sheet}: {matches} matching row(s)")
         for n, r in shown:
             print(f"  row {n}: " + " | ".join(f"{c}={show(cell(r, i))}" for c, i in zip(cols, idx)))
-        if len(hits) > len(shown):
-            print(f"  ... {len(hits) - len(shown)} more; narrow the search or raise --limit")
-    return 0 if hits else 1
+        if matches > len(shown):
+            print(f"  ... {matches - len(shown)} more; narrow the search or raise --limit")
+    return 0 if matches else 1
 
 
 def _proven(proposal):
@@ -1650,9 +1616,80 @@ def _preview_matches_proposal(preview, ledger, proof, led, rows, code):
         wb.close()
 
 
+def _confirm_operator(ledger, preview, code):
+    if not sys.stdin.isatty() or not sys.stderr.isatty():
+        raise DataError("apply needs the operator's interactive terminal")
+    print(f"Ledger to replace: {str(ledger)!r}\nReview this preview: {str(preview)!r}", file=sys.stderr)
+    print(f"After reviewing it, type APPLY {code} to confirm: ", end="", flush=True, file=sys.stderr)
+    if sys.stdin.readline().strip() != f"APPLY {code}":
+        raise DataError("replacement was not confirmed")
+
+
+@contextlib.contextmanager
+def _replacement_lock(ledger):
+    lock = ledger.with_name(f".fskill-{ledger.name}.lock")
+    try:
+        handle = lock.open("x")
+    except FileExistsError as exc:
+        raise DataError(f"another apply holds {lock.name}; check the operator's session before removing a stale lock") from exc
+    except PermissionError as exc:
+        raise DataError(f"the operator needs write permission in {ledger.parent}") from exc
+    try:
+        handle.close()
+        yield
+    finally:
+        lock.unlink()
+
+
+def _replace_ledger(proof, ledger, led, rows, decimal, receipt, code):
+    old = proof["ledger_sha256"]
+    pending = receipt.with_suffix(".pending")
+    with _replacement_lock(ledger), tempfile.TemporaryDirectory(prefix=".fskill-", dir=ledger.parent) as folder:
+        if pending.exists():
+            raise DataError(f"reconcile the previous apply using {pending} before retrying")
+        tmp = Path(folder) / ledger.name
+        _ledger_checked(proof)
+        if (ledger.parent / f"~${ledger.name}").exists():
+            raise DataError(f"{ledger.name} is open in Excel; close it, then approve again")
+        _write_corrected(proof, ledger, led, rows, tmp)
+        td, tc = _totals(tmp, proof, decimal)
+        want = proof["ledger_after"]
+        if fmt(td) != want["debit"] or fmt(tc) != want["credit"]:
+            raise DataError("the corrected version does not total what simulate proved; nothing was changed")
+        backup_dir = output_dir_for(ledger) / "backup"
+        backup_dir.mkdir(exist_ok=True)
+        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        backup = backup_dir / f"{ledger.stem}.{stamp}-{secrets.token_hex(4)}{ledger.suffix}"
+        shutil.copy2(ledger, backup)
+        if _sha256(backup) != old:
+            raise DataError("the backup does not match the reviewed ledger; nothing was changed")
+        shutil.copymode(ledger, tmp)
+        record = {"approval_code": code, "time": dt.datetime.now().isoformat(timespec="seconds"),
+                  "ledger": str(ledger), "ledger_sha256_before": old, "ledger_sha256_after": _sha256(tmp),
+                  "backup": str(backup), "rows_added": len(rows)}
+        _ledger_checked(proof)
+        with pending.open("x", encoding="utf-8") as stream:
+            json.dump(record, stream, indent=2)
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            os.replace(tmp, ledger)
+        except PermissionError as exc:
+            pending.unlink()
+            raise DataError(f"{ledger.name} could not be replaced; check Excel locks and operator permissions") from exc
+        try:
+            os.replace(pending, receipt)
+        except OSError as exc:
+            raise DataError(f"the ledger was replaced, but its receipt is pending at {pending}") from exc
+    return record, td, tc
+
+
 def cmd_apply(a):
-    """After approval: back up the original into fskill-output/backup/, then replace it with the corrected version."""
+    """Back up and replace an operator-selected ledger after interactive confirmation."""
     proof = _proven(a.proposal)
+    ledger = Path(a.ledger).resolve()
+    if ledger != Path(proof["ledger"]).resolve():
+        raise DataError("the operator's ledger does not match the simulated ledger")
     rec_path = Path(str(a.proposal) + ".preview.json")
     if not rec_path.exists():
         raise DataError("there is no preview for this proposal; run preview and let the user check it first")
@@ -1662,7 +1699,7 @@ def cmd_apply(a):
     code = rec["approval_code"]
     if a.approve.strip().upper() != code:
         raise DataError("the approval code does not match the current preview; show it to the user")
-    ledger = _ledger_checked(proof)
+    _ledger_checked(proof)
     pv = preview_path(ledger, a.proposal)
     if rec.get("preview") != str(pv) or not pv.exists() or _sha256(pv) != rec.get("preview_sha256"):
         raise DataError("the preview file is missing or was edited after it was made; run preview again")
@@ -1676,401 +1713,26 @@ def cmd_apply(a):
     rows = _new_rows(proof, prop, pc, led, decimal, rec.get("id_column"))
     if not _preview_matches_proposal(pv, ledger, proof, led, rows, code):
         raise DataError("the preview does not show this proposal; run preview again")
-    out_dir = output_dir_for(ledger)
-    tmp = out_dir / f".final-{ledger.name}"
-    _write_corrected(proof, ledger, led, rows, tmp)
-    td, tc = _totals(tmp, proof, decimal)
-    want = proof["ledger_after"]
-    if fmt(td) != want["debit"] or fmt(tc) != want["credit"]:
-        tmp.unlink()
-        raise DataError("the corrected version does not total what simulate proved; nothing was changed")
-    old = _sha256(ledger)
-    backup_dir = out_dir / "backup"
-    backup_dir.mkdir(exist_ok=True)
-    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-    backup = backup_dir / f"{ledger.stem}.{stamp}{ledger.suffix}"
-    shutil.copy2(ledger, backup)
-    if _sha256(backup) != old:
-        tmp.unlink()
-        raise DataError("the backup does not match the original; nothing was changed")
+    _confirm_operator(ledger, pv, code)
+    if _sha256(a.proposal) != proof["proposal_sha256"] or not pv.exists() or _sha256(pv) != rec["preview_sha256"]:
+        raise DataError("the proposal or preview changed during review; run simulate and preview again")
+    receipt = Path(str(a.proposal) + ".applied.json")
+    record, td, tc = _replace_ledger(proof, ledger, led, rows, decimal, receipt, code)
     try:
-        os.replace(tmp, ledger)
-    except PermissionError:
-        tmp.unlink()
-        raise DataError(f"{ledger.name} is locked, probably open in Excel; close it, then approve again")
-    new = _sha256(ledger)
-    record = {"approval_code": code, "time": dt.datetime.now().isoformat(timespec="seconds"), "ledger": str(ledger),
-              "ledger_sha256_before": old, "ledger_sha256_after": new, "backup": str(backup), "rows_added": len(rows)}
-    Path(str(a.proposal) + ".applied.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
-    if pv.exists():
-        pv.unlink()
+        pv.unlink(missing_ok=True)
+    except OSError:
+        print(f"NOTE: the ledger was replaced; remove the old preview when you close it: {pv}", file=sys.stderr)
     if a.json:
         print(json.dumps(record, indent=2, ensure_ascii=False))
     else:
         print(f"Applied to {ledger}")
         print(f"  {len(rows)} row(s) added; totals debit {fmt(td)}, credit {fmt(tc)}, as proven.")
-        print(f"  The previous version is kept at {backup}")
+        print(f"  The previous version is kept at {record['backup']}")
         print("  Rerun the checks and show the user before and after.")
     return 0
 
 
 # ---------- plan ----------
-
-PLAN_HEADINGS = {
-    "id": ["Target", "Selesai jika", "Garis besar", "Peran", "Langkah", "Keputusan dan pertanyaan terbuka"],
-    "en": ["Target", "Done when", "Outline", "Roles", "Steps", "Decisions and open questions"],
-}
-PLAN_TABLE = {
-    "id": "| No | Langkah | Oleh | Cek | Selesai jika | Status | Bukti |\n|---|---|---|---|---|---|---|",
-    "en": "| No | Step | Who | Check | Done when | Status | Evidence |\n|---|---|---|---|---|---|---|",
-}
-PLAN_HINTS = {
-    "id": ["Satu kalimat: apa yang ingin dicapai, untuk siapa, dan kenapa.",
-           "Ukuran yang bisa gagal: angka, perbandingan, atau cek yang harus lulus. Contoh: selisih 0 di setiap sheet "
-           "untuk 3 bulan data, dicek dengan tie.",
-           "Paling banyak 7 bagian kerja besar, berurutan.",
-           "Orang sungguhan dan tugasnya: pengguna, staf, penyetuju, agent.",
-           "Langkah kecil. Status: usulan (belum disetujui), belum, berjalan, selesai, terhambat, batal. "
-           "Langkah selesai wajib mencantumkan bukti.",
-           "Keputusan yang sudah diambil, dan yang masih menunggu pengguna."],
-    "en": ["One sentence: what is to be achieved, for whom, and why.",
-           "A measure that can fail: a number, a comparison, or a check that must pass. For example: 0 differences on "
-           "every sheet for 3 months of data, checked with tie.",
-           "At most 7 workstreams, in order.",
-           "Real people and what each does: the user, staff, the approver, the agent.",
-           "Small steps. Status: proposed (not yet approved), todo, doing, done, blocked, dropped. "
-           "A done step must name its evidence.",
-           "Decisions taken, and those still waiting for the user."],
-}
-STATUSES = {"todo": "todo", "doing": "doing", "done": "done", "blocked": "blocked",
-            "proposed": "proposed", "dropped": "dropped",
-            "belum": "todo", "berjalan": "doing", "selesai": "done", "terhambat": "blocked",
-            "usulan": "proposed", "batal": "dropped"}
-STATUS_WORD = {"id": {"proposed": "usulan", "todo": "belum", "doing": "berjalan", "done": "selesai",
-                      "blocked": "terhambat", "dropped": "batal"},
-               "en": {k: k for k in ("proposed", "todo", "doing", "done", "blocked", "dropped")}}
-STATUS_ORDER = ("proposed", "todo", "doing", "done", "blocked", "dropped")
-CHECK_WORDS = re.compile(r"(?i)\b(tie|balance|negative|dupes|simulate|integrity|verify-report|find|inventory|"
-                         r"selisih|difference|sama|equal|match|cocok|lulus|pass)\b")
-
-
-def plan_task_fingerprint(cells, plan_text=""):
-    """Bind approval to a task and the decisions that govern it."""
-    scope = []
-    for heading in ("Target", "Done when", "Selesai jika"):
-        section = re.search(rf"(?ms)^## {re.escape(heading)}\s*\n(.*?)(?=^## |\Z)", plan_text)
-        if section:
-            body = re.sub(r"<!--.*?-->", "", section.group(1), flags=re.S)
-            scope.append(" ".join(body.split()))
-    decisions = re.search(r"(?ms)^### Askboss\s*\n(.*?)(?=^#{2,3} |\Z)", plan_text)
-    if decisions:
-        for line in decisions.group(1).splitlines():
-            if not re.match(r"^\s*-\s*[DF]\d+\b", line):
-                continue
-            bound = re.search(r"\|\s*(?:tugas|steps)\s+([\d,\s-]+)\s*$", line, re.I)
-            if bound:
-                ids = set()
-                for item in bound.group(1).split(","):
-                    match = re.fullmatch(r"\s*(\d+)(?:-(\d+))?\s*", item)
-                    if not match:
-                        ids.clear()
-                        break
-                    lo, hi = int(match.group(1)), int(match.group(2) or match.group(1))
-                    if hi < lo:
-                        ids.clear()
-                        break
-                    ids.update(range(lo, hi + 1))
-                if ids and cells[0].isdigit() and int(cells[0]) not in ids:
-                    continue
-            scope.append(" ".join(line.split()))
-    payload = json.dumps([list(cells[1:5]), scope], ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
-
-
-def plan_approval_entries(text):
-    """Read historical task approvals; a missing digest is a legacy, number-only entry."""
-    section = re.search(r"(?ms)^### (?:Persetujuan to-do|To-do approval)\s*\n(.*?)(?=^#{2,3} |\Z)", text)
-    entries = []
-    if section:
-        for line in section.group(1).splitlines():
-            if " | " not in line:
-                continue
-            label = line.rsplit(" | ", 1)[1]
-            match = re.fullmatch(r"(?:tugas|steps)\s+(\d+(?:@[0-9a-f]{16})?(?:,\s*\d+(?:@[0-9a-f]{16})?)*)", label)
-            if match:
-                entries.extend((int(number), digest or None) for number, digest in
-                               re.findall(r"(\d+)(?:@([0-9a-f]{16}))?", match.group(1)))
-    return entries
-
-
-def plan_approval_ids(text, fingerprints):
-    """Return active tasks whose recorded approval matches their current scope."""
-    return {number for number, digest in plan_approval_entries(text)
-            if digest and fingerprints.get(number) == digest}
-
-
-def check_plan(path):
-    """Problems in a plan, and a count of steps per status."""
-    text = Path(path).read_text(encoding="utf-8-sig")
-    heads = re.findall(r"(?m)^## (.+?)\s*$", text)
-    lang = "id" if heads and heads[1:2] == ["Selesai jika"] else "en"
-    want = PLAN_HEADINGS[lang]
-    problems = []
-    if heads != want:
-        problems.append(f"headings must be exactly, in order: {', '.join(want)}")
-    if "<!--" in text:
-        problems.append("guidance comments are still in the plan; replace each with real content")
-    sections = dict(zip(heads, re.split(r"(?m)^## .+$", text)[1:]))
-    body = {h: re.sub(r"<!--.*?-->", "", sections.get(h, ""), flags=re.S).strip() for h in want}
-    for h in want[:4]:
-        if not body[h]:
-            problems.append(f"section '{h}' is empty")
-    done_when = body[want[1]]
-    if done_when and not (re.search(r"\d", done_when) or CHECK_WORDS.search(done_when)):
-        problems.append(f"'{want[1]}' has no measure: name a number, a comparison or a check that must pass")
-    items = [l for l in body[want[2]].splitlines() if re.match(r"\s*(\d+[.)]|[-*])\s+\S", l)]
-    if len(items) > 7:
-        problems.append(f"'{want[2]}' has {len(items)} workstreams; keep it to 7 or fewer")
-    rows = [l for l in body[want[4]].splitlines() if l.strip().startswith("|")]
-    rows = [r for r in rows[2:] if r.strip("| -")]
-    counts = defaultdict(int)
-    seen_numbers = set()
-    active_numbers = set()
-    done_numbers = set()
-    fingerprints = {}
-    if not rows:
-        problems.append(f"'{want[4]}' has no steps")
-    for r in rows:
-        cells = [c.strip() for c in r.strip().strip("|").split("|")]
-        if len(cells) < 7:
-            problems.append(f"step row needs 7 columns: {r.strip()[:60]}")
-            continue
-        no, step, who, check, done, status, evidence = cells[:7]
-        if not no.isdigit() or int(no) < 1:
-            problems.append(f"step number '{no}' is not a positive integer")
-        elif int(no) in seen_numbers:
-            problems.append(f"duplicate step number {int(no)}")
-        else:
-            seen_numbers.add(int(no))
-            fingerprints[int(no)] = plan_task_fingerprint(cells, text)
-        st = STATUSES.get(status.lower())
-        if st is None:
-            problems.append(f"step {no}: status '{status}' is not one of {', '.join(sorted(set(STATUSES)))}")
-            continue
-        counts[st] += 1
-        if no.isdigit() and st in ("todo", "doing", "blocked"):
-            active_numbers.add(int(no))
-        if no.isdigit() and st == "done":
-            done_numbers.add(int(no))
-        if not done:
-            problems.append(f"step {no}: '{'Selesai jika' if lang == 'id' else 'Done when'}' is empty")
-        if not who:
-            problems.append(f"step {no}: nobody is responsible")
-        if st == "done" and not evidence:
-            problems.append(f"step {no} is done but names no evidence")
-        if st in ("proposed", "dropped") and evidence:
-            problems.append(f"step {no} is {st} but names evidence; only approved steps are worked on")
-    has_askboss_record = re.search(r"(?m)^### Askboss\s*$", text)
-    has_approval_history = re.search(r"(?m)^### (?:Persetujuan to-do|To-do approval)\s*$", text)
-    if has_askboss_record or has_approval_history:
-        for number in sorted(active_numbers - plan_approval_ids(text, fingerprints)):
-            problems.append(f"step {number} has no current Askboss approval for its task definition")
-        history = {number for number, _ in plan_approval_entries(text)}
-        for number in sorted(done_numbers - history):
-            problems.append(f"completed step {number} has no recorded Askboss approval")
-    return problems, dict(counts)
-
-
-def plan_steps(path):
-    """The plan's language, title and step rows as (no, step, who, check, done_when, status, evidence)."""
-    text = Path(path).read_text(encoding="utf-8-sig")
-    heads = re.findall(r"(?m)^## (.+?)\s*$", text)
-    lang = "id" if heads[1:2] == ["Selesai jika"] else "en"
-    sections = dict(zip(heads, re.split(r"(?m)^## .+$", text)[1:]))
-    rows = [l for l in sections.get(PLAN_HEADINGS[lang][4], "").splitlines() if l.strip().startswith("|")][2:]
-    steps = []
-    for r in rows:
-        c = [x.strip() for x in r.strip().strip("|").split("|")]
-        if len(c) >= 6 and r.strip("| -"):
-            c += [""] * (7 - len(c))
-            steps.append(tuple(c[:5]) + (STATUSES.get(c[5].lower(), c[5]), c[6]))
-    title = text.splitlines()[0].lstrip("# ").strip() if text else Path(path).name
-    return lang, title, steps
-
-
-def plan_todo(path):
-    """The steps as a short to-do list the user can edit: one line each, proposed ones marked."""
-    lang, title, steps = plan_steps(path)
-    word = STATUS_WORD[lang]
-    print(f"To-do: {title}")
-    for no, step, who, check, _, st, _ in steps:
-        mark = {"done": "x", "dropped": "-", "doing": ">", "blocked": "!"}.get(st, " ")
-        tail = f" · {check}" if check else ""
-        print(f"[{mark}] {no}. {step[:100]} ({who}{tail}) · {word.get(st, st)}")
-    counts = defaultdict(int)
-    for s in steps:
-        counts[s[5]] += 1
-    print(", ".join(f"{word[k]} {counts[k]}" for k in STATUS_ORDER if counts.get(k)))
-    if counts.get("proposed"):
-        print("Menunggu persetujuan pengguna: ubah, hapus, tambah, atau setujui." if lang == "id"
-              else "Waiting for the user's approval: change, remove, add, or approve.")
-    return 0
-
-
-def plan_status(path):
-    """About fifteen lines that let a new session continue a plan without rereading everything."""
-    text = Path(path).read_text(encoding="utf-8-sig")
-    heads = re.findall(r"(?m)^## (.+?)\s*$", text)
-    lang = "id" if heads[1:2] == ["Selesai jika"] else "en"
-    want = PLAN_HEADINGS[lang]
-    sections = dict(zip(heads, re.split(r"(?m)^## .+$", text)[1:]))
-    body = {h: re.sub(r"<!--.*?-->", "", sections.get(h, ""), flags=re.S).strip() for h in want}
-    title = text.splitlines()[0].lstrip("# ").strip() if text else Path(path).name
-    first = lambda t, n: " ".join(t.split())[:n]
-    print(title)
-    print(f"{want[0]}: {first(body[want[0]], 220)}")
-    print(f"{want[1]}: {first(body[want[1]], 220)}")
-    steps = [(s[0], s[1], s[2], s[5]) for s in plan_steps(path)[2]]
-    counts = defaultdict(int)
-    for st in steps:
-        counts[st[3]] += 1
-    print("Steps: " + ", ".join(f"{k} {counts.get(k, 0)}" for k in ("done", "doing", "todo", "blocked")
-                                + tuple(k for k in ("proposed", "dropped") if counts.get(k))))
-    for label, st in (("Doing", "doing"), ("Blocked", "blocked"), ("Proposed, waiting for approval", "proposed")):
-        for no, step, who, _ in [x for x in steps if x[3] == st][:3]:
-            print(f"{label}: {no}. {step[:110]} ({who})")
-    nxt = next((x for x in steps if x[3] == "todo"), None)
-    if nxt:
-        print(f"Next: {nxt[0]}. {nxt[1][:110]} ({nxt[2]})")
-    waiting = [l.strip() for l in body[want[5]].splitlines() if l.strip().startswith("-")]
-    marker = "Menunggu Anda" if lang == "id" else "Waiting"
-    tail = body[want[5]].split(marker, 1)[1] if marker in body[want[5]] else ""
-    open_q = [l.strip() for l in tail.splitlines() if l.strip().startswith("-")] or waiting[-3:]
-    for q in open_q[:4]:
-        print(f"Open: {q.lstrip('- ')[:140]}")
-    return 0
-
-
-def _step_numbers(spec, available):
-    """'all', '3', '1-4' or '1-3,6' as a set of step numbers among those available."""
-    if spec.strip().lower() in ("all", "semua"):
-        return set(available)
-    chosen = set()
-    for part in spec.split(","):
-        part = part.strip()
-        if not part:
-            continue
-        lo, _, hi = part.partition("-")
-        if not lo.isdigit() or (hi and not hi.isdigit()):
-            raise DataError(f"steps must look like 3, 1-4 or 1-3,6, not '{spec}'")
-        chosen |= set(range(int(lo), int(hi or lo) + 1))
-    missing = sorted(chosen - set(available))
-    if missing:
-        raise DataError(f"the plan has no step {', '.join(map(str, missing))}")
-    return chosen
-
-
-def plan_edit(path, approve=None, drop=None, add=None, reopen=None, quote=None, today=None):
-    """Change a plan's step table the way the user asked: approve or drop steps, or add a proposed step.
-
-    Every change is made in memory and the plan is written once, so a refused edit leaves it untouched.
-    Approval sets the chosen proposed steps to todo and records the date, the user's words and the steps
-    under the approval heading, so the plan always shows what was approved and by whom. A step dropped in
-    the same edit is never approved, and a step added in an edit is never covered by that edit's approval."""
-    path = Path(path)
-    text = path.read_text(encoding="utf-8-sig")
-    lang, _, _ = plan_steps(path)
-    word = STATUS_WORD[lang]
-    lines = text.split("\n")
-    head = next((i for i, l in enumerate(lines) if l.strip() == f"## {PLAN_HEADINGS[lang][4]}"), None)
-    if head is None:
-        raise DataError(f"the plan has no '{PLAN_HEADINGS[lang][4]}' section")
-    end = next((i for i in range(head + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
-    table = [i for i in range(head + 1, end) if lines[i].strip().startswith("|")]
-    if len(table) < 2:
-        raise DataError("the plan needs its step table header")
-    numbers = {}
-    for i in table[2:]:
-        cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
-        if cells and cells[0].isdigit():
-            if int(cells[0]) in numbers:
-                raise DataError(f"step number {cells[0]} appears twice in the plan")
-            numbers[int(cells[0])] = i
-    if add and approve:
-        raise DataError("add the proposed step first, then approve the updated list in a separate edit")
-    if reopen and approve:
-        raise DataError("reopen the changed task first, show the list, then record a new approval")
-    if approve and not (quote and quote.strip()):
-        raise DataError("give the user's own words with --quote, so the approval can be traced")
-    for value in add or ():
-        if any(ch in value for ch in ("|", "\n", "\r")):
-            raise DataError("step text must be one line without '|'")
-    dropped = _step_numbers(drop, numbers) if drop else set()
-    reopened = _step_numbers(reopen, numbers) if reopen else set()
-    chosen = _step_numbers(approve, numbers) if approve else set()
-    if dropped & reopened:
-        raise DataError("a task cannot be dropped and reopened in the same edit")
-    changed = []
-
-    def row(n):
-        cells = [c.strip() for c in lines[numbers[n]].strip().strip("|").split("|")]
-        return cells + [""] * (7 - len(cells))
-
-    kept = [n for n in sorted(dropped) if row(n)[6]]
-    if kept:
-        raise DataError(f"step {', '.join(map(str, kept))} already names evidence ({row(kept[0])[6]}) and cannot be dropped; "
-                        "keep it, or add a new step that supersedes it and tell the user why")
-
-    def set_status(n, status):
-        cells = row(n)
-        cells[5] = word[status]
-        lines[numbers[n]] = "| " + " | ".join(cells) + " |"
-
-    for n in sorted(dropped):
-        set_status(n, "dropped")
-        changed.append(n)
-    for n in sorted(reopened):
-        status = STATUSES.get(row(n)[5].lower())
-        if row(n)[6] or status == "done":
-            raise DataError(f"step {n} has completed evidence; add a new proposed task instead of reopening its history")
-        if status not in ("todo", "doing", "blocked", "dropped"):
-            raise DataError(f"step {n} is not an approved or dropped task to reopen")
-        set_status(n, "proposed")
-        changed.append(n)
-    if add:
-        task, who, check, done = add
-        n = max(numbers, default=0) + 1
-        at = (max(numbers.values()) if numbers else table[1]) + 1
-        lines.insert(at, f"| {n} | {task} | {who} | {check} | {done} | {word['proposed']} | |")
-        changed.append(n)
-    if approve:
-        # Status is read from the table as edited above, so a step dropped here cannot come back.
-        approved = sorted(n for n in chosen if STATUSES.get(row(n)[5].lower()) == "proposed")
-        if not approved and not changed:
-            raise DataError("none of those steps is proposed; nothing to approve")
-        # Removing the last proposed steps while approving "the rest" is valid: the removal is kept and
-        # no approval is recorded, because no step was left to approve.
-        for n in approved:
-            set_status(n, "todo")
-        if approved:
-            heading = "### Persetujuan to-do" if lang == "id" else "### To-do approval"
-            label = "tugas" if lang == "id" else "steps"
-            approval_scope = "\n".join(lines)
-            bindings = ", ".join(f"{n}@{plan_task_fingerprint(row(n), approval_scope)}" for n in approved)
-            entry = f"- {today or dt.date.today().isoformat()} | {json.dumps(quote, ensure_ascii=False)} | {label} {bindings}"
-            if heading in lines:
-                at = lines.index(heading) + 1
-                while at < len(lines) and lines[at].startswith("- "):
-                    at += 1
-                lines.insert(at, entry)
-            else:
-                while lines and not lines[-1].strip():
-                    lines.pop()
-                lines += ["", heading, entry, ""]
-            changed += approved
-    path.write_text("\n".join(lines), encoding="utf-8")
-    return changed
-
 
 def cmd_plan(a):
     """Create a plan skeleton for a target, or check a filled plan."""
@@ -2118,283 +1780,6 @@ def cmd_plan(a):
     path.write_text("\n".join(lines), encoding="utf-8")
     print(path)
     return 0
-
-
-# ---------- reading in layers: VBA and formulas ----------
-
-def _ovba_decompress(data):
-    """MS-OVBA run-length decompression of a VBA source stream."""
-    import math
-    if not data or data[0] != 1:
-        raise DataError("VBA stream is not in the expected compressed format")
-    out, pos = bytearray(), 1
-    while pos < len(data):
-        header = int.from_bytes(data[pos:pos + 2], "little")
-        size, compressed = (header & 0x0FFF) + 3, header >> 15
-        chunk_end = min(pos + size, len(data))
-        pos += 2
-        start = len(out)
-        if not compressed:
-            out += data[pos:pos + 4096]
-            pos += 4096
-            continue
-        while pos < chunk_end:
-            flags = data[pos]
-            pos += 1
-            for bit in range(8):
-                if pos >= chunk_end:
-                    break
-                if not (flags >> bit) & 1:
-                    out.append(data[pos])
-                    pos += 1
-                    continue
-                token = int.from_bytes(data[pos:pos + 2], "little")
-                pos += 2
-                diff = len(out) - start
-                bits = max(math.ceil(math.log2(diff)) if diff > 1 else 0, 4)
-                offset, length = (token >> (16 - bits)) + 1, (token & (0xFFFF >> bits)) + 3
-                for _ in range(length):
-                    out.append(out[-offset])
-    return bytes(out)
-
-
-class _Compound:
-    """Just enough of the compound-file format to read the streams of a vbaProject.bin."""
-
-    def __init__(self, raw):
-        import struct
-        self.raw, u = raw, struct.unpack_from
-        self.ss, self.mss = 1 << u("<H", raw, 0x1E)[0], 1 << u("<H", raw, 0x20)[0]
-        first_dir, self.cutoff, first_minifat = u("<I", raw, 0x30)[0], u("<I", raw, 0x38)[0], u("<I", raw, 0x3C)[0]
-        first_difat, n_difat = u("<II", raw, 0x44)
-        difat, s = list(u("<109I", raw, 0x4C)), first_difat
-        for _ in range(n_difat):
-            vals = u(f"<{self.ss // 4}I", raw, (s + 1) * self.ss)
-            difat += vals[:-1]
-            s = vals[-1]
-        self.fat = []
-        for s in difat:
-            if s < 0xFFFFFFFA:
-                self.fat += u(f"<{self.ss // 4}I", raw, (s + 1) * self.ss)
-        d = self._chain(first_dir)
-        self.entries = []
-        for i in range(len(d) // 128):
-            e = d[i * 128:(i + 1) * 128]
-            n = u("<H", e, 0x40)[0]
-            left, right, child = u("<III", e, 0x44)
-            start, size = u("<II", e, 0x74)
-            self.entries.append({"name": e[:max(n - 2, 0)].decode("utf-16-le", "replace"), "left": left,
-                                 "right": right, "child": child, "start": start, "size": size})
-        root = self.entries[0]
-        self.mini = self._chain(root["start"])[:root["size"]]
-        mf = self._chain(first_minifat) if first_minifat < 0xFFFFFFFA else b""
-        self.minifat = list(u(f"<{len(mf) // 4}I", mf, 0)) if mf else []
-
-    def _chain(self, s):
-        out, n = bytearray(), 0
-        while s != 0xFFFFFFFE and s < len(self.fat) and n < 2_000_000:
-            out += self.raw[(s + 1) * self.ss:(s + 2) * self.ss]
-            s, n = self.fat[s], n + 1
-        return bytes(out)
-
-    def read(self, i):
-        e = self.entries[i]
-        if e["size"] >= self.cutoff:
-            return self._chain(e["start"])[:e["size"]]
-        out, s = bytearray(), e["start"]
-        while s != 0xFFFFFFFE and s < len(self.minifat):
-            out += self.mini[s * self.mss:(s + 1) * self.mss]
-            s = self.minifat[s]
-        return bytes(out[:e["size"]])
-
-    def child(self, parent, name):
-        stack = [self.entries[parent]["child"]]
-        while stack:
-            i = stack.pop()
-            if i >= len(self.entries):
-                continue
-            if self.entries[i]["name"].lower() == name.lower():
-                return i
-            stack += [self.entries[i]["left"], self.entries[i]["right"]]
-        return None
-
-
-def vba_modules(path):
-    """{module name: source text} from an .xlsm, .xlam, .xltm or .xlsb, read straight from the file."""
-    import struct
-    import zipfile
-    try:
-        with zipfile.ZipFile(path) as z:
-            names = [n for n in z.namelist() if n.lower().endswith("vbaproject.bin")]
-            if not names:
-                raise DataError(f"{Path(path).name} has no VBA project")
-            raw = z.read(names[0])
-    except zipfile.BadZipFile:
-        raise DataError("macros reads .xlsm, .xlam, .xltm or .xlsb files")
-    cfb = _Compound(raw)
-    vba = cfb.child(0, "VBA")
-    d = _ovba_decompress(cfb.read(cfb.child(vba, "dir")))
-    pos, cur, mods = 0, {}, []
-    while pos + 6 <= len(d):
-        rid, size = struct.unpack_from("<HI", d, pos)
-        pos += 6
-        if rid == 0x0009:
-            size = 6
-        data = d[pos:pos + size]
-        pos += size
-        if rid == 0x0019:
-            cur = {"name": data.decode("latin-1")}
-        elif rid == 0x001A:
-            cur["stream"] = data.decode("latin-1")
-        elif rid == 0x0031:
-            cur["offset"] = struct.unpack_from("<I", data)[0]
-        elif rid == 0x002B:
-            if "stream" in cur:
-                mods.append(cur)
-            cur = {}
-    out = {}
-    for m in mods:
-        i = cfb.child(vba, m["stream"])
-        if i is not None:
-            src = _ovba_decompress(cfb.read(i)[m.get("offset", 0):]).decode("cp1252", "replace")
-            out[m["name"]] = "\n".join(l for l in src.splitlines() if not l.startswith("Attribute VB_"))
-    return out
-
-
-PROC = re.compile(r"(?i)^\s*(?:public\s+|private\s+|friend\s+)?(?:static\s+)?(sub|function|property\s+(?:get|let|set))\s+(\w+)")
-
-
-def cmd_vba(a):
-    """VBA in layers: modules and procedures first, then only the lines asked for."""
-    mods = vba_modules(a.file)
-    if a.proc:
-        for name, src in mods.items():
-            lines = src.splitlines()
-            for i, line in enumerate(lines):
-                m = PROC.match(line)
-                if m and m.group(2).lower() == a.proc.lower():
-                    end = next((j for j in range(i + 1, len(lines))
-                                if re.match(r"(?i)^\s*end\s+(sub|function|property)\b", lines[j])), len(lines) - 1)
-                    print(f"{name}:{i + 1}-{end + 1}")
-                    for j in range(i, end + 1):
-                        print(f"{j + 1:5}  {lines[j]}")
-                    return 0
-        raise DataError(f"no procedure named {a.proc}")
-    if a.find:
-        hits = [(n, i + 1, l.strip()) for n, src in mods.items() for i, l in enumerate(src.splitlines())
-                if a.find.lower() in l.lower()]
-        for n, i, l in hits[:a.limit]:
-            print(f"{n}:{i}: {l[:160]}")
-        if len(hits) > a.limit:
-            print(f"... {len(hits) - a.limit} more; narrow the search or raise --limit")
-        return 0 if hits else 1
-    if a.module:
-        src = mods.get(a.module) or next((s for n, s in mods.items() if n.lower() == a.module.lower()), None)
-        if src is None:
-            raise DataError(f"no module named {a.module}")
-        for i, l in enumerate(src.splitlines(), start=1):
-            print(f"{i:5}  {l}")
-        return 0
-    print(f"{Path(a.file).name}: {len(mods)} module(s)")
-    for name, src in sorted(mods.items(), key=lambda kv: -len(kv[1])):
-        procs = [m.group(2) for m in (PROC.match(l) for l in src.splitlines()) if m]
-        if not procs and len(src.splitlines()) < 12:
-            continue
-        print(f"  {name} ({len(src.splitlines())} lines): {', '.join(procs[:40])}"
-              + (f" ... {len(procs) - 40} more" if len(procs) > 40 else ""))
-    print("Next: --find <text> for matching lines, --proc <name> for one procedure.")
-    return 0
-
-
-QUOTED = re.compile(r'"([^"]*)"')
-SHEETCOL = re.compile(r"((?:'[^']+'|[A-Za-z_][\w.]*)!)\$?([A-Z]{1,3})\$?\d*(?::\$?([A-Z]{1,3}))?")
-
-
-def cmd_formulas(a):
-    """Formula patterns per column, and the cells whose formula names something its neighbours do not."""
-    import openpyxl
-    from openpyxl.utils import column_index_from_string, get_column_letter
-    p = Path(a.file)
-    if p.suffix.lower() not in (".xlsx", ".xlsm", ".xltx", ".xltm"):
-        raise DataError("formulas reads .xlsx and .xlsm files")
-    wb = openpyxl.load_workbook(p, read_only=True, data_only=False)
-    try:
-        if a.sheet not in wb.sheetnames:
-            raise DataError(f"Sheet '{a.sheet}' not in {p.name}. Sheets: {', '.join(wb.sheetnames)}")
-        ws = wb[a.sheet]
-        lo, hi = 1, ws.max_row or 1
-        if a.rows:
-            m = re.fullmatch(r"\s*(\d+)\s*-\s*(\d+)\s*", a.rows)
-            if not m:
-                raise DataError("--rows takes a range, e.g. 1-650")
-            lo, hi = int(m.group(1)), int(m.group(2))
-        cols = None
-        if a.cols:
-            cols = {column_index_from_string(c.strip().upper()) for c in a.cols.split(",") if c.strip()}
-        cells = defaultdict(list)
-        for r, row in enumerate(ws.iter_rows(min_row=lo, max_row=hi, values_only=True), start=lo):
-            for ci, v in enumerate(row, start=1):
-                if isinstance(v, str) and v.startswith("="):
-                    cells[ci].append((r, v))
-    finally:
-        wb.close()
-    def tokens(f):
-        out = {("text", q) for q in QUOTED.findall(f)}
-        for s, c1, c2 in SHEETCOL.findall(f):
-            a1 = column_index_from_string(c1)
-            a2 = column_index_from_string(c2) if c2 else a1
-            lo_c, hi_c = min(a1, a2), max(a1, a2)
-            for c in range(lo_c, min(hi_c, lo_c + 30) + 1):
-                out.add((s.rstrip("!"), get_column_letter(c)))
-        return out
-
-    usage, ident, per = {}, {}, {}
-    for ci, fs in cells.items():
-        kind_n, tok_n = defaultdict(int), defaultdict(int)
-        for _, f in fs:
-            ts = tokens(f)
-            for k in {k for k, _ in ts}:
-                kind_n[k] += 1
-            for t in ts:
-                tok_n[t] += 1
-        usage[ci] = (kind_n, tok_n)
-        ident[ci] = {t for t, n in tok_n.items() if kind_n[t[0]] >= 5 and n * 2 >= kind_n[t[0]]}
-    outliers, summary = [], []
-    for ci in sorted(cells):
-        if cols is not None and ci not in cols:
-            continue
-        letter = get_column_letter(ci)
-        kind_n, tok_n = usage[ci]
-        summary.append((letter, len(cells[ci]), len(ident[ci])))
-        for r, f in cells[ci]:
-            for t in tokens(f):
-                if t in ident[ci] or tok_n[t] > max(2, kind_n[t[0]] // 20):
-                    continue
-                owners = [get_column_letter(c2) for c2 in sorted(ident) if c2 != ci and t in ident[c2]]
-                if not owners:
-                    continue
-                usual = sorted(x for x in ident[ci] if x[0] == t[0])
-                label = (lambda x: f'"{x[1]}"' if x[0] == "text" else f"{x[0]}!{x[1]}")
-                outliers.append((letter, r, label(t), ", ".join(owners[:3]), ", ".join(label(u) for u in usual[:3])))
-    merged = OrderedDict()
-    for c, r, t, o, u in outliers:
-        m = merged.setdefault((c, r), [[], set(), u])
-        m[0].append(t)
-        m[1].update(o.split(", "))
-    outliers = [(c, r, ", ".join(sorted(v[0])), ", ".join(sorted(v[1])), v[2]) for (c, r), v in merged.items()]
-    if a.json:
-        print(json.dumps({"columns": [{"column": c, "formulas": n, "identity_names": k} for c, n, k in summary],
-                          "outliers": [{"cell": f"{c}{r}", "names": t, "belongs_to_columns": o, "column_usually_names": u}
-                                       for c, r, t, o, u in outliers]}, indent=2, ensure_ascii=False))
-    else:
-        print(f"{p.name} :: {a.sheet} rows {lo}-{hi}: {sum(n for _, n, _ in summary)} formula(s) in {len(summary)} column(s)")
-        for c, r, t, o, u in outliers[:a.limit]:
-            print(f"  ODD {c}{r}: names {t}, which belongs to column {o}; column {c} usually names {u or 'something else'}")
-        if len(outliers) > a.limit:
-            print(f"  ... {len(outliers) - a.limit} more; use --json or narrow --cols/--rows")
-        if not outliers:
-            print("  No formula names what belongs to another column.")
-    return 1 if outliers else 0
 
 
 # ---------- cli ----------
@@ -2560,8 +1945,9 @@ def main(argv=None):
     s.add_argument("--id-column", help="the ledger's journal number column, if it is not detected")
     common(s, header=False)
 
-    s = sub.add_parser("apply", help="after the user approves the preview: back up the original, then replace it")
+    s = sub.add_parser("apply", help="operator terminal only: confirm the preview, back up and replace the ledger")
     s.add_argument("--proposal", required=True)
+    s.add_argument("--ledger", required=True, help="path to the source ledger chosen by the operator")
     s.add_argument("--approve", required=True, metavar="CODE", help="the approval code shown with the preview")
     common(s, header=False)
 

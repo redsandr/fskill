@@ -10,12 +10,13 @@
       "Write(**/fskill-output/**)"
     ],
     "ask": [
-      "Bash(*fcheck.py apply*)",
       "Bash(python:*)",
       "Bash(python3:*)",
       "Bash(py:*)"
     ],
     "deny": [
+      "Bash(*fcheck.py apply*)",
+      "Bash(*fcheck.py * apply*)",
       "Edit(**/*.xlsx)",
       "Edit(**/*.xlsm)",
       "Edit(**/*.xls)",
