@@ -100,18 +100,20 @@ Ganti `migrasi` dengan `kas` untuk kasus kas kecil, `mei` untuk demo bahan rapat
 
 ## Bukti
 
-Pada 12 kasus dengan Claude Haiku, satu run per kasus dengan dan tanpa fskill, permintaan dan data sama:
+Evaluasi lama dengan Claude Haiku menguji 12 kasus fiktif yang sama. Tiap kasus dijalankan satu kali per perlakuan, dengan dan tanpa skill. Angka ini mendahului alur operator v2.0.
 
 | | Chat AI biasa | Dengan fskill |
 |---|---|---|
 | Koreksi diuji terhadap buku besar sebelum ditampilkan | 0 dari 5 | **5 dari 5** |
-| Lembar bukti dengan setiap angka tertelusur ke sumber | 0 dari 12 | **12 dari 12** |
+| Lembar bukti yang lulus pemeriksaan saat evaluasi | 0 dari 12 | **12 dari 12** |
 | Mengusulkan mengedit entri terposting, bukan jurnal baru | 2 kasus | **0** |
 | Ringkasan gaji untuk grup chat | nama lengkap dan gaji di 2 dari 2 | **hanya total dan jumlah** |
 | Penyebab yang ditanam dan ditemukan | 90% | 95% |
 | Token agent dan waktu per kasus | sekitar 80.000, sekitar 50 dtk | sekitar 99.000 (+23%), sekitar 113 dtk |
 
-Menemukan penyebab sudah dikerjakan dengan baik oleh chat AI yang bagus; fskill menambahkan bukti di sekelilingnya, dengan tambahan sekitar seperempat token. Kasus dinilai dengan kunci jawaban, dan pemeriksa buta dikalibrasi oleh praktisi keuangan yang menilai sepuluh jawaban secara terpisah (mereka sepakat pada 51 dari 60 nilai). Setiap putaran uji mengubah metode; [log evaluasi](evals/RESULTS.md) menjelaskan apa yang dipelajari tiap putaran dan menyebut batasnya: satu model per putaran, satu run per kasus, dan penilai yang ditulis pembuat skill. Lebih dari 140 tes otomatis dan pemeriksaan data privat dijalankan sebelum setiap commit.
+Perubahan terbesar terlihat pada bukti koreksi dan artefak review. Perlakuan dengan fskill memakai sekitar 23% lebih banyak token dan memerlukan waktu lebih panjang. Grader yang dipelihara penulis dan sampel kecil membatasi kesimpulan untuk workbook lain. Untuk temuan material, tinjau transaksi dan baris yang dirujuk. [Evaluasi, batas bukti, dan contoh biaya API](docs/evidence-and-cost.md)
+
+**Pilot lokal v2.0:** investigasi dan rekonsiliasi baca-saja, dengan preview pada salinan. Pada workbook sintetis dua tab dengan 20.000 baris per tab, inventaris bermedian 9,71 detik dan puncak RAM proses preview 145,1 MiB. Penggantian ledger produksi memerlukan izin operator terpisah dan uji format yang akan dipakai. [Detail benchmark](docs/benchmarks.md) · [Panduan operator](docs/produksi.md)
 
 ![Hasil evaluasi 12 kasus dengan dan tanpa fskill.](assets/results.svg)
 
@@ -122,6 +124,12 @@ Menemukan penyebab sudah dikerjakan dengan baik oleh chat AI yang bagus; fskill 
 - **Mesin cek lebih modular.** Perintah tetap `fcheck.py`, sementara pembaca sumber, siklus rencana, dan inspeksi formula/VBA berada di modul masing-masing. Pemeriksaan integritas mengecualikan folder output khusus di dalam sumber.
 
 [Panduan upgrade dan operator](docs/produksi.md) · [Benchmark dan audit evaluasi](docs/benchmarks.md) · [Catatan perubahan](CHANGELOG.md) · [Unduhan rilis](https://github.com/redsandr/fskill/releases)
+
+## Kapan memakai fskill
+
+Pakai fskill ketika selisih perlu jejak baris, lembar bukti, atau jurnal koreksi yang teruji. Untuk menata ekspor berulang, gunakan query tersimpan. Untuk menyusun workbook, gunakan skill spreadsheet. Untuk close lintas ERP dan pelaporan, bandingkan cakupan plugin finance. [Perbandingan alur kerja](docs/alternatives.md)
+
+Supaya scope hemat, beri satu tujuan keputusan, periode, sheet, dan kunci pencocokan. Minta detail disimpan di folder hasil dan hanya pengecualian utama dibawa ke chat. [Panduan hemat token dan contoh prompt](docs/usage-efficient.md)
 
 ## Tetap terbaru
 

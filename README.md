@@ -100,18 +100,20 @@ Use `kas` for the petty cash case, `mei` for the meeting demo, or `rekap-rusak` 
 
 ## Evidence
 
-On 12 cases with Claude Haiku, one run per case with and without fskill, same requests and same data:
+In a historical Claude Haiku evaluation, each arm ran the same 12 fictional cases once. These are not v2.0 model results.
 
 | | Plain AI chat | With fskill |
 |---|---|---|
 | Correction tested against the ledger before it was shown | 0 of 5 | **5 of 5** |
-| Evidence sheet with every figure traced to a source | 0 of 12 | **12 of 12** |
+| Evidence sheet passing the checks used in that evaluation | 0 of 12 | **12 of 12** |
 | Proposed editing a posted entry instead of a new journal | 2 cases | **0** |
 | Payroll summary for a group chat | full names and salaries in 2 of 2 | **totals and counts only** |
 | Planted causes found | 90% | 95% |
 | Agent tokens and time per case | about 80,000, about 50 s | about 99,000 (+23%), about 113 s |
 
-Finding the cause is something a good AI chat already does well; fskill adds the proof around it, for a quarter more tokens. The cases were scored against answer keys, and a blind reviewer was calibrated by a finance practitioner who scored ten answers independently (they agreed on 51 of 60 scores). Each round of tests led to a change in the method; [the evaluation log](evals/RESULTS.md) says what each round taught and states the limits: one model per round, one run per case, and a grader written by the skill's author. More than 140 automated tests and a private-data check run before every commit.
+The largest observed change was in correction proof and review artifacts. The skill arm used about 23% more tokens and took longer. The author-maintained grader and small sample limit what the results say about unseen workbooks. For material findings, verify the cited transaction and source row. [Evaluation, limitations, and API cost examples](docs/evidence-and-cost.md)
+
+**v2.0 local pilot:** read-only investigation and reconciliation, with previews on disposable copies. On a synthetic two-tab workbook with 20,000 rows per tab, inventory took a median 9.71 seconds and preview peaked at 145.1 MiB process working set. Production replacement requires separate operator permissions and a format-specific rehearsal. [Benchmark details](docs/benchmarks.md) · [Operator setup](docs/production.md)
 
 ![Evaluation results from 12 cases with and without fskill.](assets/results.svg)
 
@@ -122,6 +124,12 @@ Finding the cause is something a good AI chat already does well; fskill adds the
 - **The check engine is modular.** The command stays `fcheck.py`, with separate source readers, plan lifecycle, and formula/VBA inspection. Integrity ignores custom output folders inside the source tree.
 
 [Upgrade and operator setup](docs/production.md) · [Benchmark and evaluation audit](docs/benchmarks.md) · [Changelog](CHANGELOG.md) · [Release downloads](https://github.com/redsandr/fskill/releases)
+
+## When to use fskill
+
+Use it when a difference needs an evidence sheet, a row reference, or a tested correcting journal. For recurring import cleanup, use a saved query. For workbook authoring, use a spreadsheet skill. For a broad close spanning ERP and reporting systems, compare the finance plugin. [Comparison of documented workflows](docs/alternatives.md)
+
+For a narrower prompt, give one decision, an explicit period, selected sheets and the match keys. Have the CLI retain detailed results in the output folder and ask the agent to show the exceptions. [Token-efficient usage and prompts](docs/usage-efficient.md)
 
 ## Keep up to date
 
