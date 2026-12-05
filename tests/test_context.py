@@ -20,7 +20,9 @@ import context_size  # noqa: E402
 # which adds about 700 characters.
 # Raised to 22900 on 4 Dec 2026: a short rule (about 200 characters) asks the agent to run the once-a-day
 # update check and mention a newer release in one line.
-BASELINE_LIMIT = 22900
+# Raised to 23200 for the --out rule: agents wrote outputs into the data folder and failed the output-location
+# check, so the writing commands now name one output folder with a single line (about 260 characters).
+BASELINE_LIMIT = 23200
 
 
 class Context(unittest.TestCase):
