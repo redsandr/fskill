@@ -37,3 +37,10 @@ class PackagedCli(unittest.TestCase):
                        "--sheet", "GL", "--text", "adjustment", "--cols", "Journal"]
             result = json.loads(subprocess.check_output(command, cwd=folder, text=True))
             self.assertEqual(result, {"sheet": "GL", "matches": 1, "rows": [{"row": 2, "Journal": "J1"}]})
+            case = folder / "case"
+            case.mkdir()
+            source.replace(case / source.name)
+            start = subprocess.check_output([sys.executable, "-B", str(check), "workflow-start", str(case),
+                                             "--goal", "review the fictional ledger"], cwd=folder, text=True)
+            self.assertIn("1 source file(s), 2 table(s)", start)
+            self.assertEqual(len(list((case / "fskill-output" / ".fskill-work").glob("*/run.json"))), 1)

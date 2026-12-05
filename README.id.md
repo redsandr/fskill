@@ -6,6 +6,8 @@
 
 fskill adalah skill untuk agent AI seperti Claude Code, Codex, dan ChatGPT. Berikan buku besar, mutasi bank, atau workbook, lalu bertanya dengan bahasa sehari-hari. Kamu mendapat jawaban singkat, baris sumber, usulan koreksi yang sudah diuji, dan lembar bukti. Operator memeriksa pratinjau dan menerapkan perubahan dari terminal terpisah.
 
+Untuk pekerjaan berbentuk folder dan target hasil, tersedia alur kerja baru: agent memilih sumber, menyelesaikan pasangan yang pasti, menelusuri pengecualian, lalu menyiapkan **satu workbook untuk review** dengan jejak audit dan kontrol angka di dalamnya. Salinan sumber ada di folder `backup/`; file kerja privat dibersihkan setelah hasil lolos. Ini kandidat kode setelah v2.0.0; akurasi agent dan penghematan token masih perlu uji berpasangan. [Panduan alur satu hasil](docs/alur-satu-hasil.md) · [Status penerimaan](docs/workflow-rollout.md).
+
 [Coba showcase interaktif](https://fskill-umber.vercel.app/) · [Lihat cara kerjanya](#lihat-cara-kerjanya) · [Coba dalam 5 menit](#coba-dalam-5-menit) · [Bukti](#bukti) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
 
 ## Untuk siapa
@@ -65,7 +67,7 @@ Salah satu pekerjaan nyata di baliknya adalah workbook akuntansi produksi dengan
 
 ## Cara kerja
 
-Agent memeriksa file dan periode yang tersedia, mencocokkan angka, lalu menelusuri selisih sampai ke baris sumber. Untuk pekerjaan besar, agent menyimpan rencana dan mencatat rujukan bukti untuk langkah yang selesai. Hasil, pratinjau, dan rencana masuk ke `fskill-output/` di samping data.
+Agent memeriksa file dan periode yang tersedia, mencocokkan angka, lalu menelusuri selisih sampai ke baris sumber. Untuk pekerjaan besar, agent menyimpan rencana dan mencatat rujukan bukti untuk langkah yang selesai. Alur satu hasil menyimpan pekerjaan sementara secara privat dan menyerahkan satu workbook serta backup setelah kontrol angka dan jejak sumber lulus.
 
 ![Alur dari pertanyaan awal dan pemeriksaan sumber sampai pratinjau, persetujuan, dan lembar bukti.](assets/flow.svg)
 

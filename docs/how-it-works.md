@@ -14,6 +14,8 @@ fskill makes an AI assistant work on financial figures the way a careful account
 
 Every job ends the same way: a plain-language explanation, correcting journals that have been proven, and an **evidence sheet** ready to forward.
 
+For a folder-to-workbook job, the evidence is embedded in the final workbook's audit and control sheets. [Single-result workflow](single-result-workflow.md).
+
 ## Who uses it
 
 Finance staff who do not code. They ask in everyday language, for example *"why is the Bank Timur balance negative since April?"*, and attach the Excel or CSV files.
@@ -156,6 +158,7 @@ For Claude Code, the optional [safety settings](installation.md#safety-settings)
 | **Change** | `simulate` `preview` `apply` | The operator verifies a highlighted copy, confirms the selected ledger, and replaces it after the backup is verified. |
 | **Evidence** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | The final sheet has fixed sections, every amount in it traces to its source, the source files are proven unchanged, and personal data is masked. |
 | **Plan** | `plan` | A target gets a measurable finish line and small steps with tests; Askboss tasks stay proposed until you approve them; `plan --status` and `plan --todo` resume the work in a few lines. |
+| **Workflow** | `workflow-start` `workflow-match` `workflow-status` `workflow-finish` | Bounded intake and exact matching keep intermediate data private; the handoff checks source totals and leaves one review workbook with verified backups. |
 | **Update** | `update-check` | Once a day at most, the agent says in one line when a newer release exists. The check sends only the repository name and a generic User-Agent, and `FSKILL_NO_UPDATE_CHECK=1` turns it off. |
 
 Every command and option is documented in [checks/README.md](../skills/fskill/checks/README.md), with the manual equivalent in Excel for working without Python.

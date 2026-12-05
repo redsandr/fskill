@@ -6,6 +6,8 @@
 
 fskill is a skill for AI agents such as Claude Code, Codex and ChatGPT. Give the agent your ledgers, bank statements or workbooks and ask in your own words. You get a short answer, the source rows, a tested correction proposal, and an evidence sheet. An operator reviews the preview and applies any changes from a separate terminal.
 
+For a folder of raw files and a requested deliverable, a new workflow helps the agent identify relevant sheets, settle exact unique matches, investigate exceptions, and hand over **one workbook for review**. Audit decisions and numeric controls live in that workbook; verified source copies stay in `backup/`, and private working files are removed after successful checks. This is a source-code candidate after v2.0.0; agent accuracy and token savings still need paired trials. [Single-result workflow](docs/single-result-workflow.md) · [Acceptance status](docs/workflow-rollout.md).
+
 [Try the interactive showcase](https://fskill-umber.vercel.app/) · [See it work](#see-it-work) · [Try it in 5 minutes](#try-it-in-5-minutes) · [Evidence](#evidence) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
 
 ## Who it is for
@@ -65,7 +67,7 @@ One of the real jobs behind them was a production accounting workbook with dozen
 
 ## How it works
 
-The agent checks which files and periods are available, compares figures, then follows any difference back to the source rows. For larger jobs, it saves a plan and links completed steps to evidence. Results, previews and plans go in `fskill-output/` next to the data.
+The agent checks which files and periods are available, compares figures, then follows any difference back to the source rows. For larger jobs, it saves a plan and links completed steps to evidence. The single-result route keeps intermediate work private and hands over one workbook plus source backups after source-tied numeric checks pass.
 
 ![Workflow from the initial question and source checks to preview, approval, and evidence.](assets/flow.svg)
 

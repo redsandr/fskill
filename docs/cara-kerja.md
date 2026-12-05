@@ -14,6 +14,8 @@ fskill membuat asisten AI bekerja pada angka keuangan seperti akuntan yang telit
 
 Hasil akhirnya selalu sama: penjelasan dalam bahasa biasa, usulan jurnal yang sudah dibuktikan, dan **lembar bukti** yang bisa diteruskan ke atasan.
 
+Untuk pekerjaan dari folder mentah ke satu workbook, bukti tersimpan di tab audit dan kontrol angka pada hasil akhir. [Alur satu hasil](alur-satu-hasil.md).
+
 ## Siapa yang memakai
 
 Staf finance yang tidak perlu bisa koding. Mereka cukup bertanya dengan bahasa sehari-hari, misalnya *"saldo Bank Timur kok minus sejak April?"*, lalu melampirkan file Excel atau CSV-nya.
@@ -152,6 +154,7 @@ Untuk Claude Code, [pengaturan pengaman](pemasangan.md#pengaturan-pengaman) opsi
 | **Ubah** | `simulate` `preview` `apply` | Operator memeriksa salinan yang ditandai, mengonfirmasi ledger yang dipilih, dan menggantinya setelah cadangan terverifikasi. |
 | **Bukti** | `evidence` `verify-report` `integrity` `calc` `scale` `mask` | Lembar akhir punya bagian tetap, setiap angkanya bisa ditelusuri ke sumber, file sumber terbukti tidak berubah, dan data pribadi disamarkan. |
 | **Rencana** | `plan` | Target diberi ukuran selesai yang bisa diukur dan langkah kecil dengan cek; tugas Askboss tetap berstatus usulan sampai kamu setujui; `plan --status` dan `plan --todo` melanjutkan pekerjaan dalam beberapa baris. |
+| **Workflow** | `workflow-start` `workflow-match` `workflow-status` `workflow-finish` | Inventaris dan pasangan pasti diringkas; pekerjaan privat disimpan untuk dilanjutkan, lalu satu workbook diterbitkan setelah angka sumber dan backup terbukti cocok. |
 | **Pembaruan** | `update-check` | Paling sering sehari sekali, agen menyebut dalam satu baris jika ada rilis yang lebih baru. Pengecekan hanya mengirim nama repositori dan User-Agent umum; `FSKILL_NO_UPDATE_CHECK=1` mematikannya. |
 
 Setiap perintah dan opsinya dijelaskan di [checks/README.md](../skills/fskill/checks/README.md), beserta padanan manualnya di Excel untuk bekerja tanpa Python.

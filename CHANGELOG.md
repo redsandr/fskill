@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add a single-result workflow for a folder of raw CSV and Excel files. Intake reads bounded sheet headers and records source hashes without putting entire tables in the agent's context; exact matching leaves duplicates and unreadable rows open.
+- A compact work record resumes long jobs. Handoff requires embedded audit and control sheets, independent sums of source rows and result rows for each control, unchanged sources, and byte-verified backups. It publishes one review workbook and removes only its private working directory.
+- Keep the operator-only replacement boundary: a review workbook is not approval to change an original ledger. This candidate has local deterministic tests; model-driven closing accuracy and token savings need separate evaluation.
+
 ## 2.0.0 (2026-12-05)
 
 - Ledger replacement now requires an operator terminal, the explicit `--ledger` target, and confirmation of the current preview. Automated apply callers must migrate to the [operator workflow](docs/production.md).

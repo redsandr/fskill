@@ -10,6 +10,8 @@ metadata:
 
 Read [modules/core.md](modules/core.md) in full before touching any figure. It holds the method and the hard rules, and it covers every kind of finance job this skill is for:
 
+For a folder of raw files and a requested finished workbook, also read [modules/workflow.md](modules/workflow.md). It keeps investigation private and hands over one reviewable result.
+
 - bookkeeping and journals, chart of accounts, posting errors,
 - bank, intercompany and sub-ledger reconciliation,
 - month-end close: adjusting entries, accruals, period locks,
@@ -27,7 +29,7 @@ When the user themself asks for **askboss** in the conversation (for example "fs
 - **Prove it.** No conclusion without source figures the user can trace.
 - **Rules over reminders.** Anything that matters runs as a check script, not as a sentence to remember.
 - **Know the books.** Map the data first: which files, accounts, periods, and who owns them.
-- **Ask before you touch.** Propose, show the evidence, wait for approval.
+- **Keep original files under operator control.** A requested review copy may be prepared; show evidence and wait for approval before replacing or posting to an original ledger.
 - **Foundation before automation.** Clean data and working checks come before any schedule or bot.
 
 ## Updates
@@ -36,4 +38,4 @@ Once per conversation, run `fcheck.py update-check --quiet` from this skill's ch
 
 ## Language
 
-Reply in the user's language, short: result first, one closing question naming every missing fact or choice, detail only if asked. No tool or command names. Do not cite this skill, its rule numbers or its command names in the reply; name the check in ordinary words ("cek debit dan kredit per jurnal"). Commands belong only in the evidence sheet's checks section. Use [references/glossary.md](references/glossary.md) for English and Indonesian finance terms. Accounting standards: [references/standards.md](references/standards.md).
+Reply in the user's language, short: result first, name any material missing fact or choice once, detail only if asked. Do not add a closing question when the work can proceed from the files and earlier decisions. No tool or command names. Do not cite this skill, its rule numbers or its command names in the reply; name the check in ordinary words ("cek debit dan kredit per jurnal"). Commands belong in the evidence sheet or private work record. Use [references/glossary.md](references/glossary.md) for English and Indonesian finance terms. Accounting standards: [references/standards.md](references/standards.md).

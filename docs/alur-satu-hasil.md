@@ -1,0 +1,32 @@
+# Alur satu hasil: dari folder mentah ke workbook untuk review
+
+Status: kandidat setelah v2.0.0. Perintahnya diuji dengan file fiktif. Belum ada klaim bahwa agent selalu memilih COA yang benar atau bahwa penggunaan token turun pada pekerjaan nyata.
+
+Pengguna cukup menyebut folder dan tujuan: “Bantu selesaikan rekonsiliasi periode ini; berikan satu workbook untuk saya review.” Agent yang memakai fskill menjalankan langkah di bawah. Ia membaca metadata lebih dulu, kemudian membuka baris rinci hanya untuk transaksi yang perlu ditelusuri. Buku sumber tidak diganti.
+
+1. **Mulai.** `python skills/fskill/checks/fcheck.py workflow-start <folder> --goal "rekonsiliasi bank November"` menampilkan paling banyak 12 kandidat sheet. `run.json` privat mencatat seluruh sumber, hash, ukuran, nama sheet dan header. File lain seperti PDF harus dibaca memakai alat host dan ditautkan ke sumbernya; pembaca bawaan hanya mendukung CSV/XLSX/XLSM.
+2. **Pilih populasi dan cocokkan.** Tentukan entitas, periode, sheet dan kunci dari data. Jalankan `workflow-match` dengan dua sumber, kolom kunci serta nominal. Hanya pasangan dengan kunci dan nominal unik persis yang dipastikan. Nominal sama yang berulang, nilai tidak terbaca, dan baris yang hanya ada di satu sisi tetap terbuka di berkas privat. Kunci harus punya grain yang tepat; tanggal atau jumlah saja biasanya tidak membuktikan identitas transaksi. Gunakan pemeriksaan lain dan penalaran terhadap keterangan untuk kasus terbuka.
+3. **Siapkan workbook.** Buat salinan hasil di folder run privat. Sertakan `fskill audit` dengan kolom `Source, Action, Reason, Status, Reference`. Isi keputusan material dan statusnya, termasuk inferensi atau pertanyaan terbuka. Sertakan `fskill control` dengan `Metric, Expected, Actual, Difference, Source`; kontrol wajib bernilai nol dan harus menutup populasi yang diminta. Workbook ini boleh berstatus “untuk review”, tidak berarti posting ke ledger asli disetujui.
+4. **Buktikan tiap kontrol dari dua sisi.** Buat `verification.json` privat. Setiap baris kontrol harus punya satu entri yang memilih baris dari **sumber asli** dan dari **tabel hasil**, lalu menghitung ulang kedua jumlahnya. Contoh fiktif:
+
+   ```json
+   {
+     "checks": [{
+       "metric": "Rekening FIKTIF-A November",
+       "source": "C:/contoh/bank.csv",
+       "sheet": "bank",
+       "value": "Debit",
+       "where": ["Rekening=FIKTIF-A", "Periode=2026-11"],
+       "result_sheet": "Result",
+       "result_value": "Nominal",
+       "result_where": ["Rekening=FIKTIF-A"]
+     }]
+   }
+   ```
+
+   `source` harus ada di daftar run. `sheet` adalah nama tab atau nama file CSV tanpa ekstensi. `where` atau `result_where` boleh kosong jika semua baris termasuk. Untuk header di luar baris pertama, tambahkan `header_row` atau `result_header_row`. Untuk tanda desimal tertentu, tambahkan `decimal` atau `result_decimal` (`auto`, `comma`, `dot`). Pilihan kosong, nilai tak terbaca, atau beda nominal menggagalkan handoff. Tabel hasil harus berupa sheet kerja, bukan sel kontrol yang diketik.
+5. **Serahkan.** `workflow-finish --run <run.json> --result <draft.xlsx> --verify <verification.json>` memeriksa sumber tidak berubah, kontrol dan audit lengkap, membuat backup yang hash-nya sama, menerbitkan `HASIL-FSKILL.xlsx` atau `.xlsm`, lalu membersihkan folder kerja milik run itu. Folder `fskill-output/` harus bersih saat mulai; perintah menolak menimpa hasil lama. Bila pemeriksaan gagal, pekerjaan privat tetap ada untuk diperbaiki. `workflow-status --run <run.json>` merangkum pekerjaan saat sesi berganti.
+
+Hasil akhir yang terlihat pengguna adalah satu workbook dan folder `backup/`. Jejak alasan serta kontrol berada di dalam workbook. Bila keputusan akuntansi belum bisa disimpulkan dari bukti, tulis statusnya di tab audit dan sampaikan singkat kepada pengguna. Penggantian ledger asli tetap mengikuti alur operator dan persetujuan koreksi tersendiri.
+
+Pemeriksaan ini memastikan kontrol yang didefinisikan cocok dengan penjumlahan ulang dari sumber dan tabel hasil. Ia tidak dapat membuktikan bahwa semua transaksi sudah masuk ke cakupan, semua pasangan gabungan benar, atau semua COA tepat. Review akuntan dan perbandingan terhadap hasil independen tetap diperlukan sebelum closing dikunci.

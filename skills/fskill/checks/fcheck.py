@@ -27,6 +27,8 @@ from plans import (PLAN_HEADINGS, PLAN_HINTS, PLAN_TABLE, STATUS_ORDER, check_pl
                    plan_approval_ids, plan_edit, plan_status, plan_steps, plan_task_fingerprint, plan_todo)
 from readers import DataError, load_rows, sheets_of
 from workbook_inspection import _ovba_decompress, cmd_formulas, cmd_vba
+from workflow import (cmd_start as cmd_workflow_start, cmd_match as cmd_workflow_match,
+                      cmd_status as cmd_workflow_status, cmd_finish as cmd_workflow_finish)
 
 ZERO = Decimal("0")
 
@@ -1951,6 +1953,30 @@ def main(argv=None):
     s.add_argument("--approve", required=True, metavar="CODE", help="the approval code shown with the preview")
     common(s, header=False)
 
+    s = sub.add_parser("workflow-start", help="identify likely source sheets and start private work")
+    s.add_argument("data_folder")
+    s.add_argument("--goal", required=True)
+    s.add_argument("--max-files", type=int, default=100)
+
+    s = sub.add_parser("workflow-match", help="pair only unique exact key and amount matches")
+    s.add_argument("--run", required=True, help="run.json from workflow-start")
+    s.add_argument("--left", required=True, help="source file or file::Sheet")
+    s.add_argument("--right", required=True, help="source file or file::Sheet")
+    s.add_argument("--left-key", required=True, help="one column or comma-separated columns at the transaction grain")
+    s.add_argument("--right-key", required=True, help="matching column or comma-separated columns")
+    s.add_argument("--left-value", required=True)
+    s.add_argument("--right-value", required=True)
+    s.add_argument("--left-header-row", type=int)
+    s.add_argument("--right-header-row", type=int)
+
+    s = sub.add_parser("workflow-status", help="resume from a compact private work record")
+    s.add_argument("--run", required=True)
+
+    s = sub.add_parser("workflow-finish", help="verify audit and numeric controls, then publish one workbook")
+    s.add_argument("--run", required=True, help="run.json from workflow-start")
+    s.add_argument("--result", required=True, help="staged workbook in the private run folder")
+    s.add_argument("--verify", required=True, help="source-to-result check specification in the private run folder")
+
     a = p.parse_args(argv)
     global OUT_ROOT
     OUT_ROOT = a.out
@@ -1964,7 +1990,10 @@ def main(argv=None):
                "scale": cmd_scale, "simulate": cmd_simulate, "calc": cmd_calc, "integrity": cmd_integrity,
                "verify-report": cmd_verify_report, "preflight": cmd_preflight, "find": cmd_find,
                "preview": cmd_preview, "apply": cmd_apply, "plan": cmd_plan, "macros": cmd_vba, "vba": cmd_vba,
-               "formulas": cmd_formulas, "update-check": cmd_update_check}[a.cmd]
+               "formulas": cmd_formulas, "update-check": cmd_update_check,
+               "workflow-start": cmd_workflow_start, "workflow-match": cmd_workflow_match,
+               "workflow-status": cmd_workflow_status,
+               "workflow-finish": cmd_workflow_finish}[a.cmd]
     tee = _Tee(sys.stdout)
     _DETAIL.clear()
     try:
@@ -1979,6 +2008,8 @@ def main(argv=None):
     except DataError as e:
         print(f"ERROR: {e}", file=sys.stderr)
         code = 2
+    if a.cmd.startswith("workflow-"):
+        return code  # work record is private; no extra file in the handoff folder
     log_text = tee.text() + ("\n".join(_DETAIL) + "\n" if _DETAIL else "")
     saved = write_log(a, list(argv if argv is not None else sys.argv[1:]), code, log_text, getattr(a, "_result", None))
     if saved:

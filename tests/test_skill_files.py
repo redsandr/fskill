@@ -39,7 +39,7 @@ class SkillFiles(unittest.TestCase):
     def test_commands_named_in_docs_exist(self):
         parser_commands = {"inventory", "balance", "tie", "negative", "dupes", "mask", "evidence", "scale",
                            "simulate", "calc", "integrity", "verify-report", "preflight", "find", "preview", "apply", "plan", "macros", "formulas",
-                           "update-check"}
+                           "update-check", "workflow-start", "workflow-match", "workflow-status", "workflow-finish"}
         source = (SKILL / "checks" / "fcheck.py").read_text(encoding="utf-8")
         for cmd in parser_commands:
             self.assertIn(f'add_parser("{cmd}"', source, cmd)
