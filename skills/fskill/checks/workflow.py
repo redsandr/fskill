@@ -485,8 +485,15 @@ def cmd_finish(a):
         raise DataError("result must be an existing .xlsx or .xlsm workbook")
     if not _inside(staged, run_path.parent):
         raise DataError("stage the result inside this run's private work folder")
-    audit_count, metrics = _verify_workbook(staged, run["sources"])
-    _verify_against_sources(a.verify, staged, run, metrics)
+    monthly_trace = []
+    check_run = run
+    if run.get("monthly"):
+        from monthly import _active, check_ready_for_handoff, trace_files
+        check_ready_for_handoff(run_path, run, staged, a.verify)
+        check_run = {**run, "sources": _active(run)}
+        monthly_trace = trace_files(run_path, run, a.verify)
+    audit_count, metrics = _verify_workbook(staged, check_run["sources"])
+    _verify_against_sources(a.verify, staged, check_run, metrics)
     backup = out / "backup"
     final = out / ("HASIL-FSKILL" + staged.suffix.lower())
     temporary = out / (".publishing" + staged.suffix.lower())
@@ -502,8 +509,10 @@ def cmd_finish(a):
     if backup.is_symlink() or (backup.exists() and any(p.is_symlink() for p in backup.rglob("*"))):
         raise DataError("backup contains a link; choose a fresh output folder")
     if backup.exists() and any(backup.iterdir()):
-        expected = {str((backup / Path(s["path"]).relative_to(Path(run["input"]))).resolve()): s["sha256"]
+        expected = {str((backup / (Path(s["backup_relative"]) if "backup_relative" in s else
+                                   Path(s["path"]).relative_to(Path(run["input"])))).resolve()): s["sha256"]
                     for s in run["sources"]}
+        expected.update({str((backup / rel).resolve()): digest(src) for src, rel in monthly_trace})
         existing = {str(p.resolve()): digest(p) for p in backup.rglob("*") if p.is_file()}
         if any(path not in expected or value != expected[path] for path, value in existing.items()):
             raise DataError("backup contains files not matching this run; choose a fresh output folder")
@@ -511,12 +520,21 @@ def cmd_finish(a):
     try:
         for source in run["sources"]:
             src = Path(source["path"])
-            rel = src.relative_to(Path(run["input"]))
+            rel = (Path(source["backup_relative"]) if "backup_relative" in source else
+                   src.relative_to(Path(run["input"])))
+            if rel.is_absolute() or ".." in rel.parts or not _inside(backup / rel, backup):
+                raise DataError("backup source path escapes the backup folder")
             dest = backup / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dest)
             if digest(dest) != source["sha256"]:
                 raise DataError(f"backup verification failed: {rel}")
+        for src, rel in monthly_trace:
+            dest = backup / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dest)
+            if digest(dest) != digest(src):
+                raise DataError(f"month trace backup verification failed: {rel}")
         shutil.copy2(staged, temporary)
         if digest(temporary) != digest(staged):
             raise DataError("result copy verification failed")
@@ -531,5 +549,5 @@ def cmd_finish(a):
         if not any((out / INTERNAL).iterdir()):
             (out / INTERNAL).rmdir()
     print(f"Ready for review: {final}. {audit_count} audit row(s), {len(metrics)} source-tied control(s), "
-          f"{len(run['sources'])} verified backup(s). Private work removed.")
+          f"{len(run['sources'])} verified source backup(s). Private work removed.")
     return 0
