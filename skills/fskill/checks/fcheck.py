@@ -882,6 +882,17 @@ def check_evidence(path):
     sections_by_head = dict(zip(heads, sections))
     actions = sections_by_head.get(want[4], "")
     findings = sections_by_head.get(want[3], "")
+    for p in proposals:
+        # The user approves a preview by its code. The sheet must name that code under the proposed actions,
+        # so the approval request is in the record and not only in the reply.
+        pj = Path(str(p) + ".preview.json")
+        if not pj.exists():
+            problems.append(f"{p.name} has no preview; run `preview`, then name its approval code under 'Usulan tindakan'")
+            continue
+        code = json.loads(pj.read_text(encoding="utf-8")).get("approval_code", "")
+        if not code or code not in actions:
+            problems.append(f"the approval code {code or '?'} for {p.name} is not under 'Usulan tindakan'; name it there "
+                            "so the user approves that exact preview")
     if not proposals:
         # A journal is named, or a proposal is held back, but no proposal file exists beside the sheet.
         named = sorted(set(re.findall(r"JU-\d{3,}", actions))) or sorted(set(re.findall(r"JU-\d{3,}", findings)))
