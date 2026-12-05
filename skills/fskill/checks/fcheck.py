@@ -926,7 +926,7 @@ def cmd_evidence(a):
     folder = Path(a.data_folder)
     if not folder.is_dir():
         raise DataError(f"Data folder not found: {a.data_folder}")
-    out = folder / "fskill-output"
+    out = out_root(folder)
     out.mkdir(exist_ok=True)
     slug = re.sub(r"[^a-z0-9]+", "-", a.topic.lower()).strip("-")[:60] or "topic"
     today = dt.date.today().isoformat()
@@ -954,8 +954,19 @@ NOT_TRACING = {"mask", "scale", "evidence", "integrity", "verify-report", "prefl
                "macros", "vba", "formulas"}
 
 
+OUT_ROOT = None  # set by --out: the one folder every output is written to, instead of <data folder>/fskill-output
+
+
+def out_root(folder):
+    """The fskill-output folder for a data folder: the --out folder when given, else <data folder>/fskill-output."""
+    return Path(OUT_ROOT).resolve() if OUT_ROOT else Path(folder) / "fskill-output"
+
+
 def output_dir_for(path):
-    """fskill-output/ beside a data file or inside a data folder; a path already in fskill-output stays there."""
+    """fskill-output/ beside a data file or inside a data folder; a path already in fskill-output stays there.
+    With --out, every output goes to that folder."""
+    if OUT_ROOT:
+        return Path(OUT_ROOT).resolve()
     p = Path(path).resolve()
     base = p if p.is_dir() else p.parent
     for q in (p, *p.parents):
@@ -1073,7 +1084,7 @@ def cmd_integrity(a):
     folder = Path(a.data_folder).resolve()
     if not folder.is_dir():
         raise DataError(f"Data folder not found: {a.data_folder}")
-    out = folder / "fskill-output"
+    out = out_root(folder)
     recorded = defaultdict(set)
     base = out / BASELINE_NAME
     current = {str(p): _sha256(p) for p in source_files(folder)}
@@ -1161,7 +1172,7 @@ def cmd_preflight(a):
     if other:
         notes.append("not read by the checks: " + ", ".join(p.name for p in other[:10]) +
                      (f" and {len(other) - 10} more" if len(other) > 10 else ""))
-    out = folder / "fskill-output"
+    out = out_root(folder)
     notes.append("fskill-output/ inside this folder is the one place the checks and the agent write outputs; source files are never changed, and the integrity check proves it")
     try:
         out.mkdir(exist_ok=True)
@@ -2090,7 +2101,7 @@ def cmd_plan(a):
     folder = Path(a.data_folder)
     if not folder.is_dir():
         raise DataError(f"Data folder not found: {a.data_folder}")
-    out = folder / "fskill-output"
+    out = out_root(folder)
     out.mkdir(exist_ok=True)
     slug = re.sub(r"[^a-z0-9]+", "-", a.target.lower()).strip("-")[:50] or "target"
     path = out / f"plan-{slug}.md"
@@ -2397,6 +2408,7 @@ def cmd_update_check(a):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="fcheck", description="Read-only finance checks for fskill.")
     p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.add_argument("--out", metavar="DIR", help="write every output into DIR instead of <data folder>/fskill-output")
     p.add_argument("--decimal", choices=["auto", "comma", "dot"], default="auto",
                    help="decimal mark in text amounts; auto reads 1.234.567 and 1,234,567 as thousands")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -2554,6 +2566,8 @@ def main(argv=None):
     common(s, header=False)
 
     a = p.parse_args(argv)
+    global OUT_ROOT
+    OUT_ROOT = a.out
     for name in ("json", "decimal"):
         if not hasattr(a, name):
             setattr(a, name, p.get_default(name))
