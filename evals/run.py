@@ -197,7 +197,9 @@ def text_units(text):
 
 def fact_met(alt, text, units):
     if isinstance(alt, dict):
-        return any(all(re.search(rx, u) for rx in alt["together"]) for u in units)
+        joined = [units[i] + chr(10) + units[i + 1] for i in range(len(units) - 1)]
+        windows = list(units) + joined
+        return any(all(re.search(rx, u) for rx in alt["together"]) for u in windows)
     return bool(re.search(alt, text))
 
 

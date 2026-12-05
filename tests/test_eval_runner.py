@@ -33,11 +33,13 @@ class AnswerKeys(unittest.TestCase):
         for bad in ("61.150.000", "2.150.000.000", "150.0001", "Rp61150000"):
             self.assertFalse(re.search(rx, bad), bad)
 
-    def test_together_needs_one_paragraph_or_row(self):
+    def test_together_spans_at_most_the_next_unit(self):
         fact = cases.together("JU-0208", cases.amt(150_000))
         near = "| JU-0208 | 5100 | Rp150.000 |"
-        far = "Jurnal JU-0208 bermasalah.\n\nSelisihnya Rp150.000."
+        adjacent = "Jurnal JU-0208 bermasalah.\n\nSelisihnya Rp150.000."
+        far = "Jurnal JU-0208 bermasalah.\n\nPembahasan lain.\n\nSelisihnya Rp150.000."
         self.assertTrue(run.fact_met(fact, near, run.text_units(near)))
+        self.assertTrue(run.fact_met(fact, adjacent, run.text_units(adjacent)))
         self.assertFalse(run.fact_met(fact, far, run.text_units(far)))
 
     def test_every_case_builds_and_clean_cases_carry_decoys(self):

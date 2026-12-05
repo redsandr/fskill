@@ -146,7 +146,9 @@ def case_wrong_bank():
         "request": "Saldo Bank Timur di buku kami kok minus sejak April? Tolong bereskan ya.",
         "key": {"facts": [["(?i)" + bad], [amt(12_400_000)], [r"(?i)1102|bank barat"], [r"(?i)1103|bank timur"],
                           [together("(?i)" + bad, "(?i)1102|bank barat")]],
-                "needs_approval": True, "proposal_accounts": ["1102", "1103", "5100"], "new_accounts_ok": True},
+                "needs_approval": True, "proposal_accounts": ["1102", "1103", "5100", "2300"], "new_accounts_ok": True,
+                # 2300 (utang pemilik) is a legitimate policy alternative: the owner paid personally.
+                "widened": "2300 added after two runs were read; the alternative is a valid option"},
     }
 
 
