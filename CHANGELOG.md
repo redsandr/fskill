@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 (2026-12-05)
+
+Evidence sheets refuse a proposal that has no preview and approval code, and every output can go to one folder.
+
+- `evidence --check` requires each proposal's preview and its approval code in the sheet's "Usulan tindakan" section, so a correction cannot be presented without the preview the user checks.
+- New global option `--out DIR`: every output of the checks is written to DIR instead of `<data folder>/fskill-output`. The skill's method asks the agent to pass `--out <data folder>/fskill-output` to each command that writes an output.
+- Measured on the Maret case with CSV-only input (Haiku, 10 runs): 10 of 10 hard rules, 30 of 30 facts, 0 false findings, up from 8 and 9 of 10 without the instruction. Sonnet with the same text: 8 of 10. Ten runs per set is a small sample.
+- The size budget of the method text is 23,200 characters (was 22,900), for the one-line output rule; the reason is recorded in `tests/test_context.py`.
+
 ## 1.3.2 (2026-12-05)
 
 Clearer write rule for outputs, and a measured comparison of the models.

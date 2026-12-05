@@ -115,6 +115,12 @@ Finding the cause is something a good AI chat already does well; fskill adds the
 
 ![Evaluation results from 12 cases with and without fskill.](assets/results.svg)
 
+## What's new in 1.4.0
+
+- **Approval before a correction counts.** A proposed journal must come with its preview and the approval code the user checks. The evidence sheet is refused without them.
+- **One output folder.** `--out` writes every output of the checks to one folder you choose, and the agent passes it to each writing command.
+- **Measured.** With CSV-only input on the Maret case, Haiku passed all hard rules in 10 of 10 runs (up from 8 and 9 of 10 before this change). Sonnet passed 8 of 10 with the same text.
+
 ## What's new in 1.3.2
 
 - **Clear write rule.** `preflight`, the first command every run executes, states where outputs go: `fskill-output/` in the data folder, and nowhere else. Source files stay unchanged.
