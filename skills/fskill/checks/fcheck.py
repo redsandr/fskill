@@ -1151,6 +1151,7 @@ def cmd_preflight(a):
         notes.append("not read by the checks: " + ", ".join(p.name for p in other[:10]) +
                      (f" and {len(other) - 10} more" if len(other) > 10 else ""))
     out = folder / "fskill-output"
+    notes.append("fskill-output/ inside this folder is the one place the checks and the agent write outputs; source files are never changed, and the integrity check proves it")
     try:
         out.mkdir(exist_ok=True)
         probe = out / ".write-test"
