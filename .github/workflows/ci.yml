@@ -26,7 +26,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Leak check (generic patterns; the private blocklist runs in the maintainer's hooks)
         run: python tools/leak_check.py --patterns-only
-      - name: Fictional cases build
+      - name: Field cases build
         shell: bash
         run: |
           python evals/run.py prepare --labels ci --run ci-${{ github.run_id }}-${{ matrix.os }}-${{ matrix.python }} --out "$RUNNER_TEMP/fin-work"

@@ -8,7 +8,11 @@ fskill is a skill for AI agents such as Claude Code, Codex and ChatGPT. Give the
 
 For a folder of raw files and a requested deliverable, a new workflow helps the agent identify relevant sheets, settle exact unique matches, investigate exceptions, and hand over **one workbook for review**. Audit decisions and numeric controls live in that workbook; verified source copies stay in `backup/`, and private working files are removed after successful checks. This is a source-code candidate after v2.0.0; agent accuracy and token savings still need paired trials. [Single-result workflow](docs/single-result-workflow.md) · [Acceptance status](docs/workflow-rollout.md).
 
-[Try the interactive showcase](https://fskill-umber.vercel.app/) · [See it work](#see-it-work) · [Try it in 5 minutes](#try-it-in-5-minutes) · [Evidence](#evidence) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
+[Try the interactive showcase](https://fskill-umber.vercel.app/) · [See it work](#see-it-work) · [Try it in 5 minutes](#try-it-in-5-minutes) · [Evidence](#evidence) · [Release history](docs/release-history.md) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
+
+![fskill 2.0 in one run: the agent finds a bank transfer recorded twice and an unbooked bank fee, proves two journals bring the difference from Rp2,655,000 to zero in a preview, and stops. In a separate operator terminal the code is confirmed, the ledger is locked and backed up, and the correction is applied.](assets/demo-hero.gif)
+
+*In 2.0 the agent traces and proves; the operator applies. The bank balance difference goes from Rp2,655,000 to zero in the preview first, and the original ledger changes only after the operator confirms the code in a separate terminal.*
 
 ## Who it is for
 
@@ -25,7 +29,7 @@ For a folder of raw files and a requested deliverable, a new workflow helps the 
 
 ## See it work
 
-The demos use workbooks built from real finance problems, with every name and amount replaced. The screen text is in Indonesian, with English summaries below. Render them again with `python tools/demos/render_all.py`.
+Each demo follows one kind of finance problem from the question to the approval, and carries the version it shows in its corner. The screen text is in Indonesian, with English summaries below. Render them again with `python tools/demos/render_all.py`.
 
 ### Get an answer before a meeting
 
@@ -51,17 +55,17 @@ Receipt KK-017 for Rp250,000 appears on row 18 of the petty cash log and is miss
 
 ![In one terminal, the plan advances from approval through investigation and retesting to the staff decision to switch.](assets/demo-terminal-migration.gif)
 
-### Keep large workbooks out of the chat
+### Keep the chat short and the evidence complete
 
-The daily sales sheet has 180 rows. fskill shows a summary for each sheet, reports five matching totals and one difference, then opens the source row behind it. The animated **16% to 20%** meter illustrates remaining context in a hypothetical run. See the [evidence](#evidence) for measured usage across cases.
+Since 1.2.0, `tie` shows the first 20 differences and keeps the rest in the run log. Measured on 400 differing keys, the text that reaches the chat fell from **24,165 to 1,438 characters (-94%)**, while all 400 difference markers stayed in the log. These are character counts of the check output, not end-to-end agent tokens.
 
-![When every row goes into the chat, the illustrative meter drops to 16%. With summaries per sheet and one source row, 20% of the context remains.](assets/demo-context.gif)
+![Left: a grid of 400 differing keys. Before 1.2.0 every difference was printed into the chat, 24,165 characters. After 1.2.0 the chat gets a summary with the first 20 and the run log keeps all 400, 1,438 characters, a 94% reduction.](assets/demo-context.gif)
 
 [Try the same workbooks yourself](#try-it-in-5-minutes).
 
-## Where the test cases come from
+## Built from real work
 
-The 14 example workbooks and the evaluation cases are built from real finance work. The structure of the real files (sheets, columns, order of rows) is kept and every name and amount is replaced, so nothing private leaves the company. That keeps the problems realistic and the data safe to share.
+The 14 example workbooks and the evaluation cases follow real finance work: the sheets, columns and order of rows of the original files are kept, while no company data enters the repository. That keeps the problems realistic and the files safe to share.
 
 One of the real jobs behind them was a production accounting workbook with dozens of tabs and hundreds of thousands of formulas. It was checked against its reference cell by cell until every difference had a documented cause, then run through more than a thousand reports in a row without error. The "switch to a new Excel file" demo above follows the same pattern at a small scale.
 
@@ -102,7 +106,7 @@ Use `kas` for the petty cash case, `mei` for the meeting demo, or `rekap-rusak` 
 
 ## Evidence
 
-In a historical Claude Haiku evaluation, each arm ran the same 12 fictional cases once. These are not v2.0 model results.
+In a historical Claude Haiku evaluation, each arm ran the same 12 test cases once. These are not v2.0 model results.
 
 | | Plain AI chat | With fskill |
 |---|---|---|
@@ -115,17 +119,19 @@ In a historical Claude Haiku evaluation, each arm ran the same 12 fictional case
 
 The largest observed change was in correction proof and review artifacts. The skill arm used about 23% more tokens and took longer. The author-maintained grader and small sample limit what the results say about unseen workbooks. For material findings, verify the cited transaction and source row. [Evaluation, limitations, and API cost examples](docs/evidence-and-cost.md)
 
-**v2.0 local pilot:** read-only investigation and reconciliation, with previews on disposable copies. On a synthetic two-tab workbook with 20,000 rows per tab, inventory took a median 9.71 seconds and preview peaked at 145.1 MiB process working set. Production replacement requires separate operator permissions and a format-specific rehearsal. [Benchmark details](docs/benchmarks.md) · [Operator setup](docs/production.md)
+**v2.0 local pilot:** read-only investigation and reconciliation, with previews on disposable copies. On a generated two-tab workbook with 20,000 rows per tab, inventory took a median 9.71 seconds and preview peaked at 145.1 MiB process working set. Production replacement requires separate operator permissions and a format-specific rehearsal. [Benchmark details](docs/benchmarks.md) · [Operator setup](docs/production.md)
 
 ![Evaluation results from 12 cases with and without fskill.](assets/results.svg)
 
 ## What's new in 2.0.0
 
+![Animated release history: 21 releases from v0.1.0 on 29 November to v2.0.0 on 5 December 2026, with a card per milestone and a growing list of capabilities, ending with the single-result workflow as the next candidate.](assets/demo-versions.gif)
+
 - **Corrections move to the operator.** The agent builds the proposal. The operator uses a trusted installation, regenerates the proof and preview privately, and confirms the explicitly selected ledger in an interactive terminal. Set up separate filesystem permissions before applying to live books.
 - **Excel checks read only the requested sheet.** Full-workbook checks process sheets in turn. In the eight-sheet comparison, selecting one sheet took 0.891 s instead of 2.127 s and used 2.67 MiB of peak Python allocations instead of 15.93 MiB.
 - **The check engine is modular.** The command stays `fcheck.py`, with separate source readers, plan lifecycle, and formula/VBA inspection. Integrity ignores custom output folders inside the source tree.
 
-[Upgrade and operator setup](docs/production.md) · [Benchmark and evaluation audit](docs/benchmarks.md) · [Changelog](CHANGELOG.md) · [Release downloads](https://github.com/redsandr/fskill/releases)
+[Release history](docs/release-history.md) · [Charts](docs/charts.md) · [Upgrade and operator setup](docs/production.md) · [Benchmark and evaluation audit](docs/benchmarks.md) · [Changelog](CHANGELOG.md) · [Release downloads](https://github.com/redsandr/fskill/releases)
 
 ## When to use fskill
 
@@ -173,5 +179,5 @@ The skill tells the agent when to use the method. The check scripts run the comp
 - **Tutorial:** [Try it in 5 minutes](#try-it-in-5-minutes) and the [14 examples](examples/README.md)
 - **How-to:** [Installation, supported apps and troubleshooting](docs/installation.md) · [Keep up to date](#keep-up-to-date)
 - **Reference:** [Check commands and manual Excel equivalents](skills/fskill/checks/README.md) · [Accounting references](skills/fskill/references/standards.md)
-- **Explanation:** [Workflow, safeguards and architecture](docs/how-it-works.md) · [Security notes](SECURITY.md) · [Evaluation log](evals/RESULTS.md)
-- **Project:** [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+- **Explanation:** [Workflow, safeguards and architecture](docs/how-it-works.md) · [Security notes](SECURITY.md) · [Evaluation log](evals/RESULTS.md) · [Charts of every measured result](docs/charts.md)
+- **Project:** [Release history](docs/release-history.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)

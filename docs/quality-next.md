@@ -23,7 +23,7 @@ EGM's own [testing record](https://github.com/google/elephant-goldfish-model/blo
 
 ## Evidence required for the next release
 
-1. Baseline and candidate run blind on the same fictional cases, including partial approval, dropped and newly added tasks, changed scope, unreadable amounts, duplicate submissions and agreeing but incomplete reports.
+1. Baseline and candidate run blind on the same example cases, including partial approval, dropped and newly added tasks, changed scope, unreadable amounts, duplicate submissions and agreeing but incomplete reports.
 2. Record rule violations, recall, false findings, tokens, wall time, tool calls and reviewer minutes per completed run. Report sample size and failures; do not call a single run a rate.
 3. Verify host permissions for correction approval and the installed package on each host claimed as supported.
 4. Run the generic and private-blocklist leak scans before publishing. Keep real case files out of the repository and change all names, identifiers and amounts in derived cases.

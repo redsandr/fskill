@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="600" viewBox="0 0 1280 600" role="img" aria-label="Claude Haiku with and without fskill on twelve fictional cases">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="600" viewBox="0 0 1280 600" role="img" aria-label="Claude Haiku with and without fskill on twelve test cases">
   <rect width="1280" height="600" rx="18" fill="#e9ebe0"/>
   <g font-family="Space Grotesk, DM Sans, Helvetica Neue, Arial, sans-serif" fill="#171b19">
     <text x="56" y="62" font-size="12" font-weight="700" letter-spacing="2">04 / RESULTS</text>
     <line x1="180" y1="58" x2="1224" y2="58" stroke="#c9cfc2"/>
     <text x="54" y="136" font-size="56" font-weight="600" letter-spacing="-2.5">Same model, <tspan font-family="Instrument Serif, Georgia, Times New Roman, serif" font-style="italic" font-weight="400" letter-spacing="-0.5">with and without.</tspan></text>
     <g font-family="DM Sans, Helvetica Neue, Arial, sans-serif" font-size="15" fill="#4a5048">
-      <text x="900" y="108">Claude Haiku on twelve fictional cases:</text>
+      <text x="900" y="108">Claude Haiku on twelve test cases:</text>
       <text x="900" y="130">seven with a planted error, five with</text>
       <text x="900" y="152">correct books and a decoy.</text>
     </g>

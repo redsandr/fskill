@@ -1,8 +1,8 @@
 # Contoh untuk mencoba fskill
 
-Semua contoh memakai pembukuan kedai kopi rekaan, **Lembah Hijau Coffee**, yang dibuat dari struktur masalah nyata: perusahaan, orang, bank dan angkanya dikarang. Aman dipakai untuk mencoba, dan aman dikirim ke siapa pun.
+Semua contoh memakai pembukuan kedai kopi **Lembah Hijau Coffee**, yang dibuat dari struktur masalah nyata. Aman dipakai untuk mencoba, dan aman dikirim ke siapa pun.
 
-*English: books of an invented coffee company, built from the structure of real problems with every name and amount replaced, for trying fskill without real data. Run the commands below the same way.*
+*English: the books of Lembah Hijau Coffee, built from the structure of real problems, for trying fskill without company data. Run the commands below the same way.*
 
 ## Cara pakai
 

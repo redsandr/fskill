@@ -1,6 +1,6 @@
 # Single-result workflow
 
-Status: candidate after v2.0.0. The commands have fictional-data tests. There is no measured claim yet that an agent always chooses the right account or saves tokens on a live close.
+Status: candidate after v2.0.0. The commands are covered by local tests on generated CSV and Excel files. There is no measured claim yet that an agent always chooses the right account or saves tokens on a live close.
 
 The user supplies a folder and a goal. The agent reads a bounded inventory, identifies the relevant population, resolves exact unique matches with deterministic checks, reasons about exceptions, and stages one review workbook. Source files are never replaced by this route.
 
@@ -10,9 +10,9 @@ The user supplies a folder and a goal. The agent reads a bounded inventory, iden
 4. Make a private `verification.json` with one source-table and result-table check for every control row:
 
    ```json
-   {"checks": [{"metric": "Fictional A November", "source": "C:/example/bank.csv",
-     "sheet": "bank", "value": "Debit", "where": ["Account=FICTIONAL-A", "Period=2026-11"],
-     "result_sheet": "Result", "result_value": "Amount", "result_where": ["Account=FICTIONAL-A"]}]}
+   {"checks": [{"metric": "Bank A November", "source": "C:/example/bank.csv",
+     "sheet": "bank", "value": "Debit", "where": ["Account=BANK-A", "Period=2026-11"],
+     "result_sheet": "Result", "result_value": "Amount", "result_where": ["Account=BANK-A"]}]}
    ```
 
    The source must be one of the original run inputs. `sheet` names the worksheet or the CSV stem; `where` and `result_where` may be empty only when all data rows belong in the total. Optional `header_row`, `decimal`, `result_header_row` and `result_decimal` handle nonstandard layouts. Empty selections, unreadable amounts and unequal values fail. The result selection must use a work sheet, not a typed control cell.

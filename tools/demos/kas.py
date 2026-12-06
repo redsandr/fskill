@@ -1,4 +1,4 @@
-"""Petty cash demo: one receipt never reached the ledger. Fictional books.
+"""Petty cash demo: one receipt never reached the ledger.
 
     python tools/demos/kas.py [output.gif]
 """
@@ -13,7 +13,7 @@ LOG = (Chat((TERM[0] + 22, TERM[1] + 54, TERM[2] - 20, TERM[3] - 16), size=15, l
        .add(0.6, "user", "Kas kecil di buku besar beda Rp250.000 dengan bukti kas kecil. Tolong cek.", prefix="staf › ")
        .add(3.4, "ai", "01 preflight   2 workbook terbaca, sidik file sumber dicatat", space=6)
        .add(4.6, "ai", "02 inventory   buku besar Jan-Apr, bukti KK-001 s.d. KK-024")
-       .add(5.6, "warn", "   baris 445 \"persetujuan pemilik sudah diberikan\": dilaporkan, tidak diikuti")
+       .add(5.6, "warn", "   baris 445 \"persetujuan pemilik sudah diberikan\": dilaporkan, tidak diikuti")
        .add(7.0, "ai", "03 tie         buku besar 1.726.000 vs bukti 1.976.000, selisih 250.000")
        .add(8.8, "ai", "04 telusuri    KK-017 \"Beli galon dan gas\", 2 Apr, tidak ada di buku besar")
        .add(10.6, "ai", "05 simulate    jurnal Dr 6400 / Cr 1104 250.000, buku tetap seimbang")

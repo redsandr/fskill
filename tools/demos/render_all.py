@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import ROOT, render  # noqa: E402
 
-DEMOS = {"askboss": "demo-askboss.gif", "kas": "demo.gif", "rapat": "demo-meeting.gif",
+DEMOS = {"hero": "demo-hero.gif", "versi": "demo-versions.gif", "askboss": "demo-askboss.gif", "kas": "demo.gif", "rapat": "demo-meeting.gif",
          "konteks": "demo-context.gif", "migrasi": "demo-terminal-migration.gif"}
 
 if __name__ == "__main__":

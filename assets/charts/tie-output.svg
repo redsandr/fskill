@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-label="Characters printed by tie on 400 differing keys, before and after 1.2.0">
+<rect width="1200" height="380" rx="18" fill="#e9ebe0"/>
+<text x="56.0" y="58.0" font-family="Space Grotesk, DM Sans, Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#171b19" text-anchor="start" letter-spacing="2">CONTEXT / CHAT OUTPUT</text>
+<line x1="265.2" y1="54.0" x2="1144.0" y2="54.0" stroke="#c9cfc2" stroke-width="1"/>
+<text x="54" y="112" font-family="Space Grotesk, DM Sans, Helvetica Neue, Arial, sans-serif" font-size="40" font-weight="600" fill="#171b19" letter-spacing="-1.5">Short in the chat, <tspan font-family="Instrument Serif, Georgia, Times New Roman, serif" font-style="italic" font-weight="400" letter-spacing="-0.3">complete in the log.</tspan></text>
+<text x="1144.0" y="92.0" font-family="DM Sans, Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#4a5048" text-anchor="end">tie on 400 differing keys.</text>
+<text x="1144.0" y="112.0" font-family="DM Sans, Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" fill="#4a5048" text-anchor="end">All 400 difference markers stay in the run log.</text>
+<text x="56.0" y="184.0" font-family="Space Grotesk, DM Sans, Helvetica Neue, Arial, sans-serif" font-size="16" font-weight="600" fill="#171b19" text-anchor="start">Before 1.2.0: every difference printed</text>
+<rect x="56.0" y="198.0" width="860.0" height="22.0" rx="3" fill="#c98b75"/>
+<text x="928.0" y="215.0" font-family="JetBrains Mono, Consolas, Menlo, monospace" font-size="13" font-weight="400" fill="#4a5048" text-anchor="start">24,165 characters</text>
+<text x="56.0" y="256.0" font-family="Space Grotesk, DM Sans, Helvetica Neue, Arial, sans-serif" font-size="16" font-weight="600" fill="#171b19" text-anchor="start">After 1.2.0: 20 shown, the rest in the log</text>
+<rect x="56.0" y="270.0" width="51.2" height="22.0" rx="3" fill="#171b19"/>
+<text x="119.2" y="287.0" font-family="JetBrains Mono, Consolas, Menlo, monospace" font-size="13" font-weight="400" fill="#4a5048" text-anchor="start">1,438 characters</text>
+<text x="1144.0" y="330.0" font-family="Space Grotesk, DM Sans, Helvetica Neue, Arial, sans-serif" font-size="44" font-weight="600" fill="#171b19" text-anchor="end" letter-spacing="-1.5">-94%</text>
+<text x="56.0" y="354.0" font-family="DM Sans, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="400" fill="#4a5048" text-anchor="start">Source: evals/RESULTS.md, local audit of 2026-12-02. Character counts, not end-to-end agent tokens.</text>
+</svg>

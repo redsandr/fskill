@@ -107,7 +107,7 @@ Untuk batasan yang dijaga langsung oleh Claude Code (file Excel tidak bisa diuba
 
 ## Bagaimana fskill diuji
 
-Setiap versi diuji dengan **kasus yang dibuat dari masalah nyata**: pembukuan kedai kopi rekaan dengan kesalahan yang sengaja disisipkan mengikuti workbook nyata. Struktur file aslinya dipertahankan dan semua nama serta angka diganti.
+Setiap versi diuji dengan **kasus yang dibuat dari masalah nyata**: pembukuan kedai kopi Lembah Hijau Coffee dengan kesalahan yang sengaja disisipkan mengikuti workbook nyata, dengan struktur file aslinya tetap dipertahankan.
 
 1. `evals/run.py prepare` membuat folder kerja untuk tiap kasus dan tiap model, di luar repo, dengan nama yang terlihat biasa.
 2. Agent AI diberi permintaan seperti pengguna biasa, tanpa tahu sedang diuji.
@@ -119,14 +119,14 @@ Syarat rilis ada di [evals/README.md](../evals/README.md).
 
 ## Bagaimana data perusahaan dijaga
 
-- Contoh di repo selalu memakai perusahaan rekaan.
+- Contoh di repo tidak pernah berisi data perusahaan: semuanya memakai pembukuan contoh Lembah Hijau Coffee.
 - `tools/leak_check.py` memeriksa setiap file sebelum commit dan push: nama, kode, dan angka asli dari daftar rahasia yang disimpan **di luar repo**, ditambah pola umum seperti email, nomor HP, NIK, NPWP, dan nomor rekening.
 - Daftar rahasia tidak pernah ikut di-push. Kalau daftar itu tidak ditemukan, pemeriksaan gagal, bukan dilewati.
 - CI di GitHub menjalankan tes dan pemeriksaan pola umum di setiap push. Pemeriksaan daftar rahasia hanya berjalan di komputer pengelola.
 
 ## Menambah modul
 
-Modul khusus ditulis dari masalah nyata yang sudah diselesaikan: pelajarannya ditulis ulang dengan contoh rekaan, diberi kasus uji sendiri, lalu dimasukkan setelah kasus itu lulus.
+Modul khusus ditulis dari masalah nyata yang sudah diselesaikan: pelajarannya ditulis ulang dengan pembukuan contoh, diberi kasus uji sendiri, lalu dimasukkan setelah kasus itu lulus.
 
 ## Arsitektur
 

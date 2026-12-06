@@ -1,4 +1,4 @@
-"""Meeting demo: a sale recorded twice, found before the meeting. Fictional books.
+"""Meeting demo: a sale recorded twice, found before the meeting.
 
     python tools/demos/rapat.py [output.gif]
 """
