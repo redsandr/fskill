@@ -2,6 +2,8 @@
 
 Pembaruan 5 Desember 2026. **Gunakan fskill ketika keputusan harus bisa ditelusuri ke sumber dan hasilnya perlu ditinjau orang lain.** Dalam perbandingan lama, fskill memberi bukti dan usulan teruji dengan biaya konteks dan waktu tambahan. Penghematan pembaca v2.0 mengukur kerja Python. Belum ada hasil yang mengaitkannya dengan penurunan biaya model atau waktu review manusia.
 
+[Semua grafik](grafik.md) · [All charts](charts.md)
+
 English summary: fskill is a review workflow for Excel and CSV ledgers. Historical paired tests show a much larger change in evidence and correction preparation than in detection. The v2.0 release improves workbook reading and moves source replacement to an operator. Compare tools by the work product you need. **[Token-efficient usage](usage-efficient.md)** · **[Alternatives](alternatives.md)** · **[Operator setup](production.md)**
 
 ## 1. Apa yang berubah di v2.0
@@ -17,7 +19,7 @@ Perlindungan otorisasi independen bergantung pada pengaturan izin host. Bukti no
 
 ## 2. Akurasi, efektivitas, dan keandalan
 
-### Uji berpasangan historis · Haiku, 12 kasus fiktif per perlakuan
+### Uji berpasangan historis · Haiku, 12 kasus uji per perlakuan
 
 | Metrik | Tanpa skill | Dengan fskill |
 |---|---:|---:|
@@ -31,7 +33,9 @@ Perlindungan otorisasi independen bergantung pada pengaturan izin host. Bukti no
 | Rata-rata token agent per kasus | ~80.000 | ~99.000, sekitar +23% |
 | Rata-rata waktu per kasus | ~50 dtk | ~113 dtk |
 
-Satu model, satu run per kasus per perlakuan, fixture fiktif, dan grader dari pembuat skill. Ini hasil historis sebelum alur operator v2.0. Denominator recall adalah penyebab yang ditanam. Angka itu tidak mengukur akurasi terhadap populasi transaksi nyata atau sensitivitas terhadap risiko. Lembar bukti memang bagian kontrak fskill, sehingga skor format dan artefak sebaiknya dilihat terpisah dari deteksi masalah. [Evaluasi awal](../evals/RESULTS.md#plain-claude-against-fskill-round-p)
+![Grafik uji berpasangan: koreksi terbukti, lembar bukti, privasi gaji, penyebab ditemukan, dan biaya token serta waktu.](../assets/charts/evaluation.svg)
+
+Satu model, satu run per kasus per perlakuan, fixture contoh, dan grader dari pembuat skill. Ini hasil historis sebelum alur operator v2.0. Denominator recall adalah penyebab yang ditanam. Angka itu tidak mengukur akurasi terhadap populasi transaksi nyata atau sensitivitas terhadap risiko. Lembar bukti memang bagian kontrak fskill, sehingga skor format dan artefak sebaiknya dilihat terpisah dari deteksi masalah. [Evaluasi awal](../evals/RESULTS.md#plain-claude-against-fskill-round-p)
 
 ### Audit grade Maret · satu kasus yang diulang
 
@@ -42,12 +46,14 @@ Satu model, satu run per kasus per perlakuan, fixture fiktif, dan grader dari pe
 | Haiku, instruksi output `--out` | 10/10 | 30/30 | 10/10 |
 | Sonnet, instruksi output `--out` | 8/10 | 30/30 | 9/10 |
 
+![Grafik sepuluh run per set: aturan keras dan bukti usulan untuk tiga set Haiku dan satu set Sonnet.](../assets/charts/repeated-case.svg)
+
 Tiga fakta diuji sepuluh kali. Salah satu kegagalan Sonnet adalah permintaan persetujuan yang tidak dikenali regex grader. Run lainnya tidak menghasilkan bukti proposal. Kontrol berlabel CSV memuat XLSX di 10 dari 10 workspace dan skor tersimpan 29/30 berbeda dari angka lama 26/30. Kontrol itu dikeluarkan dari perbandingan sepadan. Selisih dua run tidak cukup untuk menyatakan satu model lebih andal. [Audit hasil](benchmarks.md#earlier-march-model-evaluation)
 
 ### Apa yang dibuktikan setelah v2.0
 
 - **Paket:** 190 tes dan 17 subtes lulus pada pengecekan lokal terakhir. CI rilis lulus pada Windows dan Ubuntu (Python 3.10/3.12). CLI diuji dari ZIP, dan checksum ZIP yang diunggah cocok. [PR rilis dan CI](https://github.com/redsandr/fskill/pull/16)
-- **Pilot sintetis satu host:** operator mengonfirmasi penggantian ledger buangan, lalu backup, tanda terima, saldo dan integritas cocok. Uji pembatalan dan pemulihan dilakukan terpisah. Kasus rekonsiliasi, dua diagnosis dan perubahan scope Askboss diperiksa dengan self-review. Uji Askboss menjalankan replay state engine, bukan percakapan agen lain.
+- **Pilot satu host dengan workbook buatan:** operator mengonfirmasi penggantian ledger buangan, lalu backup, tanda terima, saldo dan integritas cocok. Uji pembatalan dan pemulihan dilakukan terpisah. Kasus rekonsiliasi, dua diagnosis dan perubahan scope Askboss diperiksa dengan self-review. Uji Askboss menjalankan replay state engine, bukan percakapan agen lain.
 - **Keputusan pilot:** investigasi dan rekonsiliasi baca-saja, plus preview pada salinan untuk diperiksa manusia. Penerapan ke ledger hidup memerlukan uji izin lokal dan uji keutuhan atas file representatif. Workbook dengan macro, tautan, atau formula penting perlu diperiksa di Excel. Untuk CSV dengan encoding lama, alur tulis perlu membuktikan karakter asli tetap terjaga. [Panduan produksi](produksi.md)
 
 ## 3. Benchmark skala
@@ -62,6 +68,8 @@ Pilot CLI end-to-end mengukur v2.0 saja pada Windows, Python 3.11.9, openpyxl 3.
 | Inventaris | 2,500 dtk / 47,0 MiB | 9,714 dtk / 60,5 MiB |
 | Rekonsiliasi | 0,941 dtk / 49,1 MiB | 2,112 dtk / 69,7 MiB |
 | Preview | 2,076 dtk / 67,9 MiB | 6,644 dtk / 145,1 MiB |
+
+![Grafik pilot CLI: find, inventory, tie, dan preview pada 5.000 dan 20.000 baris per tab, dengan garis anggaran 20 detik dan 512 MiB.](../assets/charts/cli-scale.svg)
 
 Hasil lolos anggaran uji yang ditetapkan sebelum run, yaitu median maksimal 5/20 detik sesuai ukuran dan RAM puncak di bawah 512 MiB. Isi dan hash workbook sumber tetap sama. Ini profil fixture tanpa formula atau VBA, bukan batas universal ukuran file. Preview menulis salinan workbook penuh dan lebih berat daripada pembacaan terarah.
 
@@ -88,12 +96,12 @@ biaya model = Σ per request (
 ) / 1.000.000
 ```
 
-| Ilustrasi satu request, tanpa cache | Haiku | Sonnet | Opus |
+| Contoh hitung satu request, tanpa cache | Haiku | Sonnet | Opus |
 |---|---:|---:|---:|
 | 90.000 input + 5.000 output | $0,0115 | $0,2300 | $0,4600 |
 | 110.000 input + 5.000 output | $0,0675 | $0,2700 | $0,5400 |
 
-Sebagai contoh cache, Haiku pada tier bawah dengan 20.000 input biasa, 5.000 cache write 5 menit, 65.000 cache read, dan 5.000 output menghasilkan estimasi **$0,005775**. Ini ilustrasi tarif, bukan tagihan fskill. Token per kasus pada uji lama tidak cukup untuk merekonstruksi tagihan tanpa rincian tiap request dan tier. Ukur biaya per pekerjaan yang diterima reviewer, termasuk retry dan review, sebelum menyimpulkan penghematan.
+Sebagai contoh cache, Haiku pada tier bawah dengan 20.000 input biasa, 5.000 cache write 5 menit, 65.000 cache read, dan 5.000 output menghasilkan estimasi **$0,005775**. Ini contoh hitung tarif, bukan tagihan fskill. Token per kasus pada uji lama tidak cukup untuk merekonstruksi tagihan tanpa rincian tiap request dan tier. Ukur biaya per pekerjaan yang diterima reviewer, termasuk retry dan review, sebelum menyimpulkan penghematan.
 
 ## 5. Kapan menilai fskill lebih baik
 

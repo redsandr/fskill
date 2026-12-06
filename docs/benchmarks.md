@@ -2,7 +2,7 @@
 
 ## Reader performance
 
-Baseline was v1.4.0 on Windows with CPython 3.11.9 and openpyxl 3.1.5. The reader refactor was measured on synthetic files with 4,000 data rows and 12 columns per sheet. Each time is a median of five fresh processes. A separate trial measured peak Python allocations with `tracemalloc`. Output row counts and SHA-256 hashes matched in all cases.
+Baseline was v1.4.0 on Windows with CPython 3.11.9 and openpyxl 3.1.5. The reader refactor was measured on generated files with 4,000 data rows and 12 columns per sheet. Each time is a median of five fresh processes. A separate trial measured peak Python allocations with `tracemalloc`. Output row counts and SHA-256 hashes matched in all cases.
 
 | Input and selection | Seconds before → after | Peak Python MiB before → after |
 |---|---:|---:|
@@ -13,9 +13,13 @@ Baseline was v1.4.0 on Windows with CPython 3.11.9 and openpyxl 3.1.5. The reade
 | XLSX, four tabs, read all | 1.063 → 1.062 | 8.35 → 4.57 |
 | CSV control | 0.012 → 0.012 | 4.26 → 4.25 |
 
+![Reader benchmark, v1.4.0 against v2.0.0: seconds and peak Python MiB for six inputs.](../assets/charts/readers.svg)
+
 The timing covers decoding and hashing results, excluding fixture creation and Python startup. Python allocations exclude process-wide memory. These tests cover source reading and do not measure reconciliation, formula-heavy production workbooks, or Excel preview and replacement. A selected sheet is still materialized in memory. Use the [benchmark script](../tools/benchmark_readers.py) with a checkout of v1.4.0 and the checkout to compare.
 
 ## End-to-end CLI scale pilot
+
+![End-to-end CLI pilot at 5,000 and 20,000 rows per tab, with the budget lines.](../assets/charts/cli-scale.svg)
 
 A separate Windows pilot measured find, inventory, tie, and preview through the installed v2.0 CLI. It includes Python startup and logging and reports process peak working set. No baseline version was timed on this pilot. [Results and method](evidence-and-cost.md#3-benchmark-skala) · [Individual trials](../evals/benchmarks/2026-12-05-cli-scale.json)
 

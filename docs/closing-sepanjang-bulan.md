@@ -8,16 +8,16 @@ Pengguna menyebut tujuan, periode dan lokasi bahan. Agent menetapkan daftar sumb
 
 Setiap sumber punya jenis, pemilik, PT, periode, waktu diterima, hash, versi dan status. Setiap fakta hasil pembacaan punya jenis serta rujukan ke baris Excel/CSV atau halaman/paragraf PDF/Word. Isi BPJS, kontrak sewa dan mutasi bank tetap berbeda. Hubungan antar fakta dibuat dari identitas bisnis pada tingkat yang tepat, bukan dari nama file atau angka yang kebetulan sama.
 
-Daftar sumber dibuat sebagai JSON privat, misalnya untuk perusahaan fiktif:
+Daftar sumber dibuat sebagai JSON privat, misalnya untuk satu perusahaan:
 
 ```json
 {"sources": [
   {"id": "bank", "owner": "Treasury", "required": true,
-   "entities": ["Fictional-A"], "multiple": true},
+   "entities": ["Entitas-A"], "multiple": true},
   {"id": "journal", "owner": "Accounting", "required": true,
-   "entities": ["Fictional-A"]},
+   "entities": ["Entitas-A"]},
   {"id": "contract", "owner": "Legal", "required": false,
-   "entities": ["Fictional-A"]}
+   "entities": ["Entitas-A"]}
 ]}
 ```
 
@@ -39,4 +39,4 @@ Setiap file dibaca penuh hanya ketika perlu diimpor; status harian cukup memband
 
 Koneksi langsung ke portal bank, Drive atau pesan memerlukan keputusan integrasi dan izin pada host yang dipakai. Jalur awal ini menerima ekspor lokal dan dokumen yang dibaca alat host. Tidak ada tindakan yang mengganti ledger asli.
 
-Hasil uji mekanisme fiktif, batas klaim, dan langkah menuju uji lapangan tercatat di [evaluasi closing bulanan](monthly-close-evaluation.md).
+Hasil uji mekanisme dengan file buatan, batas klaim, dan langkah menuju uji lapangan tercatat di [evaluasi closing bulanan](monthly-close-evaluation.md).

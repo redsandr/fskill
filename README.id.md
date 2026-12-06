@@ -8,7 +8,11 @@ fskill adalah skill untuk agent AI seperti Claude Code, Codex, dan ChatGPT. Beri
 
 Untuk pekerjaan berbentuk folder dan target hasil, tersedia alur kerja baru: agent memilih sumber, menyelesaikan pasangan yang pasti, menelusuri pengecualian, lalu menyiapkan **satu workbook untuk review** dengan jejak audit dan kontrol angka di dalamnya. Salinan sumber ada di folder `backup/`; file kerja privat dibersihkan setelah hasil lolos. Untuk closing dengan file yang datang dari berbagai divisi sepanjang bulan, kandidat baru mencatat pemilik, versi, format, hubungan antarsumber dan pekerjaan yang masih menunggu. Akurasi agent dan penghematan token masih perlu uji berpasangan. [Alur satu hasil](docs/alur-satu-hasil.md) · [Closing sepanjang bulan](docs/closing-sepanjang-bulan.md) · [Status penerimaan](docs/workflow-rollout.md).
 
-[Coba showcase interaktif](https://fskill-umber.vercel.app/) · [Lihat cara kerjanya](#lihat-cara-kerjanya) · [Coba dalam 5 menit](#coba-dalam-5-menit) · [Bukti](#bukti) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
+[Coba showcase interaktif](https://fskill-umber.vercel.app/) · [Lihat cara kerjanya](#lihat-cara-kerjanya) · [Coba dalam 5 menit](#coba-dalam-5-menit) · [Bukti](#bukti) · [Riwayat versi](docs/riwayat-versi.md) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
+
+![fskill 2.0 dalam satu alur: agent menemukan transfer bank yang tercatat dua kali dan biaya admin yang belum dijurnal, membuktikan dua jurnal membawa selisih dari Rp2.655.000 ke nol di pratinjau, lalu berhenti. Di terminal operator yang terpisah, kode dikonfirmasi, buku besar dikunci dan dicadangkan, lalu koreksi diterapkan.](assets/demo-hero.gif)
+
+*Di 2.0, agent menelusuri dan membuktikan; operator yang menerapkan. Selisih saldo bank Rp2.655.000 menjadi nol lebih dulu di pratinjau, dan buku besar asli baru berubah setelah operator mengonfirmasi kodenya di terminal terpisah.*
 
 ## Untuk siapa
 
@@ -25,7 +29,7 @@ Untuk pekerjaan berbentuk folder dan target hasil, tersedia alur kerja baru: age
 
 ## Lihat cara kerjanya
 
-Demo memakai workbook yang dibuat dari masalah keuangan nyata, dengan semua nama dan angka diganti. Teks di layar berbahasa Indonesia. Semua bisa dirender ulang dengan `python tools/demos/render_all.py`.
+Setiap demo mengikuti satu jenis masalah keuangan dari pertanyaan sampai persetujuan, dan mencantumkan versi yang ditampilkan di pojoknya. Teks di layar berbahasa Indonesia. Semua bisa dirender ulang dengan `python tools/demos/render_all.py`.
 
 ### Dapat jawaban sebelum rapat
 
@@ -51,17 +55,17 @@ Bukti KK-017 senilai Rp250.000 ada di baris 18 log kas kecil dan belum masuk buk
 
 ![Dalam satu tampilan terminal, rencana bergerak dari persetujuan ke pemeriksaan, uji ulang, dan keputusan staf untuk pindah.](assets/demo-terminal-migration.gif)
 
-### Membatasi isi workbook yang masuk ke chat
+### Chat tetap ringkas, bukti tetap lengkap
 
-Sheet penjualan harian berisi 180 baris. fskill menampilkan ringkasan tiap sheet, melaporkan lima total yang cocok dan satu selisih, lalu membuka baris sumber yang menjelaskan selisih itu. Meter **16% ke 20%** menggambarkan sisa ruang konteks dalam simulasi. Untuk pemakaian yang diukur, lihat [bukti](#bukti).
+Sejak 1.2.0, `tie` menampilkan 20 selisih pertama dan menyimpan sisanya di run log. Diukur pada 400 kunci yang berbeda, teks yang masuk ke chat turun dari **24.165 ke 1.438 karakter (-94%)**, sementara ke-400 penanda selisih tetap tercatat di log. Angka ini jumlah karakter output cek, bukan token agent dari awal sampai akhir.
 
-![Saat semua baris masuk ke chat, meter simulasi turun ke 16%. Dengan ringkasan per sheet dan satu baris sumber, sisa ruang konteks 20%.](assets/demo-context.gif)
+![Kiri: kisi 400 kunci yang berbeda. Sebelum 1.2.0 setiap selisih dicetak ke chat, 24.165 karakter. Sesudah 1.2.0 chat mendapat ringkasan dengan 20 selisih pertama dan run log menyimpan ke-400, 1.438 karakter, turun 94%.](assets/demo-context.gif)
 
 [Coba dengan workbook yang sama](#coba-dalam-5-menit).
 
-## Dari mana kasus ujinya
+## Dibangun dari pekerjaan nyata
 
-Ke-14 contoh workbook dan kasus evaluasi dibuat dari pekerjaan keuangan nyata. Struktur file aslinya (sheet, kolom, urutan baris) dipertahankan, dan semua nama serta angka diganti, sehingga tidak ada data perusahaan yang keluar. Dengan begitu masalahnya tetap realistis dan datanya aman dibagikan.
+Ke-14 contoh workbook dan kasus evaluasi mengikuti pekerjaan keuangan nyata: sheet, kolom, dan urutan baris file aslinya dipertahankan, sementara tidak ada data perusahaan yang masuk ke repo. Dengan begitu masalahnya tetap realistis dan file-nya aman dibagikan.
 
 Salah satu pekerjaan nyata di baliknya adalah workbook akuntansi produksi dengan puluhan tab dan ratusan ribu rumus. Workbook itu dicocokkan dengan referensinya sel demi sel sampai setiap selisih punya sebab yang tercatat, lalu dijalankan melalui lebih dari seribu laporan berturut-turut tanpa galat. Demo "pindah ke file Excel baru" di atas mengikuti pola yang sama dalam skala kecil.
 
@@ -102,7 +106,7 @@ Ganti `migrasi` dengan `kas` untuk kasus kas kecil, `mei` untuk demo bahan rapat
 
 ## Bukti
 
-Evaluasi lama dengan Claude Haiku menguji 12 kasus fiktif yang sama. Tiap kasus dijalankan satu kali per perlakuan, dengan dan tanpa skill. Angka ini mendahului alur operator v2.0.
+Evaluasi lama dengan Claude Haiku menguji 12 kasus uji yang sama. Tiap kasus dijalankan satu kali per perlakuan, dengan dan tanpa skill. Angka ini mendahului alur operator v2.0.
 
 | | Chat AI biasa | Dengan fskill |
 |---|---|---|
@@ -115,17 +119,19 @@ Evaluasi lama dengan Claude Haiku menguji 12 kasus fiktif yang sama. Tiap kasus 
 
 Perubahan terbesar terlihat pada bukti koreksi dan artefak review. Perlakuan dengan fskill memakai sekitar 23% lebih banyak token dan memerlukan waktu lebih panjang. Grader yang dipelihara penulis dan sampel kecil membatasi kesimpulan untuk workbook lain. Untuk temuan material, tinjau transaksi dan baris yang dirujuk. [Evaluasi, batas bukti, dan contoh biaya API](docs/evidence-and-cost.md)
 
-**Pilot lokal v2.0:** investigasi dan rekonsiliasi baca-saja, dengan preview pada salinan. Pada workbook sintetis dua tab dengan 20.000 baris per tab, inventaris bermedian 9,71 detik dan puncak RAM proses preview 145,1 MiB. Penggantian ledger produksi memerlukan izin operator terpisah dan uji format yang akan dipakai. [Detail benchmark](docs/benchmarks.md) · [Panduan operator](docs/produksi.md)
+**Pilot lokal v2.0:** investigasi dan rekonsiliasi baca-saja, dengan preview pada salinan. Pada workbook buatan dua tab dengan 20.000 baris per tab, inventaris bermedian 9,71 detik dan puncak RAM proses preview 145,1 MiB. Penggantian ledger produksi memerlukan izin operator terpisah dan uji format yang akan dipakai. [Detail benchmark](docs/benchmarks.md) · [Panduan operator](docs/produksi.md)
 
 ![Hasil evaluasi 12 kasus dengan dan tanpa fskill.](assets/results.svg)
 
 ## Yang baru di 2.0.0
 
+![Animasi riwayat rilis: 21 rilis dari v0.1.0 pada 29 November sampai v2.0.0 pada 5 Desember 2026, dengan kartu untuk setiap tonggak dan daftar kemampuan yang terus bertambah, diakhiri alur satu hasil sebagai kandidat berikutnya.](assets/demo-versions.gif)
+
 - **Koreksi diterapkan oleh operator.** Agent membuat usulan. Operator memakai instalasi tepercaya, membuat ulang bukti dan pratinjau di folder privat, lalu mengonfirmasi ledger yang dipilih di terminal interaktif. Pisahkan izin filesystem sebelum menerapkan koreksi ke pembukuan produksi.
 - **Pemeriksaan Excel membaca sheet yang diminta.** Pemeriksaan seluruh workbook memuat sheet bergantian. Pada workbook delapan tab, memilih satu sheet turun dari 2,127 ke 0,891 detik, dan puncak alokasi Python turun dari 15,93 ke 2,67 MiB.
 - **Mesin cek lebih modular.** Perintah tetap `fcheck.py`, sementara pembaca sumber, siklus rencana, dan inspeksi formula/VBA berada di modul masing-masing. Pemeriksaan integritas mengecualikan folder output khusus di dalam sumber.
 
-[Panduan upgrade dan operator](docs/produksi.md) · [Benchmark dan audit evaluasi](docs/benchmarks.md) · [Catatan perubahan](CHANGELOG.md) · [Unduhan rilis](https://github.com/redsandr/fskill/releases)
+[Riwayat versi](docs/riwayat-versi.md) · [Grafik](docs/grafik.md) · [Panduan upgrade dan operator](docs/produksi.md) · [Benchmark dan audit evaluasi](docs/benchmarks.md) · [Catatan perubahan](CHANGELOG.md) · [Unduhan rilis](https://github.com/redsandr/fskill/releases)
 
 ## Kapan memakai fskill
 
@@ -173,5 +179,5 @@ Skill memberi tahu agent kapan metode dipakai. Skrip menjalankan pemeriksaan, se
 - **Tutorial:** [Coba dalam 5 menit](#coba-dalam-5-menit) dan [14 contoh](examples/README.md)
 - **Cara melakukan:** [Pemasangan, daftar aplikasi, dan pemecahan masalah](docs/pemasangan.md) · [Tetap terbaru](#tetap-terbaru)
 - **Referensi:** [Perintah pemeriksaan dan padanannya di Excel](skills/fskill/checks/README.md) · [Referensi standar akuntansi](skills/fskill/references/standards.md)
-- **Penjelasan:** [Alur kerja, pengaman, dan arsitektur](docs/cara-kerja.md) · [Catatan keamanan](SECURITY.md) · [Log evaluasi](evals/RESULTS.md)
-- **Proyek:** [Catatan perubahan](CHANGELOG.md) · [Kontribusi](CONTRIBUTING.md) · [Lisensi MIT](LICENSE)
+- **Penjelasan:** [Alur kerja, pengaman, dan arsitektur](docs/cara-kerja.md) · [Catatan keamanan](SECURITY.md) · [Log evaluasi](evals/RESULTS.md) · [Grafik semua hasil terukur](docs/grafik.md)
+- **Proyek:** [Riwayat versi](docs/riwayat-versi.md) · [Catatan perubahan](CHANGELOG.md) · [Kontribusi](CONTRIBUTING.md) · [Lisensi MIT](LICENSE)

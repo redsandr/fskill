@@ -36,6 +36,6 @@
 
 ## Cara menguji apakah penghematan benar
 
-Bandingkan alur biasa dan alur terarah pada file fiktif atau salinan yang disetujui. Pakai versi model, tool, fixture, kondisi cache, dan kriteria selesai yang sama. Pisahkan request awal dari follow-up, catat total token per kategori, waktu sampai hasil siap, retry, serta menit review. Minta reviewer mengecek baris sumber dan kasus gagal sebelum melihat biaya.
+Bandingkan alur biasa dan alur terarah pada file contoh atau salinan yang disetujui. Pakai versi model, tool, fixture, kondisi cache, dan kriteria selesai yang sama. Pisahkan request awal dari follow-up, catat total token per kategori, waktu sampai hasil siap, retry, serta menit review. Minta reviewer mengecek baris sumber dan kasus gagal sebelum melihat biaya.
 
 Pilih alur lebih ringan jika hasilnya tetap memenuhi syarat: populasi benar, pengecualian material ditemukan, nominal tak terbaca tetap dipisahkan, bukti bisa diulang, dan tak ada tindakan tanpa otorisasi. Ukur **biaya per hasil diterima**, bukan sekadar jumlah token yang paling kecil. Untuk memakai preview pada ledger hidup, terapkan izin operator dan uji format file representatif terlebih dahulu. [Panduan produksi](produksi.md) · [Posisi dan alternatif](alternatives.md)

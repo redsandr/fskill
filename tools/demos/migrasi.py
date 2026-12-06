@@ -1,4 +1,4 @@
-"""Migration demo: a plan from approval to the staff's decision to switch. Fictional books.
+"""Migration demo: a plan from approval to the staff's decision to switch. 
 
     python tools/demos/migrasi.py [output.gif]
 """
@@ -67,8 +67,7 @@ def plan(t, draw):
 
 
 def frame(t, img, draw):
-    header(draw, t, "Pindah ke workbook baru", "Dari permintaan sampai keputusan pindah yang dicatat.",
-           tag="SIMULASI · DATA FIKTIF")
+    header(draw, t, "Pindah ke workbook baru", "Dari permintaan sampai keputusan pindah yang dicatat.")
     panel(draw, t, TERM, "~/lembah-hijau/migrasi", start=0.2)
     LOG.draw(t, draw, INK_2, "dark")
     done = plan(t, draw)

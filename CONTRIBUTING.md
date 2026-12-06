@@ -4,7 +4,7 @@ Thank you for helping. fskill is used on real books, so every change is held to 
 
 ## Ground rules
 
-- **No real data, ever.** Examples, tests and issues use fictional companies only. The leak checker blocks commits that contain real names, codes or amounts.
+- **No real data, ever.** Examples, tests and issues use the example books only (Lembah Hijau Coffee or your own made-up company). The leak checker blocks commits that contain real names, codes or amounts.
 - **Rules over reminders.** If a change matters, add a check or a test that fails without it, not only a sentence in the method.
 - **Plain language.** The skill is read by finance staff. Keep replies and documents free of tool jargon.
 
@@ -32,7 +32,7 @@ Keep your blocklist outside the repository. CI runs the tests on Windows and Ubu
 |---|---|
 | A fix to a check in `skills/fskill/checks/fcheck.py` | A unit test that fails before the fix and passes after |
 | A change to the method in `skills/fskill/modules/core.md` | A test case in `evals/` that shows the behaviour, and a line in `evals/RESULTS.md` once it has run |
-| A new module | A real problem that was solved, rewritten with fictional data, with its own test cases that pass on Claude Haiku |
+| A new module | A real problem that was solved, rewritten with example data, with its own test cases that pass on Claude Haiku |
 | A new agent in the installer | The agent's skills folder from its official documentation, added to `tools/install.py`; then refresh the README tables |
 | Diagrams or demos | Edit the SVG in `assets/` or the relevant renderer under `tools/`, then render again |
 
@@ -53,4 +53,4 @@ Paste each output between the `AGENTS_TABLE` markers in `docs/installation.md` a
 
 ## Reporting problems
 
-Open an issue with the fictional example that shows the problem, what the agent did, and what it should have done. For structured feedback on a whole case, use [docs/umpan-balik.md](docs/umpan-balik.md). For security issues, see [SECURITY.md](SECURITY.md).
+Open an issue with the example file that shows the problem, what the agent did, and what it should have done. For structured feedback on a whole case, use [docs/umpan-balik.md](docs/umpan-balik.md). For security issues, see [SECURITY.md](SECURITY.md).

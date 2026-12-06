@@ -5,6 +5,9 @@
 - Add a conditional month-long close route: expected-source coverage by entity (including mid-month additions), immutable versions for arriving files, configurable CSV/Excel mappings, host-read PDF/Word facts with page or paragraph references, disk-indexed exact links and source-backed proposed links, and a guarded one-workbook handoff with month traces in backup. Two fictional local mechanics trials and a 20,000-fact link stress trial are documented; agent and accountant trials are still required for accuracy and cost claims.
 - Add a single-result workflow for a folder of raw CSV and Excel files. Intake reads bounded sheet headers and records source hashes without putting entire tables in the agent's context; exact matching leaves duplicates and unreadable rows open.
 - A compact work record resumes long jobs. Handoff requires embedded audit and control sheets, independent sums of source rows and result rows for each control, unchanged sources, and byte-verified backups. It publishes one review workbook and removes only its private working directory.
+- New README demo for 2.0 (`assets/demo-hero.gif`): the agent traces a bank difference and proves the fix in a preview; the operator applies it from a separate terminal. A release-history animation (`assets/demo-versions.gif`) walks through all 21 tags from 0.1.0 to 2.0.0.
+- Every demo now shows the skill version from `SKILL.md` in its corner instead of a sample-data tag. The context demo uses the measured `tie` output on 400 differing keys (24,165 to 1,438 characters) in place of an estimated meter.
+- Documentation charts in `assets/charts/`, drawn by `tools/charts.py` from figures already in the docs: paired evaluation, repeated case, readers, CLI pilot, chat output and release timeline. New pages: [release history](docs/release-history.md) and [charts](docs/charts.md), with Indonesian versions.
 - Keep the operator-only replacement boundary: a review workbook is not approval to change an original ledger. This candidate has local deterministic tests; model-driven closing accuracy and token savings need separate evaluation.
 
 ## 2.0.0 (2026-12-05)
@@ -58,7 +61,7 @@ Shorter replies, one clear question before changing a file, and stricter Askboss
 - Easier to use, from a real case where an expert user had to reread replies several times. Replies lead with the result, ask at most one question and leave out command names. Before changing the user's file the agent asks once, with the default stated: a preview copy, unless the user already said "langsung". Revisions edit that same preview instead of making new copies. Outputs stay in `fskill-output/` with one final file under a fixed name and a short `LIHAT-DULU.md` naming the final file and the backups. Routine file work (add a column, total by group) never goes through an Askboss to-do list, even later in a session that used Askboss.
 - `preflight` no longer stops with a Python error when a workbook is open in Excel: Excel's `~$` lock files are left out of the baseline, and a locked source becomes a plain problem asking the user to close it.
 - The method size budget is 22,000 characters (was 21,700) to fit these rules; the reason is recorded in `tests/test_context.py`.
-- Fictional field cases build PDF and Word fixtures without adding a PDF reader or runtime dependency to the shipped skill. The generic leak scan reads website source files as text. A narrow public-license metadata exception lets the private blocklist scan the website lockfile without exempting the same term in ordinary content.
+- Field cases build PDF and Word fixtures without adding a PDF reader or runtime dependency to the shipped skill. The generic leak scan reads website source files as text. A narrow public-license metadata exception lets the private blocklist scan the website lockfile without exempting the same term in ordinary content.
 
 
 ## 1.2.0 (2026-12-02)
@@ -97,7 +100,7 @@ Askboss hands over a to-do list first.
 - Continue Askboss discovery when a close period changes. Carry forward the decisions that still apply and reopen checks that depend on the new period.
 - Give each correction preview its own approval code and bind it to the simulation proof. Applying a correction uses the decimal setting of the approved preview. Rebuild previews made by an earlier version and get approval for the new code.
 - Catch broken Excel archives and invalid column or header selections. A reconciliation key with an unreadable amount stays unresolved even when the readable totals agree.
-- Prepare blind Askboss workspaces with fictional workbooks, capture source hashes after each turn, and check for premature apply attempts and the migration plan. Add the `rekap-rusak` example for incomplete reconciliations.
+- Prepare blind Askboss workspaces with example workbooks, capture source hashes after each turn, and check for premature apply attempts and the migration plan. Add the `rekap-rusak` example for incomplete reconciliations.
 
 ## 0.9.0 (2026-11-29)
 
@@ -113,7 +116,7 @@ Easier to install and to keep up to date.
 
 Askboss, and demos that are easier to follow.
 
-- Add a short Excel migration demo in English and Indonesian and a command to try the fictional case.
+- Add a short Excel migration demo in English and Indonesian and a command to try the example case.
 - Rewrite both READMEs around common tasks, an example result, and a short path to try fskill. Move platform setup and architecture details to the guides.
 - Restore the illustrated workflow and add animated examples for meeting preparation, selective workbook reading, and a migration plan from approval to retest.
 - Askboss, a discovery mode started only by the user's own request: the agent looks up what the files show, asks the ready questions in numbered rounds with one recommendation each, records decisions and variables with a status, and hands the confirmed summary to the Step 0 plan. Confirming the summary never approves a correction. Method in `modules/askboss.md`, domain questions in `references/askboss/`.
@@ -186,5 +189,5 @@ First version for outside testers.
 - Read-only checks: `preflight`, `inventory`, `balance`, `tie`, `negative`, `dupes`, `simulate`, `calc`, `scale`, `mask`, `evidence`, `verify-report`, `integrity`.
 - Run log and evidence chain: every amount in an evidence sheet traces to a source cell, a logged check, a `calc` or a file in `fskill-output/`.
 - Safety settings template for Claude Code.
-- Twelve fictional examples, seven with planted errors and five with correct books and a decoy.
+- Twelve examples, seven with planted errors and five with correct books and a decoy.
 - On the twelve cases, Claude Haiku with fskill kept every hard rule, found 95% of planted facts and made no false finding.

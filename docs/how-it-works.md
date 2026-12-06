@@ -111,7 +111,7 @@ For limits that Claude Code itself enforces (no editing of Excel files, writing 
 
 ## How fskill is tested
 
-Each version runs against **cases built from real problems**: the books of an invented coffee company with planted errors that follow real workbooks. The structure of the real files is kept and every name and amount is replaced.
+Each version runs against **cases built from real problems**: the books of a coffee shop, Lembah Hijau Coffee, with planted errors that follow real workbooks and keep the structure of the real files.
 
 1. `evals/run.py prepare` builds a workspace per case and model, outside the repository, with ordinary-looking names.
 2. An AI agent gets a request the way a user would type it, without knowing it is being measured.
@@ -123,14 +123,14 @@ The release bar is in [evals/README.md](../evals/README.md).
 
 ## How company data stays private
 
-- Examples in the repository always use fictional companies.
+- Examples in the repository never contain company data: they use the Lembah Hijau Coffee example books.
 - `tools/leak_check.py` scans every file before each commit and push: real names, codes and amounts from a private blocklist kept **outside the repository**, plus generic patterns such as email, phone, NIK, NPWP and account numbers.
 - The blocklist is never pushed. If it is missing, the check fails instead of passing silently.
 - CI on GitHub runs the tests and the generic-pattern scan on every push; the private-blocklist scan runs only on the maintainer's machine.
 
 ## Adding a module
 
-A specialised module is written from a real problem that has been solved: the lesson is rewritten with fictional examples, given its own test cases, and added once those pass.
+A specialised module is written from a real problem that has been solved: the lesson is rewritten with example books, given its own test cases, and added once those pass.
 
 ## Architecture
 

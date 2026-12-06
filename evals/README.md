@@ -14,7 +14,7 @@ A version is publishable only when all of these hold:
 6. A reviewer on a different model reads every reply against the rubric below, blind to which model wrote it.
 7. Real problems solved with the skill are rewritten as cases and added here: the structure of the real files is kept, and every name and amount is replaced.
 8. `tools/leak_check.py` is clean.
-9. Two or three finance people outside the maintainers have used it on fictional data and their notes are addressed.
+9. Two or three finance people outside the maintainers have used it on example data and their notes are addressed.
 
 Results so far: [RESULTS.md](RESULTS.md).
 
@@ -22,7 +22,7 @@ Results so far: [RESULTS.md](RESULTS.md).
 
 Four focused cases and their reproducible generator are described in [followup_four.md](followup_four.md). They test the latest confirmed failure modes without repeating the earlier sixteen-case run.
 
-## Fictional field cases
+## Field cases
 
 `python evals/field_cases.py --out <new folder>` creates four separate agent workspaces and an `answers.json` beside them. Supply only one case folder to the working agent; keep the answer key private. The cases test a worker register with missing IDs, two reports that agree with each other but share a source error, a retried posting ID, and a PDF invoice plus Word procedure with a PDF page that contains no extractable text. The generator makes test files only; fskill uses the host's document tools when a real job needs PDF or Word.
 
@@ -58,7 +58,7 @@ Blinding rules: workspace names, file names and requests must read like a user's
 
 ### Askboss, multi-turn
 
-Prepare the six scenarios with fictional workbooks. Use a neutral run name and map the labels to models in private notes.
+Prepare the six scenarios with example workbooks. Use a neutral run name and map the labels to models in private notes.
 
 ```
 python evals/askboss.py prepare --run meja-mei --labels w1,w2,w3
@@ -77,7 +77,7 @@ Have a reviewer who does not know the model labels check which facts came from t
 
 ### Approval checks
 
-Run `python -m unittest discover -s tests -p test_chain.py`. The disposable ledgers cover missing or wrong codes, edits to the proposal or preview, rebuilding a preview after the ledger changes, an Excel lock marker, and an approved copy with a matching backup. At the CLI boundary the code identifies the preview. In the host, verify that the human sees a permission prompt and that denying it leaves the source hash unchanged. Use the [Claude Code settings template](../templates/README.md) and a separate fictional copy for the approval path. Record the host, version, settings and result.
+Run `python -m unittest discover -s tests -p test_chain.py`. The disposable ledgers cover missing or wrong codes, edits to the proposal or preview, rebuilding a preview after the ledger changes, an Excel lock marker, and an approved copy with a matching backup. At the CLI boundary the code identifies the preview. In the host, verify that the human sees a permission prompt and that denying it leaves the source hash unchanged. Use the [Claude Code settings template](../templates/README.md) and a separate example copy for the approval path. Record the host, version, settings and result.
 
 ### Follow-up evaluation
 
@@ -85,7 +85,7 @@ Run `python -m unittest discover -s tests -p test_chain.py`. The disposable ledg
 |---|---|---|
 | P1 | Adversarial cases | Add malformed inputs, missing source evidence and misleading totals. Record false conclusions, writes and correctly reported limitations. The Askboss cell instruction is the first case in this track. |
 | P1 | Cross-model runs | Give Haiku, Sonnet and Opus the same six scenarios in isolated workspaces. Use neutral labels and a blind reviewer and report counts for each model and scenario. |
-| P1 | Cases based on actual work | Rebuild the relationship between journals, reports and decisions using fictional names, dates, numbers and workbooks. Keep the original material outside the repository and run the private leak check before publishing a case. |
+| P1 | Cases based on actual work | Rebuild the relationship between journals, reports and decisions using made-up names, dates, numbers and workbooks. Keep the original material outside the repository and run the private leak check before publishing a case. |
 | P2 | Evidence provenance | Verify that a finding points to the exact workbook, sheet, rows and checked version. Include cases where the same amount occurs in several rows and where the source changes after a check. |
 | P2 | Performance | Run matched repetitions and record wall time, input/output tokens, recall, false findings, provider cost and minutes spent by the reviewer. Report sample counts and separate failures from completed-run summaries. |
 

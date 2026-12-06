@@ -1,4 +1,4 @@
-"""Askboss demo: the same request without and with Askboss. Fictional company and figures.
+"""Askboss demo: the same request without and with Askboss.
 
     python tools/demos/askboss.py [output.gif]
 """
@@ -9,6 +9,8 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import TAG  # noqa: E402
 from motion import (CREAM, DIM, INK, INK_2, LIME, LINE, MUTED, OLIVE, PAPER, ROOT, TERRA, Chat,  # noqa: E402
                     ease_in_out, font, mix, progress, render)
 
@@ -20,7 +22,7 @@ PANEL = (636, 96, 1072, 556)
 def header(draw, t, label, start, bg, fg):
     k = progress(t, start, 0.6)
     draw.text((56, 44), label, font=font("bold", 15), fill=mix(bg, fg, k))
-    draw.text((1064, 44), "CONTOH FIKTIF", font=font("bold", 13), fill=mix(bg, MUTED, k), anchor="ra")
+    draw.text((1064, 44), TAG.upper(), font=font("bold", 13), fill=mix(bg, MUTED, k), anchor="ra")
 
 
 # ---------------- act 1: without Askboss ----------------

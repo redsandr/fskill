@@ -1,4 +1,5 @@
 """Shared frame for the dark README demos: header, panels and a stage bar at the foot."""
+import re
 import sys
 from pathlib import Path
 
@@ -10,7 +11,19 @@ W, H = 1120, 630
 EDGE = "#2c332e"
 
 
-def header(draw, t, title, subtitle, tag="CONTOH FIKTIF"):
+def skill_version():
+    """The version in skills/fskill/SKILL.md, so every demo carries the release it shows."""
+    text = (ROOT / "skills" / "fskill" / "SKILL.md").read_text(encoding="utf-8")
+    found = re.search(r'version:\s*"?([0-9][0-9.]*)', text)
+    return found.group(1) if found else "dev"
+
+
+VERSION = skill_version()
+TAG = f"fskill {VERSION}"
+
+
+def header(draw, t, title, subtitle, tag=None):
+    tag = tag or TAG.upper()
     k = progress(t, 0.0, 0.8)
     draw.text((48, 30), "fskill", font=font("bold", 15), fill=mix(INK, CREAM, k))
     draw.ellipse((96, 40, 102, 46), fill=mix(INK, LIME, k))

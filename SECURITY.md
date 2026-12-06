@@ -8,7 +8,7 @@ Only the latest release receives fixes. Update with `git pull` and run the insta
 
 Please report privately through GitHub's **Report a vulnerability** form on the repository's Security tab. Do not open a public issue, and do not include real company data in the report; reproduce the problem with the example books in `examples/` instead.
 
-Include what an agent could be led to do, the steps or the fictional file that triggers it, and the agent and model used. You will get an acknowledgement within seven days.
+Include what an agent could be led to do, the steps or the example file that triggers it, and the agent and model used. You will get an acknowledgement within seven days.
 
 ## What counts
 

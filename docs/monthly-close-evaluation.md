@@ -1,6 +1,6 @@
 # Uji alur closing bulanan lintas sumber
 
-Tanggal pengukuran: 6 Desember 2026. Perintah reproduksi: `python evals/monthly_close_benchmark.py --stress-rows 10000`. Ini mengukur mesin pemeriksaan lokal pada data **fiktif**, bukan ketepatan keputusan agent atau akuntan. Kedua kasus dijalankan berurutan dalam satu proses Python yang sudah memuat modul; waktu pembuatan fixture tidak dihitung. `tracemalloc` mencatat puncak alokasi Python selama perintah berjalan, bukan seluruh konsumsi memori sistem, SQLite atau Excel. Waktu dipengaruhi beban komputer; angka di bawah berasal dari satu run yang dapat diulang, bukan rata-rata populasi.
+Tanggal pengukuran: 6 Desember 2026. Perintah reproduksi: `python evals/monthly_close_benchmark.py --stress-rows 10000`. Ini mengukur mesin pemeriksaan lokal pada data **buatan tes**, bukan ketepatan keputusan agent atau akuntan. Kedua kasus dijalankan berurutan dalam satu proses Python yang sudah memuat modul; waktu pembuatan fixture tidak dihitung. `tracemalloc` mencatat puncak alokasi Python selama perintah berjalan, bukan seluruh konsumsi memori sistem, SQLite atau Excel. Waktu dipengaruhi beban komputer; angka di bawah berasal dari satu run yang dapat diulang, bukan rata-rata populasi.
 
 | Metrik | Bank CSV + jurnal Excel + PDF | Payroll Excel + transfer CSV + Word |
 |---|---:|---:|
@@ -24,7 +24,7 @@ Yang **belum diukur**: token masukan dan keluaran model, harga per run, waktu ag
 
 ## Gerbang berikutnya
 
-1. Jalankan dua bulan fiktif yang strukturnya berbeda dengan **agent** pada model dan batas konteks yang sama; rekam panggilan, input/output token, waktu, pertanyaan, temuan palsu, baris terlewat, dan hasil yang dapat diterima.
+1. Jalankan dua bulan contoh yang strukturnya berbeda dengan **agent** pada model dan batas konteks yang sama; rekam panggilan, input/output token, waktu, pertanyaan, temuan palsu, baris terlewat, dan hasil yang dapat diterima.
 2. Jalankan baseline v2.0.0 pada fixture yang sama. Jika baseline tidak mampu memenuhi kontrak bulanan, catat kegagalan kemampuan itu alih-alih mengarang biaya per hasil. Bandingkan langkah yang sama ketika keduanya mampu.
 3. Gunakan salinan lapangan yang disetujui untuk review akuntan independen. Cocokkan transaksi, PT, cabang, COA, periode dan nominal, bukan hanya total akhir. Catat menit review dan rupiah yang terdampak pada setiap selisih material.
 4. Uji workbook besar, formula, makro, PDF hasil scan, versi sumber yang berubah pada tengah pekerjaan, serta pemulihan setelah proses terputus. Tutup temuan material dengan kasus regresi.
