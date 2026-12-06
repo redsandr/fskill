@@ -28,6 +28,10 @@ Four focused cases and their reproducible generator are described in [followup_f
 
 Score the work against the answer key and the actual source files. Record false approvals, missed exceptions, source changes, tokens, wall time and reviewer time separately. A case generator passing tests does not establish that an agent handled the case correctly.
 
+## Paired ChatGPT month-close trial
+
+`evals/w1_chatgpt/build.py` creates two fictional cases and four isolated workspaces: bank reconciliation and BPJS/MDR/assets closing, each with v2.0.0 and the candidate method. `run_one.py` uses a fresh Codex/ChatGPT CLI session per arm and saves raw JSONL usage events outside each agent workspace; `score.py` checks the finished workbooks against an answer key kept outside those workspaces. See the [measured W1 trial](../docs/w1-chatgpt-evaluation.md) for exact commands, results and limitations. This trial used no Claude agent. Its one run per arm is not the release bar above.
+
 ## Running
 
 ```
