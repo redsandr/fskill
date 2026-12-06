@@ -44,3 +44,21 @@ class PackagedCli(unittest.TestCase):
                                              "--goal", "review the fictional ledger"], cwd=folder, text=True)
             self.assertIn("1 source file(s), 2 table(s)", start)
             self.assertEqual(len(list((case / "fskill-output" / ".fskill-work").glob("*/run.json"))), 1)
+
+            month_case = folder / "month-case"
+            month_case.mkdir()
+            (month_case / "bank.csv").write_text("Ref,Amount\nA-1,100\n", encoding="utf-8")
+            expected = folder / "expected.json"
+            expected.write_text(json.dumps({"sources": [
+                {"id": "bank", "owner": "Treasury", "entities": ["Fictional-A"]}
+            ]}), encoding="utf-8")
+            start = subprocess.check_output([sys.executable, "-B", str(check), "month-start",
+                                             str(month_case), "--period", "2026-11", "--goal",
+                                             "fictional monthly close", "--requirements", str(expected)],
+                                            cwd=folder, text=True)
+            self.assertIn("1 expected source type(s)", start)
+            run = next((month_case / "fskill-output" / ".fskill-work").glob("*/run.json"))
+            added = subprocess.check_output([sys.executable, "-B", str(check), "month-add", "--run",
+                                             str(run), "--slot", "bank", "--entity", "Fictional-A",
+                                             "--file", str(month_case / "bank.csv")], cwd=folder, text=True)
+            self.assertIn("Registered", added)

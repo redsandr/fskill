@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""fskill checks. Only operator-confirmed apply replaces a source. Every command except `mask` appends its arguments,
-input hashes and output to fskill-output/run-log.jsonl beside the data. `evidence` creates a sheet there,
+"""fskill checks. Only operator-confirmed apply replaces a source. Except for `mask` and the private workflow/month
+commands, checks append arguments, input hashes and output to fskill-output/run-log.jsonl beside the data. `evidence` creates a sheet there,
 `simulate` leaves <proposal>.proof.json beside a proposal that passed, and `integrity` keeps a hash baseline.
 
 Usage: python fcheck.py <command> --help
@@ -29,6 +29,11 @@ from readers import DataError, load_rows, sheets_of
 from workbook_inspection import _ovba_decompress, cmd_formulas, cmd_vba
 from workflow import (cmd_start as cmd_workflow_start, cmd_match as cmd_workflow_match,
                       cmd_status as cmd_workflow_status, cmd_finish as cmd_workflow_finish)
+from monthly import (cmd_start as cmd_month_start, cmd_extend as cmd_month_extend,
+                     cmd_add as cmd_month_add,
+                     cmd_import as cmd_month_import, cmd_import_host as cmd_month_import_host,
+                     cmd_link_exact as cmd_month_link_exact, cmd_link_proposed as cmd_month_link_proposed,
+                     cmd_scan as cmd_month_scan, cmd_status as cmd_month_status)
 
 ZERO = Decimal("0")
 
@@ -1977,6 +1982,49 @@ def main(argv=None):
     s.add_argument("--result", required=True, help="staged workbook in the private run folder")
     s.add_argument("--verify", required=True, help="source-to-result check specification in the private run folder")
 
+    s = sub.add_parser("month-start", help="start an incremental monthly source register")
+    s.add_argument("data_folder")
+    s.add_argument("--period", required=True, help="YYYY-MM")
+    s.add_argument("--goal", required=True)
+    s.add_argument("--requirements", required=True, help="JSON source requirements chosen for this month")
+
+    s = sub.add_parser("month-extend", help="add newly identified source requirements without weakening old ones")
+    s.add_argument("--run", required=True)
+    s.add_argument("--requirements", required=True, help="JSON containing only new source types")
+
+    s = sub.add_parser("month-add", help="snapshot and register one source version")
+    s.add_argument("--run", required=True)
+    s.add_argument("--file", required=True)
+    s.add_argument("--slot", required=True, help="requirement id")
+    s.add_argument("--entity", help="entity this source covers")
+
+    s = sub.add_parser("month-scan", help="find new arrivals or changed registered sources in a folder")
+    s.add_argument("--run", required=True)
+    s.add_argument("--folder", required=True)
+
+    s = sub.add_parser("month-import", help="map CSV or Excel rows to typed facts with row references")
+    s.add_argument("--run", required=True)
+    s.add_argument("--source-id", required=True)
+    s.add_argument("--mapping", required=True, help="mapping JSON inside the private run folder")
+
+    s = sub.add_parser("month-import-host", help="register host-read PDF or Word facts with page references")
+    s.add_argument("--run", required=True)
+    s.add_argument("--source-id", required=True)
+    s.add_argument("--records", required=True, help="JSONL inside the private run folder")
+
+    s = sub.add_parser("month-link-exact", help="link only unique exact facts across two source types")
+    s.add_argument("--run", required=True)
+    s.add_argument("--left-type", required=True)
+    s.add_argument("--right-type", required=True)
+    s.add_argument("--keys", required=True, help="comma-separated business fields")
+
+    s = sub.add_parser("month-link-proposed", help="record source-backed inferred or open relationships")
+    s.add_argument("--run", required=True)
+    s.add_argument("--links", required=True, help="JSONL inside the private run folder")
+
+    s = sub.add_parser("month-status", help="summarize source coverage and open work")
+    s.add_argument("--run", required=True)
+
     a = p.parse_args(argv)
     global OUT_ROOT
     OUT_ROOT = a.out
@@ -1993,7 +2041,12 @@ def main(argv=None):
                "formulas": cmd_formulas, "update-check": cmd_update_check,
                "workflow-start": cmd_workflow_start, "workflow-match": cmd_workflow_match,
                "workflow-status": cmd_workflow_status,
-               "workflow-finish": cmd_workflow_finish}[a.cmd]
+               "workflow-finish": cmd_workflow_finish,
+               "month-start": cmd_month_start, "month-extend": cmd_month_extend,
+               "month-add": cmd_month_add, "month-scan": cmd_month_scan,
+               "month-import": cmd_month_import, "month-import-host": cmd_month_import_host,
+               "month-link-exact": cmd_month_link_exact, "month-link-proposed": cmd_month_link_proposed,
+               "month-status": cmd_month_status}[a.cmd]
     tee = _Tee(sys.stdout)
     _DETAIL.clear()
     try:
@@ -2008,7 +2061,7 @@ def main(argv=None):
     except DataError as e:
         print(f"ERROR: {e}", file=sys.stderr)
         code = 2
-    if a.cmd.startswith("workflow-"):
+    if a.cmd.startswith(("workflow-", "month-")):
         return code  # work record is private; no extra file in the handoff folder
     log_text = tee.text() + ("\n".join(_DETAIL) + "\n" if _DETAIL else "")
     saved = write_log(a, list(argv if argv is not None else sys.argv[1:]), code, log_text, getattr(a, "_result", None))

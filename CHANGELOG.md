@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a conditional month-long close route: expected-source coverage by entity (including mid-month additions), immutable versions for arriving files, configurable CSV/Excel mappings, host-read PDF/Word facts with page or paragraph references, disk-indexed exact links and source-backed proposed links, and a guarded one-workbook handoff with month traces in backup. Two fictional local mechanics trials and a 20,000-fact link stress trial are documented; agent and accountant trials are still required for accuracy and cost claims.
 - Add a single-result workflow for a folder of raw CSV and Excel files. Intake reads bounded sheet headers and records source hashes without putting entire tables in the agent's context; exact matching leaves duplicates and unreadable rows open.
 - A compact work record resumes long jobs. Handoff requires embedded audit and control sheets, independent sums of source rows and result rows for each control, unchanged sources, and byte-verified backups. It publishes one review workbook and removes only its private working directory.
 - New README demo for 2.0 (`assets/demo-hero.gif`): the agent traces a bank difference and proves the fix in a preview; the operator applies it from a separate terminal. A release-history animation (`assets/demo-versions.gif`) walks through all 21 tags from 0.1.0 to 2.0.0.
