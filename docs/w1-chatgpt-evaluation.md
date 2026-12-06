@@ -48,3 +48,5 @@ The generator requires the `v2.0.0` tag and a checkout containing the candidate.
 ## Decision
 
 This is evidence that the candidate can complete two fictional end-to-end workflows with a cleaner handoff on this ChatGPT host. It does **not** meet the full release bar. Repeat with ordinary blind requests and independent human review, measure reviewer minutes and billed cost where available, test a representative approved workbook for formula/format fidelity, and compare every material result with the accountant's independent close. Keep original-ledger writes under the operator boundary. No new version or production-readiness claim follows from W1 alone.
+
+The next trial's [label-blind workspace generator](../evals/w1_chatgpt/build_blind.py) is prepared. It creates neutral arm labels and the same ordinary request for each arm without spending model tokens. This preparation has passed static fixture and hash checks; **no label-blind agent run has been performed yet**. Each future run can be bounded by `--max-seconds`, although that is a time limit rather than a token or billing cap; token usage may be unavailable if a run is interrupted.

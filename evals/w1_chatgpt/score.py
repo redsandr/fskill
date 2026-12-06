@@ -14,10 +14,16 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--root", type=Path, required=True)
 ROOT = parser.parse_args().root.resolve()
 KEY = json.loads((ROOT / "private" / "answer_key.json").read_text(encoding="utf-8"))
+MAP_PATH = ROOT / "private" / "arm_map.json"
+ARM_MAP = json.loads(MAP_PATH.read_text(encoding="utf-8")) if MAP_PATH.exists() else {}
+
+
+def arm_path(case, arm):
+    return ROOT / "runs" / case / ARM_MAP.get(case, {}).get(arm, arm)
 
 
 def workbook(case, arm):
-    return load_workbook(ROOT / "runs" / case / arm / "output" / "HASIL-FSKILL.xlsx",
+    return load_workbook(arm_path(case, arm) / "output" / "HASIL-FSKILL.xlsx",
                          read_only=True, data_only=False)
 
 
@@ -103,7 +109,7 @@ def closing(arm):
 
 
 def file_controls(case, arm):
-    trial = ROOT / "runs" / case / arm
+    trial = arm_path(case, arm)
     output = trial / "output"
     files = sorted(str(p.relative_to(output)) for p in output.rglob("*") if p.is_file())
     originals = sorted(p for p in (trial / "input").iterdir() if p.is_file())

@@ -32,6 +32,8 @@ Score the work against the answer key and the actual source files. Record false 
 
 `evals/w1_chatgpt/build.py` creates two fictional cases and four isolated workspaces: bank reconciliation and BPJS/MDR/assets closing, each with v2.0.0 and the candidate method. `run_one.py` uses a fresh Codex/ChatGPT CLI session per arm and saves raw JSONL usage events outside each agent workspace; `score.py` checks the finished workbooks against an answer key kept outside those workspaces. See the [measured W1 trial](../docs/w1-chatgpt-evaluation.md) for exact commands, results and limitations. This trial used no Claude agent. Its one run per arm is not the release bar above.
 
+For the next trial, `build_blind.py --out <new directory>` prepares the same cases under opaque arm labels with an ordinary user prompt. The local skill is placed in each arm's `.agents/skills/fskill/`, while `private/arm_map.json` and the answer key remain outside agent folders. This preparation makes no model calls. Run each printed label through `run_one.py <case> <label> --root <directory> --max-seconds <limit>` only when ready to spend model usage; then `score.py --root <directory>` resolves the private label map. Confirm from the raw log that Codex read the local skill. Opaque labels and a neutral prompt reduce evaluation cues, but filesystem isolation and a human review still need independent verification.
+
 ## Running
 
 ```
