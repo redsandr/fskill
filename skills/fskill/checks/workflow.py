@@ -484,6 +484,61 @@ def _verify_against_sources(path, staged, run, metrics):
     return len(entries)
 
 
+def _verify_result_structure(path, staged, run):
+    """Check declared row coverage and recalculated formula cells."""
+    if not _inside(path, Path(run["output"]) / INTERNAL / run["id"]):
+        raise DataError("verification file must be in this run's private folder")
+    try:
+        spec = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise DataError("verification file is not readable JSON") from exc
+    row_checks = spec.get("row_checks", [])
+    formula_checks = spec.get("formula_checks", [])
+    if not isinstance(row_checks, list) or not isinstance(formula_checks, list):
+        raise DataError("row_checks and formula_checks must be lists")
+    for check in row_checks:
+        if (not isinstance(check, dict) or not isinstance(check.get("sheet"), str) or
+                not isinstance(check.get("key"), str) or not isinstance(check.get("expected"), int) or
+                isinstance(check["expected"], bool) or check["expected"] < 0):
+            raise DataError("row check needs sheet, key column and nonnegative expected count")
+        count = 0
+        for _, _, values in _selected_rows(staged, check["sheet"], [check["key"]],
+                                           check.get("where", []), check.get("header_row")):
+            if values[0] is not None and str(values[0]).strip():
+                count += 1
+        if count != check["expected"]:
+            raise DataError(f"result row count differs for {check['sheet']}: {count} != {check['expected']}")
+    if not formula_checks:
+        return
+    try:
+        import openpyxl
+    except ImportError as exc:
+        raise DataError("formula checks need openpyxl") from exc
+    with closing(openpyxl.load_workbook(staged, read_only=True, data_only=False)) as formulas, closing(
+            openpyxl.load_workbook(staged, read_only=True, data_only=True)) as values:
+        for check in formula_checks:
+            if (not isinstance(check, dict) or not isinstance(check.get("sheet"), str) or
+                    not isinstance(check.get("cell"), str) or
+                    not re.fullmatch(r"[A-Z]{1,3}[1-9]\d{0,6}", check["cell"].upper())):
+                raise DataError("formula check needs sheet and Excel cell")
+            sheet, cell = check["sheet"], check["cell"].upper()
+            if sheet not in formulas or sheet in (AUDIT_SHEET, CONTROL_SHEET, "fskill close"):
+                raise DataError(f"formula check sheet is not a result work sheet: {sheet}")
+            expression = formulas[sheet][cell].value
+            cached = values[sheet][cell].value
+            if not isinstance(expression, str) or not expression.startswith("="):
+                raise DataError(f"result formula missing at {sheet}!{cell}")
+            if "expected_formula" in check and expression != check["expected_formula"]:
+                raise DataError(f"result formula changed at {sheet}!{cell}")
+            if cached is None:
+                raise DataError(f"result formula has no calculated value at {sheet}!{cell}")
+            if "expected_value" in check:
+                actual = _number(cached, "auto")
+                expected = _number(check["expected_value"], "auto")
+                if actual is None or expected is None or actual != expected:
+                    raise DataError(f"result formula value differs at {sheet}!{cell}")
+
+
 def cmd_finish(a):
     run_path, run = _load_run(a.run)
     _sources_unchanged(run)
@@ -503,6 +558,7 @@ def cmd_finish(a):
     monthly = (run_path, run, a.verify) if run.get("monthly") else None
     audit_count, metrics = _verify_workbook(staged, check_run["sources"], monthly)
     _verify_against_sources(a.verify, staged, check_run, metrics)
+    _verify_result_structure(a.verify, staged, check_run)
     backup = out / "backup"
     final = out / ("HASIL-FSKILL" + staged.suffix.lower())
     temporary = out / (".publishing" + staged.suffix.lower())

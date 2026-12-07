@@ -63,6 +63,8 @@ Contohnya, mesin dapat menuntut jejak dari dokumen manfaat karyawan, daftar pega
 
 Isi `backup/` mencakup versi asli sumber serta jejak bulan, peta kolom, hasil pembacaan, hubungan dan dasar verifikasi. Ini memungkinkan reviewer mengulang jalur angka setelah file kerja dibersihkan.
 
+Untuk rekap transaksi dari PDF, pilih halaman yang memuat ringkasan dan transaksi berdasarkan isi dokumen, lalu catat nomor halaman setiap fakta. Berkas verifikasi dapat menambahkan `row_checks` untuk jumlah baris hasil dan `formula_checks` untuk sel rumus yang baru atau diubah. Rumus tanpa nilai hasil hitung ditolak saat serah terima. Pemeriksaan ini bersifat terarah: agent harus menyatakan baris dan rumus yang material, sedangkan keputusan kategori atau COA tetap perlu bukti kebijakan. Bila file OneDrive tidak dapat dibaca langsung, salin ke area kerja, cocokkan hash salinan dengan sumber, dan catat lokasi asli di audit.
+
 ## Menjaga kualitas sambil menekan biaya
 
 Setiap file dibaca penuh hanya ketika perlu diimpor; status harian cukup membandingkan identitas dan perubahan file. Peta format serta hasil impor yang sama dipakai kembali selama versi sumber tidak berubah. Penjumlahan berjalan lokal dan pencocokan unik memakai indeks sementara di disk; model hanya menerima ringkasan dan paket kasus sulit. Keputusan material yang memerlukan orang tetap terbuka. Ukuran keberhasilannya adalah biaya, waktu dan menit review **per hasil yang diterima**, dengan kesalahan material serta transaksi yang terlewat dihitung terpisah.

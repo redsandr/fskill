@@ -42,6 +42,8 @@ Exit code 0 means nothing found, 1 means findings, 2 means the command could not
 | `month-link-proposed` | Records inferred or open relationships with fact ids, source locators and reasons for review | `fcheck.py month-link-proposed --run <run.json> --links <private-links.jsonl>` |
 | `month-status` | Summarizes coverage, imports, stale links, facts needing review and required close workstreams | `fcheck.py month-status --run <run.json>` |
 
+For a folder-to-workbook handoff, `verification.json` may also declare `row_checks` and `formula_checks`. A row check names `sheet`, `key` (a result column), `expected` nonblank rows, and optional `where` and `header_row`. A formula check names `sheet`, `cell`, optional `expected_formula`, and optional numeric `expected_value`. The handoff rejects a missing formula, a formula without a cached calculated value, a wrong value, or a wrong row count. Set expected counts from source evidence, including PDF page and row locators. These checks cover declared populations and cells; they do not prove category or COA choices.
+
 ## Without Python
 
 Do the same check by hand in a copy of the file, never in the original. Write in the evidence sheet that it was done manually.

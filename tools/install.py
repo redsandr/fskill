@@ -365,7 +365,7 @@ def main(argv=None):
     if a.safety and not a.dry_run:
         print(f"Safety settings written to {write_safety(a.safety)}")
     if not a.dry_run:
-        print("Restart the agent if it was open, so it finds the new skill.")
+        print("Start a new agent session after installing; an already-open session may keep the previous skill instructions.")
     return 0
 
 

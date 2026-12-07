@@ -101,6 +101,36 @@ class Workflow(unittest.TestCase):
         self.assertTrue(run.exists())
         self.assertFalse((self.out / "backup").exists())
 
+    def test_declared_row_coverage_blocks_missing_result_rows(self):
+        run = self.start()
+        staged = self.staged_result(run)
+        verify = self.verification(run)
+        spec = json.loads(verify.read_text(encoding="utf-8"))
+        spec["row_checks"] = [{"sheet": "Result", "key": "Akun", "expected": 2}]
+        verify.write_text(json.dumps(spec), encoding="utf-8")
+        code, _, error = self.run_check(["workflow-finish", "--run", str(run),
+                                         "--result", str(staged), "--verify", str(verify)])
+        self.assertEqual(code, 2)
+        self.assertIn("result row count differs", error)
+
+    def test_formula_without_calculated_value_blocks_handoff(self):
+        run = self.start()
+        staged = self.staged_result(run)
+        from openpyxl import load_workbook
+        book = load_workbook(staged)
+        book["Result"]["C2"] = "=B2*2"
+        book.save(staged)
+        book.close()
+        verify = self.verification(run)
+        spec = json.loads(verify.read_text(encoding="utf-8"))
+        spec["formula_checks"] = [{"sheet": "Result", "cell": "C2",
+                                   "expected_formula": "=B2*2", "expected_value": 200}]
+        verify.write_text(json.dumps(spec), encoding="utf-8")
+        code, _, error = self.run_check(["workflow-finish", "--run", str(run),
+                                         "--result", str(staged), "--verify", str(verify)])
+        self.assertEqual(code, 2)
+        self.assertIn("no calculated value", error)
+
     def test_changed_source_blocks_match_and_finish(self):
         run = self.start()
         staged = self.staged_result(run)
