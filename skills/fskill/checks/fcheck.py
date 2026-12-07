@@ -29,6 +29,7 @@ from readers import DataError, load_rows, sheets_of
 from workbook_inspection import _ovba_decompress, cmd_formulas, cmd_vba
 from workflow import (cmd_start as cmd_workflow_start, cmd_match as cmd_workflow_match,
                       cmd_status as cmd_workflow_status, cmd_finish as cmd_workflow_finish)
+from grouping import cmd_group_candidates
 from monthly import (cmd_start as cmd_month_start, cmd_extend as cmd_month_extend,
                      cmd_add as cmd_month_add,
                      cmd_import as cmd_month_import, cmd_import_host as cmd_month_import_host,
@@ -1974,6 +1975,25 @@ def main(argv=None):
     s.add_argument("--left-header-row", type=int)
     s.add_argument("--right-header-row", type=int)
 
+    s = sub.add_parser("workflow-group-candidates", help="review declared many-line journal totals against bank rows")
+    s.add_argument("--run", required=True)
+    s.add_argument("--bank", required=True, help="bank file or file::Sheet")
+    s.add_argument("--journal", required=True, help="journal file or file::Sheet")
+    s.add_argument("--bank-key", required=True, help="bank account or transaction identity column")
+    s.add_argument("--journal-key", required=True, help="corresponding journal identity column")
+    s.add_argument("--bank-value", required=True, help="bank debit column")
+    s.add_argument("--journal-value", required=True, help="journal detail amount column")
+    s.add_argument("--journal-total", required=True, help="declared group total, on the first detail row only")
+    s.add_argument("--bank-date", help="bank date column to record for staff review")
+    s.add_argument("--journal-date", help="journal date column; mixed dates in a group stay open")
+    s.add_argument("--bank-key-regex", help="one capture group to normalize the bank key")
+    s.add_argument("--journal-key-regex", help="one capture group to normalize the journal key")
+    s.add_argument("--bank-where", action="append", default=[], metavar="COLUMN=VALUE")
+    s.add_argument("--journal-where", action="append", default=[], metavar="COLUMN=VALUE")
+    s.add_argument("--bank-header-row", type=int)
+    s.add_argument("--journal-header-row", type=int)
+    s.add_argument("--min-lines", type=int, default=2)
+
     s = sub.add_parser("workflow-status", help="resume from a compact private work record")
     s.add_argument("--run", required=True)
 
@@ -2040,6 +2060,7 @@ def main(argv=None):
                "preview": cmd_preview, "apply": cmd_apply, "plan": cmd_plan, "macros": cmd_vba, "vba": cmd_vba,
                "formulas": cmd_formulas, "update-check": cmd_update_check,
                "workflow-start": cmd_workflow_start, "workflow-match": cmd_workflow_match,
+               "workflow-group-candidates": cmd_group_candidates,
                "workflow-status": cmd_workflow_status,
                "workflow-finish": cmd_workflow_finish,
                "month-start": cmd_month_start, "month-extend": cmd_month_extend,

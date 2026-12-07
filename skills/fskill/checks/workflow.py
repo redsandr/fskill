@@ -10,13 +10,16 @@ import hashlib
 import itertools
 import json
 import os
+import posixpath
 import re
 import shutil
 import uuid
+import xml.etree.ElementTree as ET
 from collections import defaultdict
 from contextlib import closing, contextmanager
 from decimal import Decimal
 from pathlib import Path
+from zipfile import BadZipFile, ZipFile
 
 from readers import DataError, _open_workbook, _select_sheet, _source
 
@@ -279,7 +282,7 @@ def cmd_start(a):
     run_dir.mkdir(parents=True)
     run = {"schema": 1, "id": run_id, "goal": a.goal.strip(), "input": str(data),
            "output": str(out), "created": dt.datetime.now().isoformat(timespec="seconds"),
-           "sources": profiles, "matches": []}
+           "sources": profiles, "matches": [], "group_checks": []}
     manifest = run_dir / "run.json"
     manifest.write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")
     choices = sorted((( _rank(a.goal, p, s), p["name"], s) for p in profiles for s in p["sheets"]),
@@ -384,7 +387,8 @@ def cmd_status(a):
     path, run = _load_run(a.run)
     _sources_unchanged(run)
     print(f"Goal: {run['goal']}")
-    print(f"Sources: {len(run['sources'])}; exact-match passes: {len(run['matches'])}; work record: {path}")
+    print(f"Sources: {len(run['sources'])}; exact-match passes: {len(run['matches'])}; "
+          f"group passes: {len(run.get('group_checks', []))}; work record: {path}")
     for name in run["matches"][-3:]:
         result = json.loads((path.parent / name).read_text(encoding="utf-8"))
         unreadable = sum(len(v) for v in result["unreadable"].values())
@@ -539,6 +543,101 @@ def _verify_result_structure(path, staged, run):
                     raise DataError(f"result formula value differs at {sheet}!{cell}")
 
 
+def _worksheet_parts(path):
+    """Map worksheet titles to OOXML parts for the cheap unchanged-sheet path."""
+    spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    package = "http://schemas.openxmlformats.org/package/2006/relationships"
+    try:
+        with ZipFile(path) as archive:
+            workbook = ET.fromstring(archive.read("xl/workbook.xml"))
+            relations = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
+    except (BadZipFile, KeyError, ET.ParseError) as exc:
+        raise DataError(f"cannot inspect workbook sheets: {Path(path).name}") from exc
+    targets = {item.get("Id"): item.get("Target") for item in relations.findall(f"{{{package}}}Relationship")
+               if item.get("Type", "").endswith("/worksheet")}
+    parts = {}
+    for sheet in workbook.findall(f"{{{spreadsheet}}}sheets/{{{spreadsheet}}}sheet"):
+        target = targets.get(sheet.get(f"{{{office}}}id"))
+        if not target:
+            raise DataError(f"worksheet relationship missing: {sheet.get('name')}")
+        parts[sheet.get("name")] = (target.lstrip("/") if target.startswith("/") else
+                                     posixpath.normpath(posixpath.join("xl", target)))
+    return parts
+
+
+def _trim_empty(row):
+    values = list(row)
+    while values and values[-1] is None:
+        values.pop()
+    return values
+
+
+def _verify_copied_source_sheets(staged, sources):
+    """A copied source worksheet remains intact; proposals belong on review tabs.
+
+    Totals can agree after detail rows are zeroed and a replacement is added.
+    Compare formulas and values at physical cells, streaming only sheets whose
+    OOXML differs. This is a review-copy handoff guard, not an accounting match.
+    """
+    excel_sources = [source for source in sources if Path(source["path"]).suffix.lower() in EXCEL]
+    if not excel_sources:
+        return 0
+    try:
+        import openpyxl
+    except ImportError as exc:
+        raise DataError("copied-sheet verification needs openpyxl") from exc
+    result_parts = _worksheet_parts(staged)
+    matched = set()
+    failures = {}
+    with ZipFile(staged) as result_archive, closing(
+            openpyxl.load_workbook(staged, read_only=True, data_only=False)) as result_book:
+        for source in excel_sources:
+            source_parts = _worksheet_parts(source["path"])
+            shared = set(source_parts) & set(result_parts) - {AUDIT_SHEET, CONTROL_SHEET, "fskill close"}
+            roles = {item["sheet"]: item.get("roles", []) for item in source.get("sheets", [])}
+            ordered = sorted(shared, key=lambda title: ("journal" not in roles.get(title, []), title))
+            if not ordered:
+                continue
+            with ZipFile(source["path"]) as source_archive, closing(
+                    openpyxl.load_workbook(source["path"], read_only=True, data_only=False)) as source_book:
+                for title in ordered:
+                    if title in matched:
+                        continue
+                    try:
+                        if source_archive.read(source_parts[title]) == result_archive.read(result_parts[title]):
+                            matched.add(title)
+                            continue
+                    except KeyError as exc:
+                        raise DataError(f"worksheet part missing for {title}") from exc
+                    left = source_book[title].iter_rows(values_only=True)
+                    right = result_book[title].iter_rows(values_only=True)
+                    mismatch = None
+                    for rownum, (before, after) in enumerate(itertools.zip_longest(left, right, fillvalue=()), 1):
+                        original, result = _trim_empty(before), _trim_empty(after)
+                        if original == result:
+                            continue
+                        for colnum, (a, b) in enumerate(itertools.zip_longest(original, result), 1):
+                            if a != b or (isinstance(a, bool) != isinstance(b, bool)):
+                                from openpyxl.utils import get_column_letter
+                                cell = f"{get_column_letter(colnum)}{rownum}"
+                                mismatch = cell
+                                break
+                        if mismatch:
+                            break
+                    if mismatch:
+                        failures.setdefault(title, (source["name"], mismatch))
+                    else:
+                        matched.add(title)
+    for title in failures:
+        if title in matched:
+            continue
+        source_name, cell = failures[title]
+        raise DataError(f"copied source sheet changed: {source_name} :: {title}!{cell}; "
+                        "keep source rows intact and place proposed journals on a review sheet")
+    return len(matched)
+
+
 def cmd_finish(a):
     run_path, run = _load_run(a.run)
     _sources_unchanged(run)
@@ -559,6 +658,7 @@ def cmd_finish(a):
     audit_count, metrics = _verify_workbook(staged, check_run["sources"], monthly)
     _verify_against_sources(a.verify, staged, check_run, metrics)
     _verify_result_structure(a.verify, staged, check_run)
+    copied_sheets = _verify_copied_source_sheets(staged, check_run["sources"])
     backup = out / "backup"
     final = out / ("HASIL-FSKILL" + staged.suffix.lower())
     temporary = out / (".publishing" + staged.suffix.lower())
@@ -614,5 +714,6 @@ def cmd_finish(a):
         if not any((out / INTERNAL).iterdir()):
             (out / INTERNAL).rmdir()
     print(f"Ready for review: {final}. {audit_count} audit row(s), {len(metrics)} source-tied control(s), "
-          f"{len(run['sources'])} verified source backup(s). Private work removed.")
+          f"{len(run['sources'])} verified source backup(s), {copied_sheets} copied source sheet(s) unchanged. "
+          "Private work removed.")
     return 0

@@ -39,7 +39,8 @@ class SkillFiles(unittest.TestCase):
     def test_commands_named_in_docs_exist(self):
         parser_commands = {"inventory", "balance", "tie", "negative", "dupes", "mask", "evidence", "scale",
                            "simulate", "calc", "integrity", "verify-report", "preflight", "find", "preview", "apply", "plan", "macros", "formulas",
-                           "update-check", "workflow-start", "workflow-match", "workflow-status", "workflow-finish",
+                           "update-check", "workflow-start", "workflow-match", "workflow-group-candidates",
+                           "workflow-status", "workflow-finish",
                            "month-start", "month-extend", "month-add", "month-scan", "month-import", "month-import-host",
                            "month-link-exact", "month-link-proposed", "month-status"}
         source = (SKILL / "checks" / "fcheck.py").read_text(encoding="utf-8")
