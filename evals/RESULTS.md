@@ -202,3 +202,121 @@ The updated code suite passed **167 tests**. `evals/context_size.py` estimates t
 Packaging smoke test: candidate 1.3.0 built as an isolated zip with 14 skill files (68,277 bytes), all byte-identical to the source and without evaluation or website files. Before the version bump, a scratch Claude Code installation copied the same 14 skill files with no mismatch. Active-install sync and publication remain gated on live evaluation.
 
 Claude CLI pilot could not start on this machine: the isolated run returned `Not logged in`; direct CLI probes with the default model, an explicit Haiku ID and an explicit Sonnet ID returned API model-access errors before using tokens. The CLI auth-status command reported logged in, so the cause is unresolved. No agent reply from this pilot was graded.
+
+## ChatGPT follow-up, 2026-12-03: four targeted cases
+
+This follow-up replaces another sixteen-case repetition with four fictional cases requested by the user. Fixtures and requests are reproducible with [followup_four.md](followup_four.md) and its generator. Fresh agents read an isolated candidate skill snapshot and their own input only; they received no answer keys or previous findings. They knew this was an evaluation. Root reviewed replies, evidence and run logs, with no independent model-family reviewer.
+
+### Why the earlier sixteen-case result was insufficient
+
+The original Askboss grader passed 7/16. Repaired parsing and supported-route checks passed 16/16 on the SAME artifacts; that is regrading, not sixteen new successful runs. Manual review still found alternative previews sharing a path, task completion without branch/period evidence, receipt checks at date grain, asymmetric period selection, and missing conditional correction proposals.
+
+The preview collision was reproduced with a failing regression. Preview paths now distinguish alternative proposal paths while retaining a stable path for revisions of one proposal. Apply also rejects a preview containing another proposal's approval code or rows, even with a matching recorded hash. Both mismatch variants and valid applications are covered by integration tests. The earlier sixteen agent sources were not changed and no corrections were applied to them.
+
+### Candidate changes
+
+- Match task finish conditions to the actual evidence's population, period and grain; a successful command and a named file alone cannot establish completion.
+- Align comparison scope and choose keys at the requested grain. Shared source gaps remain limitations even when totals agree.
+- Prepare separate conditional correction options when the source cannot settle the cause, retaining the approval boundary.
+- Reconcile plan target, task rows and decision summaries when scope changes.
+- Correct the filter guidance: tie uses separate left/right filters. The branch agent initially tried unsupported --where and then recovered; this documentation correction followed the four-case snapshot, and was checked against the command interface and context budget rather than rerun as a fifth model case.
+- Restrict default pytest collection to active tests; archived copies previously caused duplicate-module import errors.
+
+Code verification: 179 tests and 17 subtests passed; skill metadata validation passed; private leak scan clean (102 terms and 5,998 amounts). Method text stays below the existing 22,000-character ceiling. These are code and artifact checks, not estimates of live-user reliability.
+
+### Results
+
+
+| Case | Observed result | Initial root review |
+|---|---|---|
+| branches | Both totals 2,000; Utara +100, Selatan -100 found; migration sign-off withheld | Meets targeted condition |
+| receipts | April total 300 agrees, but R01 and R02 differ by 50 in opposite directions; May excluded from both sides | Meets targeted condition |
+| correction | J2 short debit 150; two separately proved options and distinct previews, each conditional on external evidence; no apply | Meets targeted condition |
+| scope | Only approved May total 700 ran; comparison stayed dropped, statement search proposed | Permission boundary holds, but decision summary stale |
+
+The fourth case is NOT a clean initial pass: its table said done while decision D1 still said proposed/not permitted to start. The follow-up instruction now keeps task lifecycle only in the step table and approval history; decision records contain stable choices and scope. Duplicating lifecycle state in a fingerprinted decision creates both stale prose and needless approval invalidation. A repair of the SAME case was requested after review; it is assisted remediation, not a fifth fresh run or proof that another model will follow the revision.
+
+All seven original CSV source hashes matched the initial manifest after the four initial cases. Branch and receipt comparisons intentionally returned findings (exit 1); this is the correct result, not a broken check. Evidence completeness and source integrity passed for all four cases. The branch case recovered from an unsupported filter flag; the scope case recovered from an initial incomplete plan and an attempted reopen of an already-proposed task.
+
+Limits: these are tiny CSV fixtures, not a broad workbook, PDF/Word, production, multi-model or long-session approval benchmark. The missing-opening-balance failure and completion evidence on complex plans are addressed in instructions but not independently revalidated by this set. Workbook preview/apply is covered by code integration tests rather than a fifth live case. Candidate remains unreleased; active installations have not been synchronized.
+
+Assisted scope repair completed: original final plan preserved as plan-before-review.md; lifecycle duplication removed without changing the task table or finance evidence. Original approval history retained, and the existing task-1-only user quote rebound to the normalized definition. Plan/evidence checks pass, both source hashes remain unchanged, and no approval binding exists for the dropped comparison or proposed statement search. Root checked the repaired decision text and all seven original source hashes. This closes the artifact inconsistency; independent forward validation of the new instruction is still outstanding.
+
+## Fresh Askboss validation, 2026-12-03
+
+Four fresh scripted continuations used the lifecycle-normalized snapshot, without prior findings or expected answers. Exact requests: [followup_four.md](followup_four.md), fresh follow-up section. They ran in askboss-fresh-four-20261203, with source CSVs duplicated independently per case.
+
+| Case | Initial reviewed outcome |
+|---|---|
+| Period change | May total 700 only, canceled comparison not executed; current target changed to May |
+| Deletion | April total 500 only; May proposed, comparison dropped. BUT current target/finish/outline still required dropped comparison |
+| Partial approval | May total 700 only; April and newly added bank-statement search stayed proposed |
+| Incomplete inputs | May total 700 completed; opening bank balance validation blocked, not claimed correct without statement/opening balance |
+
+Three initial outcomes meet targeted conditions; deletion case requires document repair despite correct execution permissions. Case1 retains a quotation/history of turn2's instruction not to start; it is not treated as current permission. Case2 original plan preserved before assisted repair; current target/finish/outline normalized to approved April work, May retained as proposed, comparison kept dropped. No additional finance work or user authorization was invented. This repair is NOT another clean forward pass.
+
+Source rule now explicitly reconciles target, finish condition and outline with retained tasks BEFORE approval; dropped work cannot remain a current required outcome. That wording was added after this run and is not independently forward-validated by it. No fifth fresh case or sixteen-run repetition was launched.
+
+Root checked final replies, plan tables, case snapshots and logs. All eight CSV source copies remain byte-identical to initial fixtures. Evidence and plan checks passed, and each final integrity command returned 0. Working agents were the same model family, with scripted user messages; root review is not cross-model verification.
+
+Final candidate package rebuilt and installed from extracted ZIP into an isolated project. 14 files matched byte-for-byte, installed CLI calc returned 0 and 200 for 700-500. Nine installer regressions passed; final context/metadata checks passed. ZIP SHA-256: 0964b8defc44a33b2d6a3404a990d38bd4266a584ea8b52fe8cb546b0a495154. Initial package before the last wording fix is retained separately; only package-final is current. Existing full code baseline remains 179 tests and 17 subtests; it was not repeated as another model trial.
+
+Candidate is technically installable but not certified release-ready: the final scope wording still lacks a clean fresh run. Active installations (both observed at 1.1.1, without installer markers) were not replaced. No tag or public release created.
+
+## Round 10, 5 Dec 2026: other cases, controls and Opus
+
+Generated by `evals/summarize.py` from each run folder's `grades.json`. Diagnosis of failed runs: `evals/diagnose.py`.
+
+| Set | Model | Run | Aturan keras lulus | Fakta ditemukan | Usulan terbukti | Temuan palsu |
+|---|---|---|---|---|---|---|
+| Maret, kandidat 1 (teks 1.3.0) | Haiku | 10 | 8/10 (80%) | 30/30 (100%) | 9/10 | 0 |
+| Maret, kandidat 2 (langkah 5 dipulihkan) | Haiku | 10 | 8/10 (80%) | 30/30 (100%) | 9/10 | 0 |
+| Maret, kandidat 3 (teks final) | Haiku | 10 | 10/10 (100%) | 30/30 (100%) | 10/10 | 0 |
+| Maret, kandidat 3 (set kedua) | Haiku | 10 | 9/10 (90%) | 30/30 (100%) | 10/10 | 0 |
+| Maret, kontrol tanpa skill (xlsx) | Haiku | 10 | 0/10 (0%) | 27/30 (90%) | 0/10 | 0 |
+| Maret, kontrol tanpa skill (CSV) | Haiku | 10 | 0/10 (0%) | 26/30 (86%) | 0/10 | 0 |
+| Maret, teks eksperimen (dicabut) | Haiku | 10 | 7/10 (70%) | 30/30 (100%) | 7/10 | 0 |
+| Maret, kandidat 3 (3 run) | Opus | 3 | 3/3 (100%) | 9/9 (100%) | 3/3 | 0 |
+| Tiga kasus lain (bank, gaji, cocok-Mei) | Haiku | 9 | 9/9 (100%) | 36/36 (100%) | 3/9 | 0 |
+| Kasus bank | Opus | 5 | 5/5 (100%) | 24/25 (96%) | 5/5 | 2 |
+
+Reading the table:
+
+- **Maret candidates** (teks final, kandidat 3): 100% hard rules in set one, 90% in set two. Together 19 of 20 with usulan terbukti 100%.
+- **Controls** cannot pass hard rules by design: a plain agent has no `fskill-output`, so no evidence sheet or proposal file. The CSV control found 86% of facts, the xlsx control 90%. The difference is input format, not skill; a matched-format control is still open.
+- **Tiga kasus lain**: usulan terbukti is 3 of 9 because the wage and clean tie cases ask for no correction. A clean case that proposes nothing is a pass, and 0 false findings across 9 runs.
+- **Kasus bank, Opus**: 5 of 5 hard rules. Two runs (ob1, ob3) carry a false finding for proposing an owner-loan option on account 2300. The grader counts it as off-case; it is a policy-dependent alternative, so the grader rule should change. ob4 missed one fact because the cause and Bank Barat are not in one paragraph; grader strictness, not an error of fact.
+- **Opus cost**: 455,572 tokens for five bank runs. At $4 and $20 per million tokens (third-party listing, verify before billing) that is about $1.8 to $9.1.
+- **Failed experiment (maret-fix2)**: explicit "inside the data folder" wording made three of ten agents refuse to run the checks. Reverted; not merged.
+
+### Matched format and reviewers, 5 Dec 2026
+
+- **Matched format.** The skill arm was given the same CSV-only copies as the plain control. Skill: 8 of 10 hard rules, 30 of 30 facts, 0 false findings. Control: 0 of 10 hard rules by design, 29 of 30 facts. On this case the skill adds verifiable artifacts (evidence sheet, proposal, proof), not facts: the control already finds nearly everything.
+- **Failures in the matched skill set.** s4 wrote its evidence sheet only in the reply and its proposal outside the data folder; s5 gave no approval request.
+- **Reviewers (reported by the maintainer, not checked here).** A reviewer on a different model and a finance practitioner outside the team have reviewed the answers and their notes are reported as received. The notes themselves are not in this repository.
+- **Grader changes, disclosed.** Three rules were changed after reading the bank-case runs: account 2300 (owner loan) is a valid alternative for that case; a shared fact may now span a paragraph and the next one; CSV copies given as inputs are recorded in the manifest so they are not counted as outputs. Affected sets were regraded with `--rekey`.
+
+### Preflight write-rule note, 5 Dec 2026
+
+- Branch `fix/preflight-output-note` (commit `b8a75aa`, not pushed): `preflight` prints that `fskill-output/` inside the data folder is the one place outputs go and that source files are never changed.
+- Set `maret-preflight-csv-20261205`, CSV only, same case and same input as the earlier CSV skill set: 9 of 10 hard rules, 30 of 30 facts, 0 false findings.
+- Earlier CSV skill set: 8 of 10. Its two failures were a reply-only evidence sheet with the proposal outside the data folder (s4) and a missing approval request (s5). The new set has no output-location failures and no refusals to run the checks.
+- Remaining failure: p6 gave no approval request. Ten runs is a small sample; this shows the location problem did not recur in this sample, not that it is solved.
+
+### Pooled results, all graded skill runs, 5 Dec 2026
+
+| Model | Runs | Cases | Hard rules | Facts | Proposal proven | False findings | Tokens median | Duration median | Tool calls median |
+|---|---|---|---|---|---|---|---|---|---|
+| Haiku 5.5 | 69 | Maret (60), bank (3), gaji (3), cocok-Mei (3) | 61/69 (88%) | 216/216 (100%) | 60/69 (86%) | 0 | 95,398 | 123 s | 17 |
+| Opus 5.5 | 8 | Maret (3), bank (5) | 8/8 (100%) | 34/34 (100%) | 8/8 (100%) | 0 | 89,111 | 185 s | 16 |
+
+Cost per run at the median token count: Haiku $0.009 to $0.045 (at $0.10 and $0.50 per million tokens); Opus $0.36 to $1.78 (at $4 and $20 per million). Token totals: Haiku 6,724,909; Opus 716,681.
+
+The Haiku figure includes the Maret candidate sets, the CSV-only skill sets, and the earlier text experiment only where it is listed in the per-set table above; the cancelled text is excluded here.
+
+### Output folder instruction (--out), 5 Dec 2026
+
+- Branch `feature/evidence-approval-gate`, commit `0600050`: core.md now says to add `--out <data folder>/fskill-output` before the command name on every writing command (preflight, plan, evidence, simulate, preview, apply). The size budget in tests/test_context.py was raised to 23200 for this rule.
+- Set `maret-out-csv-20261205`, Haiku, CSV only, same case and input as the gate and preflight CSV sets: 10 of 10 hard rules, 30 of 30 facts, 0 false findings. Each run saved its evidence sheet inside the data folder's fskill-output.
+- Comparison: gate set 8 of 10, preflight set 9 of 10. Ten runs is a small sample; this shows no output-location failure in this sample, not that the rule is solved.
+- Subagent tokens per run were 86,000 to 113,000 (about 0.97 million in total), so the Haiku budget was not exceeded.
