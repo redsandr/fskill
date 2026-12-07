@@ -14,21 +14,21 @@ fskill 2.0 investigates accounting discrepancies in Excel and CSV files. Its evi
 
 Each animation follows one job through two tools and ends with what the team keeps. The other tools are drawn as plain panels, not copies of their interfaces, and only with capabilities their documentation describes. The cases and amounts are the ones used by the other demos. Text in the animations is in Bahasa Indonesia; render them with `python tools/demos/alternatif.py`, or `python tools/demos/alternatif.py en <folder>` for English.
 
-**Claude for Excel explains the open workbook; fskill traces its figures to the other files.**
+**Claude for Excel explains the workbook. fskill checks the numbers against other files.**
 
-![Claude for Excel links a recap total to cell C5 and finds the formula intact. fskill ties the old and new workbooks, finds the 14 February sale missing at row 90 of the daily sheet, and builds a preview with no differences. The team keeps the evidence sheet, the preview and the approval code.](../assets/demo-alt-claude-excel.gif)
+![Claude for Excel explains where the South total comes from. fskill compares the old and new workbooks, finds the missing 14 February sale on row 90, and prepares a fix. The team keeps a short report, a fixed copy and an approval code.](../assets/demo-alt-claude-excel.gif)
 
-**Copilot builds the summary with Excel's own features; fskill checks its figures before it goes out.**
+**Copilot builds the summary in Excel. fskill checks the numbers before it goes out.**
 
-![Copilot builds a PivotTable and chart of sales by branch. fskill ties the pivot to the daily sheet, finds that row 90 sits outside the pivot's data range, and the evidence sheet passes its check. After the range is fixed, tie finds no differences.](../assets/demo-alt-copilot.gif)
+![Copilot builds a table and chart of sales by branch. fskill matches it with the daily data and finds row 90 was left out. After the fix, every number has a source.](../assets/demo-alt-copilot.gif)
 
-**fskill finds and proves the difference; the Finance & Accounting plugin prepares the workpapers.**
+**fskill finds and proves the difference. The Finance & Accounting plugin prepares the paperwork.**
 
-![fskill ties the bank statement to the ledger and finds a transfer booked twice and an unbooked bank fee. The plugin's reconciliation and journal-entry commands prepare the workpaper and journals for professional review; the journals are tested with fskill simulate before the operator applies the preview.](../assets/demo-alt-finance-plugin.gif)
+![fskill matches the bank statement with the ledger and finds a transfer recorded twice and a bank fee not recorded. The plugin prepares the reconciliation and draft entries. fskill tests the entries before a person approves and applies them.](../assets/demo-alt-finance-plugin.gif)
 
-**Power Query tidies the recurring exports; fskill traces each difference back to the original file.**
+**Power Query tidies the monthly exports. fskill finds each difference in the original file.**
 
-![Power Query combines the branch petty cash logs and keeps the source file and row as columns. fskill ties the combined table to the ledger, finds receipt KK-017 at row 18 of the original file, and tests the journal. Next month the query is refreshed and the same checks run.](../assets/demo-alt-power-query.gif)
+![Power Query combines the branch petty cash logs and keeps the original file and row. fskill matches them with the ledger, finds receipt KK-017 on row 18 of the original file, and tests the fix. Next month: refresh, then check again.](../assets/demo-alt-power-query.gif)
 
 ## How they fit together
 
