@@ -86,6 +86,11 @@ def run_case(specification):
         expected.write_text(json.dumps({"sources": [
             {"id": slot, "owner": "Fictional division", "entities": [specification["entity"]]}
             for slot in originals
+        ], "workstreams": [
+            {"id": "reconcile", "sources": [specification["left"]["slot"], specification["right"]["slot"]],
+             "entities": [specification["entity"]]},
+            {"id": "host_review", "sources": [specification["host"]["slot"]],
+             "entities": [specification["entity"]], "depends_on": ["reconcile"]}
         ]}), encoding="utf-8")
 
         calls = []
@@ -145,9 +150,13 @@ def run_case(specification):
         for side in ("left", "right"):
             source = sources[specification[side]["slot"]]
             audit.append([source["name"], "mapped", "source rows traced", "measured", source["id"]])
-        source = sources[host_slot]
-        audit.append([source["name"], "extracted", "source text needs independent review",
-                      "open", f"{source['id']} {specification['host']['locator']}"])
+        host_source = sources[host_slot]
+        audit.append([host_source["name"], "extracted", "source text needs independent review",
+                      "open", f"{host_source['id']} {specification['host']['locator']}"])
+        audit.append([sources[specification["left"]["slot"]]["name"], "close", "source-backed reconciliation",
+                      "measured", f"reconcile:{specification['entity']}"])
+        audit.append([host_source["name"], "close", "host evidence needs source review",
+                      "open", f"host_review:{specification['entity']}"])
         control = book.create_sheet("fskill control")
         control.append(["Metric", "Expected", "Actual", "Difference", "Source"])
         checks = []
@@ -159,6 +168,16 @@ def run_case(specification):
             checks.append({"metric": metric, "source": source["path"], "sheet": item["sheet"],
                            "value": item["amount"], "where": [], "result_sheet": "Result",
                            "result_value": "Amount", "result_where": []})
+        close = book.create_sheet("fskill close")
+        close.append(["Workstream", "Entity", "Status", "Source Versions", "Control Metrics",
+                      "Result Sheet", "Result Cell", "Open Decision"])
+        left_id = sources[specification["left"]["slot"]]["id"]
+        right_id = sources[specification["right"]["slot"]]["id"]
+        close.append(["reconcile", specification["entity"], "ready", f"{left_id}; {right_id}",
+                      f"{specification['left']['slot']} total; {specification['right']['slot']} total",
+                      "Result", "B2", ""])
+        close.append(["host_review", specification["entity"], "open", host_source["id"], "", "", "",
+                      "Check the original document text"])
         staged = run.parent / "draft.xlsx"
         book.save(staged)
         book.close()
@@ -179,6 +198,7 @@ def run_case(specification):
                 "cli_output_characters": sum(item["characters"] for item in calls),
                 "largest_call_characters": max(item["characters"] for item in calls),
                 "exact_links": 2, "open_host_facts": 1, "numeric_controls": len(checks),
+                "close_workstreams": 2,
                 "published_workbooks": 1, "source_backups": 3}
 
 

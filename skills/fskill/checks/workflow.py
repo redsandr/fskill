@@ -393,7 +393,7 @@ def cmd_status(a):
     return 0
 
 
-def _verify_workbook(path, sources):
+def _verify_workbook(path, sources, monthly=None):
     with closing(_open_workbook(path)) as wb:
         if AUDIT_SHEET not in wb or CONTROL_SHEET not in wb:
             raise DataError(f"result needs '{AUDIT_SHEET}' and '{CONTROL_SHEET}' sheets")
@@ -435,6 +435,10 @@ def _verify_workbook(path, sources):
                                "source": str(row[4]), "row": rownum}
         if not metrics:
             raise DataError("control sheet has no measured totals")
+        if monthly:
+            from monthly import check_workstreams
+            run_path, run, verification = monthly
+            check_workstreams(run_path, run, verification, metrics, wb)
     return audit_count, metrics
 
 
@@ -461,6 +465,10 @@ def _verify_against_sources(path, staged, run, metrics):
         src = str(Path(check["source"]).resolve())
         if src not in source_paths:
             raise DataError(f"verification source is not in this run: {src}")
+        if "source_id" in check and not any(
+                source.get("id") == check["source_id"] and source["path"] == src
+                for source in run["sources"]):
+            raise DataError(f"verification source_id differs from source file for {metric}")
         if Path(src).name not in metrics[metric]["source"]:
             raise DataError(f"control source differs from verification source for {metric}")
         if check["result_sheet"] in (AUDIT_SHEET, CONTROL_SHEET):
@@ -492,7 +500,8 @@ def cmd_finish(a):
         check_ready_for_handoff(run_path, run, staged, a.verify)
         check_run = {**run, "sources": _active(run)}
         monthly_trace = trace_files(run_path, run, a.verify)
-    audit_count, metrics = _verify_workbook(staged, check_run["sources"])
+    monthly = (run_path, run, a.verify) if run.get("monthly") else None
+    audit_count, metrics = _verify_workbook(staged, check_run["sources"], monthly)
     _verify_against_sources(a.verify, staged, check_run, metrics)
     backup = out / "backup"
     final = out / ("HASIL-FSKILL" + staged.suffix.lower())

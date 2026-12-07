@@ -13,7 +13,7 @@ import shutil
 import sqlite3
 import tempfile
 import uuid
-from contextlib import closing
+from contextlib import closing, nullcontext
 from decimal import Decimal
 from pathlib import Path
 
@@ -40,13 +40,19 @@ def _month(path):
     return run_path, run
 
 
-def _requirements(path):
+def _requirement_document(path):
     try:
         raw = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise DataError("requirements must be a readable JSON file") from exc
-    items = raw.get("sources") if isinstance(raw, dict) else None
-    if not isinstance(items, list) or not items:
+    if not isinstance(raw, dict):
+        raise DataError("requirements must be a JSON object")
+    return raw
+
+
+def _requirements(raw, allow_empty=False):
+    items = raw.get("sources", [])
+    if not isinstance(items, list) or (not items and not allow_empty):
         raise DataError("requirements need a nonempty sources list")
     seen, result = set(), []
     for item in items:
@@ -74,6 +80,75 @@ def _requirements(path):
     return result
 
 
+def _workstreams(raw, sources, prior=()):
+    items = raw.get("workstreams", [])
+    if not isinstance(items, list):
+        raise DataError("workstreams must be a list")
+    slots = {item["id"]: item for item in sources}
+    known = {item["id"] for item in prior}
+    result = []
+    for item in items:
+        if not isinstance(item, dict) or not SLOT_ID.fullmatch(str(item.get("id", ""))):
+            raise DataError("each workstream needs a short lowercase id")
+        name = item["id"]
+        if name in known:
+            raise DataError(f"repeated workstream: {name}")
+        known.add(name)
+        source_slots = item.get("sources")
+        dependencies = item.get("depends_on", [])
+        entities = item.get("entities", [])
+        if (not isinstance(source_slots, list) or not source_slots or
+                any(not isinstance(slot, str) for slot in source_slots) or
+                len(source_slots) != len(set(map(str, source_slots))) or
+                any(slot not in slots for slot in source_slots)):
+            raise DataError(f"workstream {name} needs distinct known source types")
+        if (not isinstance(dependencies, list) or
+                any(not isinstance(dep, str) or not SLOT_ID.fullmatch(dep) for dep in dependencies) or
+                len(dependencies) != len(set(dependencies))):
+            raise DataError(f"workstream {name} has invalid dependencies")
+        if (not isinstance(entities, list) or
+                any(not isinstance(entity, str) or not entity.strip() for entity in entities)):
+            raise DataError(f"workstream {name} has invalid entities")
+        entities = [entity.strip() for entity in entities]
+        if len(entities) != len(set(entities)):
+            raise DataError(f"workstream {name} has repeated entities")
+        if not isinstance(item.get("required", True), bool):
+            raise DataError(f"workstream {name} required must be true or false")
+        for entity in entities:
+            for slot in source_slots:
+                scope = slots[slot]["entities"]
+                if scope and entity not in scope:
+                    raise DataError(f"workstream {name} cannot use {slot} for {entity}")
+        result.append({"id": name, "label": str(item.get("label") or name),
+                       "sources": source_slots, "depends_on": dependencies,
+                       "entities": entities, "required": item.get("required", True)})
+    graph = {item["id"]: item for item in [*prior, *result]}
+    visiting, visited = set(), set()
+
+    def visit(name):
+        if name in visiting:
+            raise DataError(f"workstream dependency cycle at {name}")
+        if name in visited:
+            return
+        visiting.add(name)
+        for dep in graph[name]["depends_on"]:
+            if dep not in graph:
+                raise DataError(f"workstream {name} depends on unknown {dep}")
+            visit(dep)
+        visiting.remove(name)
+        visited.add(name)
+
+    for name in graph:
+        visit(name)
+    for item in graph.values():
+        for entity in item["entities"]:
+            for dep in item["depends_on"]:
+                scope = graph[dep]["entities"]
+                if scope and entity not in scope:
+                    raise DataError(f"workstream {item['id']} cannot depend on {dep} for {entity}")
+    return result
+
+
 def cmd_start(a):
     data = Path(a.data_folder).resolve()
     if not data.is_dir():
@@ -82,7 +157,9 @@ def cmd_start(a):
         raise DataError("period must be YYYY-MM")
     if not a.goal.strip():
         raise DataError("describe the result with --goal")
-    requirements = _requirements(a.requirements)
+    document = _requirement_document(a.requirements)
+    requirements = _requirements(document)
+    workstreams = _workstreams(document, requirements)
     out = Path(a.out).resolve() if a.out else data / "fskill-output"
     if out == data:
         raise DataError("output must be separate from the input folder")
@@ -99,6 +176,7 @@ def cmd_start(a):
         run = {"schema": 1, "id": run_id, "goal": a.goal.strip(), "input": str(data),
                "output": str(out), "period": a.period, "created": dt.datetime.now().isoformat(timespec="seconds"),
                "sources": [], "matches": [], "monthly": {"requirements": requirements,
+               "workstreams": workstreams,
                "requirement_files": [{"file": "requirements.json",
                                       "sha256": digest(run_dir / "requirements.json")}], "imports": {},
                "links": [], "exceptions": [], "events": []}}
@@ -109,7 +187,8 @@ def cmd_start(a):
         raise
     files = [p for p in data.rglob("*") if p.is_file() and not p.name.startswith("~$")
              and "fskill-output" not in p.relative_to(data).parts and not _inside(p, out)]
-    print(f"Month {a.period}: {len(requirements)} expected source type(s), {len(files)} incoming file(s). Work record: {run_path}")
+    print(f"Month {a.period}: {len(requirements)} expected source type(s), "
+          f"{len(workstreams)} workstream(s), {len(files)} incoming file(s). Work record: {run_path}")
     for item in requirements[:8]:
         scope = ", ".join(item["entities"][:4]) if item["entities"] else "all entities"
         print(f"  {item['id']}: {item['owner']} | {scope} | {'required' if item['required'] else 'optional'}")
@@ -121,11 +200,16 @@ def cmd_start(a):
 def cmd_extend(a):
     """Add newly identified source types without weakening earlier coverage."""
     run_path, run = _month(a.run)
-    additions = _requirements(a.requirements)
+    document = _requirement_document(a.requirements)
+    additions = _requirements(document, allow_empty=True)
     known = {item["id"] for item in run["monthly"]["requirements"]}
     repeated = known & {item["id"] for item in additions}
     if repeated:
         raise DataError("source requirement already exists: " + ", ".join(sorted(repeated)))
+    workstreams = _workstreams(document, [*run["monthly"]["requirements"], *additions],
+                               run["monthly"].get("workstreams", []))
+    if not additions and not workstreams:
+        raise DataError("month-extend needs new sources or workstreams")
     version = len(run["monthly"]["requirement_files"]) + 1
     name = f"requirements-{version}.json"
     source = Path(a.requirements).resolve()
@@ -135,12 +219,14 @@ def cmd_extend(a):
         target.unlink(missing_ok=True)
         raise DataError("requirements snapshot differs from requested additions")
     run["monthly"]["requirements"].extend(additions)
+    run["monthly"].setdefault("workstreams", []).extend(workstreams)
     run["monthly"]["requirement_files"].append({"file": name, "sha256": digest(target)})
     run["monthly"]["events"].append({"action": "requirements_extended", "file": name,
-                                      "slots": [item["id"] for item in additions]})
+                                      "slots": [item["id"] for item in additions],
+                                      "workstreams": [item["id"] for item in workstreams]})
     _save(run_path, run)
-    print(f"Added {len(additions)} source requirement(s); total {len(run['monthly']['requirements'])}. "
-          f"Earlier requirements remain in force.")
+    print(f"Added {len(additions)} source requirement(s), {len(workstreams)} workstream(s); "
+          f"total {len(run['monthly']['requirements'])} sources. Earlier requirements remain in force.")
     return 0
 
 
@@ -596,6 +682,15 @@ def _coverage(run):
                      (not entity or s["entity"] == entity)]
             if not found:
                 missing.append(f"{requirement['id']}:{entity or 'all'}")
+    missing_workstreams = []
+    for workstream in run["monthly"].get("workstreams", []):
+        if not workstream["required"]:
+            continue
+        for entity in workstream["entities"] or [""]:
+            for slot in workstream["sources"]:
+                if not any(source["slot"] == slot and
+                           (not entity or source["entity"] in ("", entity)) for source in active):
+                    missing_workstreams.append(f"{workstream['id']}:{entity or 'all'} <- {slot}")
     unimported = []
     for source in active:
         requirement = next(r for r in run["monthly"]["requirements"] if r["id"] == source["slot"])
@@ -610,7 +705,8 @@ def _coverage(run):
                 for newer in run["monthly"]["links"]):
             stale.append(link["file"])
     open_sources = [s["id"] for s in active if run["monthly"]["imports"].get(s["id"], {}).get("open", 0)]
-    return {"missing": missing, "unimported": unimported, "stale_links": stale,
+    return {"missing": missing, "missing_workstreams": missing_workstreams,
+            "unimported": unimported, "stale_links": stale,
             "changed_origins": _origin_changes(run),
             "open_sources": open_sources, "active": len(active)}
 
@@ -620,19 +716,25 @@ def cmd_status(a):
     coverage = _coverage(run)
     print(f"Month {run['period']}: {coverage['active']} active source(s), "
           f"{len(run['monthly']['imports'])} import(s), {len(run['monthly']['links'])} link pass(es)")
-    for label in ("missing", "unimported", "stale_links", "changed_origins", "open_sources"):
+    for label in ("missing", "missing_workstreams", "unimported", "stale_links",
+                  "changed_origins", "open_sources"):
         items = coverage[label]
         print(f"  {label}: {len(items)}" + (" | " + ", ".join(items[:5]) if items else ""))
+    workstreams = run["monthly"].get("workstreams", [])
+    if workstreams:
+        expected = sum(len(item["entities"] or [""]) for item in workstreams if item["required"])
+        print(f"  close_workstreams: {expected} required entity/workstream result(s) to account for")
     print(f"  work record: {run_path}")
     return 1 if any(coverage[label] for label in
-                    ("missing", "unimported", "stale_links", "changed_origins", "open_sources")) else 0
+                    ("missing", "missing_workstreams", "unimported", "stale_links",
+                     "changed_origins", "open_sources")) else 0
 
 
 def check_ready_for_handoff(run_path, run, staged, verification):
     """Block missing coverage and require visible audit of unresolved evidence."""
     coverage = _coverage(run)
     coverage["changed_origins"] = _origin_changes(run, full=True)
-    for label in ("missing", "unimported", "stale_links", "changed_origins"):
+    for label in ("missing", "missing_workstreams", "unimported", "stale_links", "changed_origins"):
         if coverage[label]:
             raise DataError(f"month has {label}: {', '.join(coverage[label][:5])}")
     if not _active(run):
@@ -676,6 +778,123 @@ def check_ready_for_handoff(run_path, run, staged, verification):
     return coverage
 
 
+def _separated(value):
+    return [part.strip() for part in str(value or "").split(";") if part.strip()]
+
+
+def check_workstreams(run_path, run, verification, metrics, book):
+    """Bind each required close activity to live sources, controls and a result cell."""
+    workstreams = run["monthly"].get("workstreams", [])
+    if not workstreams:
+        return
+    verification_path = _inside_run(verification, run_path)
+    checks = json.loads(verification_path.read_text(encoding="utf-8"))["checks"]
+    source_by_path = {}
+    for source in _active(run):
+        source_by_path.setdefault(source["path"], set()).add(source["id"])
+    metric_source = {}
+    for check in checks:
+        if (not isinstance(check, dict) or not str(check.get("metric", "")).strip() or
+                not isinstance(check.get("source"), str)):
+            raise DataError("close workstream verification needs metric and source path")
+        metric = str(check["metric"])
+        matches = source_by_path.get(str(Path(check["source"]).resolve()), set())
+        declared = check.get("source_id")
+        if declared is not None and declared not in matches:
+            raise DataError(f"control {metric} names a source version outside its file")
+        if declared is None and len(matches) != 1:
+            raise DataError(f"control {metric} needs source_id to distinguish source versions")
+        metric_source[metric] = declared or next(iter(matches))
+    expected_rows = {(item["id"], entity): item for item in workstreams
+                     for entity in (item["entities"] or [""])}
+    with nullcontext(book):
+        if "fskill close" not in book:
+            raise DataError("month with workstreams needs a 'fskill close' sheet")
+        sheet = book["fskill close"]
+        header = ("Workstream", "Entity", "Status", "Source Versions", "Control Metrics",
+                  "Result Sheet", "Result Cell", "Open Decision")
+        rows = sheet.iter_rows(values_only=True)
+        if tuple(next(rows, ())[:8]) != header:
+            raise DataError("fskill close needs the standard eight columns")
+        audit_rows = list(book["fskill audit"].iter_rows(values_only=True))[1:]
+        completed = {}
+        for row in rows:
+            if not any(value is not None for value in row):
+                continue
+            values = list(row[:8]) + [None] * max(0, 8 - len(row))
+            name, entity, status, source_values, metric_values, result_sheet, result_cell, decision = values
+            key = (str(name or "").strip(), str(entity or "").strip())
+            if key not in expected_rows or key in completed:
+                raise DataError(f"unknown or repeated close workstream: {key[0]}:{key[1]}")
+            workstream = expected_rows[key]
+            if status not in ("ready", "open"):
+                raise DataError(f"close workstream {key[0]}:{key[1]} needs status ready or open")
+            sources = {source["id"]: source for source in _active(run)
+                       if source["slot"] in workstream["sources"] and
+                       (not key[1] or source["entity"] in ("", key[1]))}
+            for slot in workstream["sources"]:
+                if not any(source["slot"] == slot for source in sources.values()):
+                    raise DataError(f"close workstream {key[0]}:{key[1]} lacks {slot} source")
+            listed_sources = _separated(source_values)
+            if len(listed_sources) != len(set(listed_sources)) or set(listed_sources) != set(sources):
+                raise DataError(f"close workstream {key[0]}:{key[1]} has stale or missing source versions")
+            listed_metrics = _separated(metric_values)
+            if len(listed_metrics) != len(set(listed_metrics)) or any(
+                    metric not in metrics or metric_source.get(metric) not in sources
+                    for metric in listed_metrics):
+                raise DataError(f"close workstream {key[0]}:{key[1]} has invalid control metrics")
+            for source in sources.values():
+                if run["monthly"]["imports"].get(source["id"], {}).get("mode") == "table":
+                    mapping = run_path.parent / run["monthly"]["imports"][source["id"]]["mapping_file"]
+                    if json.loads(mapping.read_text(encoding="utf-8")).get("numeric") and not any(
+                            metric_source.get(metric) == source["id"] for metric in listed_metrics):
+                        raise DataError(f"close workstream {key[0]}:{key[1]} lacks a control for {source['id']}")
+            audit_ref = f"{key[0]}:{key[1]}" if key[1] else key[0]
+            audit = [row for row in audit_rows if audit_ref in _separated(row[4] if len(row) > 4 else None)]
+            if not audit:
+                raise DataError(f"close workstream {key[0]}:{key[1]} is missing from audit")
+            if status == "open":
+                if not str(decision or "").strip() or not any(
+                        any(word in str(item[3]).casefold() for word in
+                            ("open", "review", "terbuka", "menunggu")) for item in audit):
+                    raise DataError(f"open close workstream {key[0]}:{key[1]} needs an audit and decision")
+            else:
+                if str(decision or "").strip():
+                    raise DataError(f"ready close workstream {key[0]}:{key[1]} still has an open decision")
+                if any(run["monthly"]["imports"].get(source["id"], {}).get("open", 0) or
+                       (Path(source["path"]).suffix.lower() in HOST_FORMATS and
+                        source["id"] not in run["monthly"]["imports"])
+                       for source in sources.values()):
+                    raise DataError(f"close workstream {key[0]}:{key[1]} has unverified source facts")
+                normalized_cell = result_cell.upper() if isinstance(result_cell, str) else ""
+                coordinate = re.fullmatch(r"([A-Z]{1,3})([1-9]\d{0,6})", normalized_cell)
+                column = 0
+                if coordinate:
+                    for letter in coordinate.group(1):
+                        column = column * 26 + ord(letter) - ord("A") + 1
+                if (not isinstance(result_sheet, str) or result_sheet not in book or
+                        result_sheet in ("fskill audit", "fskill control", "fskill close") or
+                        not isinstance(result_cell, str) or
+                        not coordinate or column > 16384 or int(coordinate.group(2)) > 1048576 or
+                        book[result_sheet][normalized_cell].value is None):
+                    raise DataError(f"ready close workstream {key[0]}:{key[1]} lacks a result cell")
+            completed[key] = status
+        for key, item in expected_rows.items():
+            if item["required"] and key not in completed:
+                raise DataError(f"required close workstream missing from result: {key[0]}:{key[1]}")
+        by_id = {item["id"]: item for item in workstreams}
+        for (name, entity), status in completed.items():
+            if status != "ready":
+                continue
+            for dependency in by_id[name]["depends_on"]:
+                dep = by_id[dependency]
+                dep_keys = ([(dependency, entity)] if entity in dep["entities"] else
+                            [(dependency, part) for part in dep["entities"]] if dep["entities"] else
+                            [(dependency, "")])
+                if any(completed.get(dep_key) != "ready" for dep_key in dep_keys):
+                    raise DataError(f"ready close workstream {name}:{entity} depends on open {dependency}")
+
+
 def _check_numeric_coverage(run_path, run, verification):
     """Every imported numeric population needs a matching source selection."""
     path = _inside_run(verification, run_path)
@@ -698,6 +917,7 @@ def _check_numeric_coverage(run_path, run, verification):
                          mapping["columns"][field], mapping.get("where", []),
                          mapping.get("header_row"), mapping.get("decimal", "auto"))
             if not any(isinstance(check, dict) and
+                       check.get("source_id", source["id"]) == source["id"] and
                        (str(Path(check.get("source", "")).resolve()), check.get("sheet"),
                         check.get("value"), check.get("where"), check.get("header_row"),
                         check.get("decimal", "auto")) == selection for check in checks):

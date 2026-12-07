@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add source-backed close workstreams to the month-long route. A private monthly configuration declares source types, entity scope and dependencies; the result workbook accounts for every required workstream in `fskill close`. Handoff now rejects missing work, stale source versions, unrelated controls, empty result cells and downstream work marked ready while a prerequisite is open. Company account and posting policies stay outside the shared engine.
 - Add a conditional month-long close route: expected-source coverage by entity (including mid-month additions), immutable versions for arriving files, configurable CSV/Excel mappings, host-read PDF/Word facts with page or paragraph references, disk-indexed exact links and source-backed proposed links, and a guarded one-workbook handoff with month traces in backup. Two fictional local mechanics trials and a 20,000-fact link stress trial are documented; agent and accountant trials are still required for accuracy and cost claims.
 - Add a single-result workflow for a folder of raw CSV and Excel files. Intake reads bounded sheet headers and records source hashes without putting entire tables in the agent's context; exact matching leaves duplicates and unreadable rows open.
 - A compact work record resumes long jobs. Handoff requires embedded audit and control sheets, independent sums of source rows and result rows for each control, unchanged sources, and byte-verified backups. It publishes one review workbook and removes only its private working directory.

@@ -25,6 +25,8 @@ The common structure is an **envelope**, not a universal transaction table. Ever
 
 An expected-source register records which inputs are required for a particular month and who owns them. It can be revised as the process changes, without hard-coding a bank, company, benefit type or worksheet name into the engine. A new file adds one immutable version and changes only the work that depends on it. A changed or missing source cannot silently retain a passing status.
 
+A close-workstream register now records the activities that must appear in the result, their source types, entity scope and dependencies. The final workbook has one `fskill close` row per required activity and entity. The handoff checks active source-version IDs, relevant numeric controls, a nonempty result cell or an explicitly open decision, and the dependency order. This closes the gap where all source files could be present while one adjustment was silently omitted. The register is a process contract, not a company-specific COA or recognition policy; those stay in a private profile.
+
 CSV and Excel can be read directly through bounded, configured mappings. PDF and Word are read through a host reader on demand. The host supplies extracted records with a page or paragraph locator; FSkill verifies their structure and linkage to the original file but cannot independently prove an OCR transcription from that metadata alone. Unverified extraction is an open item for review, never an automatic posting fact.
 
 ## Golden path and controls

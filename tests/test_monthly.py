@@ -54,7 +54,8 @@ class Month(unittest.TestCase):
         code, output, error = self.call("month-start", str(self.data), "--period", "2026-11", "--goal",
                                         "close fictional November", "--requirements", str(self.requirements))
         self.assertEqual(code, 0, error)
-        self.assertIn("3 expected source type(s)", output)
+        expected = len(json.loads(self.requirements.read_text(encoding="utf-8"))["sources"])
+        self.assertIn(f"{expected} expected source type(s)", output)
         return next((self.out / ".fskill-work").glob("*/run.json"))
 
     def add(self, run, slot, file):
@@ -403,6 +404,181 @@ class Month(unittest.TestCase):
         detail = json.loads((run.parent / state["monthly"]["links"][0]["file"]).read_text(encoding="utf-8"))
         group = next(item for item in detail["open"] if item["reason"] == "multiple_candidates")
         self.assertEqual(len(group["left"]), 500)
+
+    def close_requirements(self, workstreams):
+        self.requirements.write_text(json.dumps({"sources": [
+            {"id": "bank", "owner": "Treasury", "entities": ["Fictional-A"]},
+            {"id": "journal", "owner": "Accounting", "entities": ["Fictional-A"]}
+        ], "workstreams": workstreams}), encoding="utf-8")
+
+    def close_sources(self, run):
+        bank = self.add(run, "bank", self.bank)
+        journal = self.add(run, "journal", self.journal)
+        self.import_table(run, bank, {"reference": "Reference", "amount": "Debit"})
+        self.import_table(run, journal, {"reference": "Document", "amount": "Amount"}, "GL")
+        return bank, journal
+
+    def close_result(self, run, bank, journal, rows):
+        from openpyxl import load_workbook
+        staged, verify = self.result(run, bank, other_sources=(journal,))
+        book = load_workbook(staged)
+        close = book.create_sheet("fskill close")
+        close.append(["Workstream", "Entity", "Status", "Source Versions", "Control Metrics",
+                      "Result Sheet", "Result Cell", "Open Decision"])
+        for row in rows:
+            close.append(row)
+            source = bank if bank["id"] in row[3] else journal
+            reference = f"{row[0]}:{row[1]}" if row[1] else row[0]
+            book["fskill audit"].append([source["name"], "close", "source-backed workstream",
+                                          "open" if row[2] == "open" else "measured", reference])
+        book.save(staged)
+        book.close()
+        return staged, verify
+
+    def test_workstream_handoff_ties_sources_controls_and_result(self):
+        self.close_requirements([{"id": "reconcile", "sources": ["bank", "journal"],
+                                  "entities": ["Fictional-A"]}])
+        run = self.start()
+        bank, journal = self.close_sources(run)
+        staged, verify = self.close_result(run, bank, journal, [
+            ["reconcile", "Fictional-A", "ready", f"{bank['id']}; {journal['id']}",
+             "Bank November; journal November", "Result", "B2", ""]])
+        code, output, error = self.call("workflow-finish", "--run", str(run), "--result", str(staged),
+                                        "--verify", str(verify))
+        self.assertEqual(code, 0, error)
+        self.assertIn("Ready for review", output)
+        self.assertTrue((self.out / "HASIL-FSKILL.xlsx").is_file())
+
+    def test_workstream_missing_or_stale_source_blocks_handoff(self):
+        self.close_requirements([{"id": "reconcile", "sources": ["bank", "journal"],
+                                  "entities": ["Fictional-A"]}])
+        run = self.start()
+        bank, journal = self.close_sources(run)
+        staged, verify = self.close_result(run, bank, journal, [])
+        code, _, error = self.call("workflow-finish", "--run", str(run), "--result", str(staged),
+                                   "--verify", str(verify))
+        self.assertEqual(code, 2)
+        self.assertIn("required close workstream missing", error)
+        staged, verify = self.close_result(run, bank, journal, [
+            ["reconcile", "Fictional-A", "ready", bank["id"],
+             "Bank November; journal November", "Result", "B2", ""]])
+        code, _, error = self.call("workflow-finish", "--run", str(run), "--result", str(staged),
+                                   "--verify", str(verify))
+        self.assertEqual(code, 2)
+        self.assertIn("stale or missing source versions", error)
+        staged, verify = self.close_result(run, bank, journal, [
+            ["reconcile", "Fictional-A", "ready", f"{bank['id']}; {journal['id']}",
+             "Bank November", "Result", "B2", ""]])
+        code, _, error = self.call("workflow-finish", "--run", str(run), "--result", str(staged),
+                                   "--verify", str(verify))
+        self.assertEqual(code, 2)
+        self.assertIn("lacks a control", error)
+        staged, verify = self.close_result(run, bank, journal, [
+            ["reconcile", "Fictional-A", "ready", f"{bank['id']}; {journal['id']}",
+             "Bank November; journal November", "Result", "Z99", ""]])
+        code, _, error = self.call("workflow-finish", "--run", str(run), "--result", str(staged),
+                                   "--verify", str(verify))
+        self.assertEqual(code, 2)
+        self.assertIn("lacks a result cell", error)
+
+    def test_open_dependency_cannot_be_marked_ready_downstream(self):
+        self.close_requirements([
+            {"id": "trace", "sources": ["bank"], "entities": ["Fictional-A"]},
+            {"id": "reconcile", "sources": ["bank", "journal"],
+             "depends_on": ["trace"], "entities": ["Fictional-A"]}])
+        run = self.start()
+        bank, journal = self.close_sources(run)
+        staged, verify = self.close_result(run, bank, journal, [
+            ["trace", "Fictional-A", "open", bank["id"], "Bank November", "", "", "Need transaction evidence"],
+            ["reconcile", "Fictional-A", "ready", f"{bank['id']}; {journal['id']}",
+             "Bank November; journal November", "Result", "B2", ""]])
+        code, _, error = self.call("workflow-finish", "--run", str(run), "--result", str(staged),
+                                   "--verify", str(verify))
+        self.assertEqual(code, 2)
+        self.assertIn("depends on open trace", error)
+
+    def test_cycle_and_unknown_source_in_close_plan_are_rejected(self):
+        self.close_requirements([
+            {"id": "one", "sources": ["bank"], "depends_on": ["two"]},
+            {"id": "two", "sources": ["journal"], "depends_on": ["one"]}])
+        code, _, error = self.call("month-start", str(self.data), "--period", "2026-11", "--goal",
+                                   "close fictional November", "--requirements", str(self.requirements))
+        self.assertEqual(code, 2)
+        self.assertIn("dependency cycle", error)
+        self.close_requirements([{"id": "one", "sources": ["unlisted"]}])
+        code, _, error = self.call("month-start", str(self.data), "--period", "2026-11", "--goal",
+                                   "close fictional November", "--requirements", str(self.requirements))
+        self.assertEqual(code, 2)
+        self.assertIn("known source types", error)
+
+    def test_workstream_can_be_added_without_new_source_type(self):
+        self.close_requirements([{"id": "trace", "sources": ["bank"]}])
+        run = self.start()
+        addition = run.parent / "new-workstream.json"
+        addition.write_text(json.dumps({"workstreams": [
+            {"id": "reconcile", "sources": ["bank", "journal"], "depends_on": ["trace"]}
+        ]}), encoding="utf-8")
+        code, output, error = self.call("month-extend", "--run", str(run),
+                                        "--requirements", str(addition))
+        self.assertEqual(code, 0, error)
+        self.assertIn("1 workstream(s)", output)
+        state = json.loads(run.read_text(encoding="utf-8"))
+        self.assertEqual([item["id"] for item in state["monthly"]["workstreams"]], ["trace", "reconcile"])
+        self.assertEqual(len(state["monthly"]["requirement_files"]), 2)
+
+    def test_required_workstream_keeps_missing_optional_source_visible(self):
+        self.requirements.write_text(json.dumps({"sources": [
+            {"id": "contract", "owner": "Legal", "required": False,
+             "entities": ["Fictional-A"]}
+        ], "workstreams": [
+            {"id": "rent", "sources": ["contract"], "entities": ["Fictional-A"]}
+        ]}), encoding="utf-8")
+        run = self.start()
+        code, output, error = self.call("month-status", "--run", str(run))
+        self.assertEqual(code, 1, error)
+        self.assertIn("missing_workstreams: 1", output)
+        self.assertIn("rent:Fictional-A <- contract", output)
+
+    def test_unverified_document_cannot_make_workstream_ready(self):
+        self.requirements.write_text(json.dumps({"sources": [
+            {"id": "bank", "owner": "Treasury", "entities": ["Fictional-A"]},
+            {"id": "journal", "owner": "Accounting", "entities": ["Fictional-A"]},
+            {"id": "agreement", "owner": "Legal", "entities": ["Fictional-A"]}
+        ], "workstreams": [{"id": "rent", "sources": ["agreement"],
+                            "entities": ["Fictional-A"]}]}), encoding="utf-8")
+        run = self.start()
+        bank, journal = self.close_sources(run)
+        pdf = self.add(run, "agreement", self.pdf)
+        host = run.parent / "host.jsonl"
+        host.write_text(json.dumps({"locator": "page 1", "type": "contract",
+                                    "fields": {"term": "fictional"}}) + "\n", encoding="utf-8")
+        self.call("month-import-host", "--run", str(run), "--source-id", pdf["id"],
+                  "--records", str(host))
+        from openpyxl import load_workbook
+        staged, verify = self.result(run, bank, pdf, other_sources=(journal,))
+        book = load_workbook(staged)
+        close = book.create_sheet("fskill close")
+        close.append(["Workstream", "Entity", "Status", "Source Versions", "Control Metrics",
+                      "Result Sheet", "Result Cell", "Open Decision"])
+        close.append(["rent", "Fictional-A", "ready", pdf["id"], "", "Result", "B2", ""])
+        book["fskill audit"].append([pdf["name"], "close", "contract adjustment",
+                                      "measured", "rent:Fictional-A"])
+        book.save(staged)
+        book.close()
+        code, _, error = self.call("workflow-finish", "--run", str(run), "--result", str(staged),
+                                   "--verify", str(verify))
+        self.assertEqual(code, 2)
+        self.assertIn("unverified source facts", error)
+        book = load_workbook(staged)
+        book["fskill close"]["C2"] = "open"
+        book["fskill close"]["H2"] = "Confirm the contract amount against page 1"
+        book["fskill audit"]["D5"] = "open"
+        book.save(staged)
+        book.close()
+        code, output, error = self.call("workflow-finish", "--run", str(run), "--result", str(staged),
+                                        "--verify", str(verify))
+        self.assertEqual(code, 0, error)
+        self.assertIn("Ready for review", output)
 
 
 if __name__ == "__main__":

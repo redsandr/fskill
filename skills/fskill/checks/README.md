@@ -32,15 +32,15 @@ Exit code 0 means nothing found, 1 means findings, 2 means the command could not
 | `workflow-match` | Settles unique exact key-and-amount pairs; stores duplicates, missing sides and unreadable rows privately | `fcheck.py workflow-match --run data/fskill-output/.fskill-work/<id>/run.json --left bank.csv --right ledger.csv --left-key Ref --right-key Ref --left-value Amount --right-value Amount` |
 | `workflow-status` | Summarizes a private run without reopening all source tables | `fcheck.py workflow-status --run data/fskill-output/.fskill-work/<id>/run.json` |
 | `workflow-finish` | Checks audit/control sheets, recomputes each control from original source rows and result work rows, verifies unchanged sources and backups, then publishes one review workbook and removes private run files | `fcheck.py workflow-finish --run <run.json> --result <private-draft.xlsx> --verify <private-verification.json>` |
-| `month-start` | Starts a month with an explicit source expectation list and compact private state | `fcheck.py month-start data --period 2026-11 --goal "close November" --requirements expected.json` |
-| `month-extend` | Adds newly identified source types while preserving earlier requirements | `fcheck.py month-extend --run <run.json> --requirements additions.json` |
+| `month-start` | Starts a month with explicit source expectations and optional close workstreams by entity and dependency | `fcheck.py month-start data --period 2026-11 --goal "close November" --requirements expected.json` |
+| `month-extend` | Adds newly identified source types or workstreams while preserving earlier requirements | `fcheck.py month-extend --run <run.json> --requirements additions.json` |
 | `month-add` | Copies one incoming source version into the private work area and records its owner, entity and hash | `fcheck.py month-add --run <run.json> --slot bank --entity Fictional-A --file bank.csv` |
 | `month-scan` | Lists new arrivals and changed registered sources in one folder | `fcheck.py month-scan --run <run.json> --folder incoming` |
 | `month-import` | Maps CSV or Excel rows to typed facts with exact row references using a JSON mapping | `fcheck.py month-import --run <run.json> --source-id <id> --mapping <private-mapping.json>` |
 | `month-import-host` | Takes host-read PDF or Word facts with page/paragraph references; marks them for source review | `fcheck.py month-import-host --run <run.json> --source-id <id> --records <private-records.jsonl>` |
 | `month-link-exact` | Links only unique facts across two source types at explicit business keys | `fcheck.py month-link-exact --run <run.json> --left-type bank --right-type journal --keys entity,period,reference,amount` |
 | `month-link-proposed` | Records inferred or open relationships with fact ids, source locators and reasons for review | `fcheck.py month-link-proposed --run <run.json> --links <private-links.jsonl>` |
-| `month-status` | Summarizes coverage, imports, stale links and facts needing review | `fcheck.py month-status --run <run.json>` |
+| `month-status` | Summarizes coverage, imports, stale links, facts needing review and required close workstreams | `fcheck.py month-status --run <run.json>` |
 
 ## Without Python
 
