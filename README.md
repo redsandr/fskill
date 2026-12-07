@@ -135,7 +135,7 @@ The largest observed change was in correction proof and review artifacts. The sk
 
 ## When to use fskill
 
-Use it when a difference needs an evidence sheet, a row reference, or a tested correcting journal. For recurring import cleanup, use a saved query. For workbook authoring, use a spreadsheet skill. For a broad close spanning ERP and reporting systems, compare the finance plugin. [Comparison of documented workflows](docs/alternatives.md)
+Use it when a difference needs an evidence sheet, a row reference, or a tested correcting journal. For recurring import cleanup, use a saved query. For workbook authoring, use a spreadsheet skill. For questions inside one open workbook, Claude for Excel or Copilot in Excel work in the Excel sidebar. For a broad close spanning ERP and reporting systems, compare the finance plugin. [Comparison of documented workflows, with an animation for each combination](docs/alternatives.md)
 
 For a narrower prompt, give one decision, an explicit period, selected sheets and the match keys. Have the CLI retain detailed results in the output folder and ask the agent to show the exceptions. [Token-efficient usage and prompts](docs/usage-efficient.md)
 

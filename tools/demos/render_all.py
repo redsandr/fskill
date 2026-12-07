@@ -19,3 +19,7 @@ if __name__ == "__main__":
         size = (getattr(m, "W", 1120), getattr(m, "H", 630))
         path, n = render(m.frame, m.END, ROOT / "assets" / name, size=size)
         print(f"{path.name}: {n} frames, {path.stat().st_size // 1024} KB")
+    alternatif = importlib.import_module("alternatif")
+    for scene in alternatif.SCENES.values():
+        path, n = render(alternatif.make_frame(scene, "id"), alternatif.END, ROOT / "assets" / f"{scene['file']}.gif")
+        print(f"{path.name}: {n} frames, {path.stat().st_size // 1024} KB")
