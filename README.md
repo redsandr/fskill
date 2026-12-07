@@ -10,7 +10,7 @@ For a folder of raw files and a requested deliverable, a new workflow helps the 
 
 For grouped bank payments, fskill now sums the original journal details and lists equal bank totals for staff review. An equal amount is not proof of the transaction or its COA. The one-workbook handoff rejects changes to copied source cells and formulas, including a zeroed detail replaced by a new journal row. This protects review copies; the accountant still decides ambiguous postings.
 
-[Try the interactive showcase](https://fskill-umber.vercel.app/) · [See it work](#see-it-work) · [Try it in 5 minutes](#try-it-in-5-minutes) · [Evidence](#evidence) · [Release history](docs/release-history.md) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
+[Try the interactive showcase](https://fskill-umber.vercel.app/) · [See it work](#see-it-work) · [Try it in 5 minutes](#try-it-in-5-minutes) · [Evidence](#evidence) · [Claude handover](handover-claude.md) · [Release history](docs/release-history.md) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
 
 ![fskill 2.0 in one run: the agent finds a bank transfer recorded twice and an unbooked bank fee, proves two journals bring the difference from Rp2,655,000 to zero in a preview, and stops. In a separate operator terminal the code is confirmed, the ledger is locked and backed up, and the correction is applied.](assets/demo-hero.gif)
 

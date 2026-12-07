@@ -10,7 +10,7 @@ Untuk pekerjaan berbentuk folder dan target hasil, tersedia alur kerja baru: age
 
 Untuk pembayaran bank gabungan, fskill kini menjumlah rincian jurnal asli dan menampilkan nominal bank yang sama untuk ditinjau staf. Nominal yang sama belum membuktikan transaksi atau COA. Sebelum satu workbook diserahkan, sistem menolak perubahan pada sel dan rumus sumber yang disalin, termasuk rincian yang dinolkan lalu diganti jurnal baru. Keputusan pencatatan yang ambigu tetap pada akuntan.
 
-[Coba showcase interaktif](https://fskill-umber.vercel.app/) · [Lihat cara kerjanya](#lihat-cara-kerjanya) · [Coba dalam 5 menit](#coba-dalam-5-menit) · [Bukti](#bukti) · [Riwayat versi](docs/riwayat-versi.md) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
+[Coba showcase interaktif](https://fskill-umber.vercel.app/) · [Lihat cara kerjanya](#lihat-cara-kerjanya) · [Coba dalam 5 menit](#coba-dalam-5-menit) · [Bukti](#bukti) · [Handover Claude](handover-claude.md) · [Riwayat versi](docs/riwayat-versi.md) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
 
 ![fskill 2.0 dalam satu alur: agent menemukan transfer bank yang tercatat dua kali dan biaya admin yang belum dijurnal, membuktikan dua jurnal membawa selisih dari Rp2.655.000 ke nol di pratinjau, lalu berhenti. Di terminal operator yang terpisah, kode dikonfirmasi, buku besar dikunci dan dicadangkan, lalu koreksi diterapkan.](assets/demo-hero.gif)
 
