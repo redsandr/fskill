@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.1.0 (2026-12-19)
+
 - The method keeps the evidence sheet for questions and while a fact is pending. `integrity` notes when checks ran but no evidence sheet is in the output folder yet. Measured with Claude Haiku on three fictional cases: 9 of 10 runs passed, all facts found, 0 false findings; small sample.
 - The method says what to do and why for previews, checked figures and the end of a job: build the preview in the same reply, take every figure from a logged check, and keep working until the run log, preview, evidence sheet and integrity check are in place. Written from Anthropic's skill and Haiku prompting guides and public issue reports; Claude Haiku, kas and bank, 4 of 4 runs passed; small sample.
 - Check declared result row counts and calculated formula cells before one-workbook handoff. Guide agents to read only relevant PDF pages and use a verified working copy when cloud-synced files cannot be read. The installer now says a new agent session is needed to load refreshed instructions.
