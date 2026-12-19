@@ -469,6 +469,37 @@ class TodoPlan(unittest.TestCase):
             fcheck.plan_edit(path, add=("Cek neraca saldo Mei", "agent", "balance", "seimbang"))
             self.assertEqual(fcheck.check_plan(path)[0], [])
 
+    def test_added_task_cannot_be_worked_without_recorded_approval(self):
+        # A plan with no Askboss decision record: before, a task added as proposed and then set to done
+        # by hand passed the check, so work could start without the user's approval being recorded.
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "batal")
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "### Askboss\n- D1 — periode | dikonfirmasi | April | pengguna\n", "- Belum ada.\n"),
+                encoding="utf-8")
+            fcheck.plan_edit(path, add=("Cek kas kecil April", "agent", "tie", "selisih 0"))
+            self.assertEqual(fcheck.check_plan(path)[0], [])
+            worked = path.read_text(encoding="utf-8").replace(
+                "| 3 | Cek kas kecil April | agent | tie | selisih 0 | usulan | |",
+                "| 3 | Cek kas kecil April | agent | tie | selisih 0 | selesai | evidence-x.md |")
+            path.write_text(worked, encoding="utf-8")
+            self.assertTrue(any("completed step 3 has no recorded Askboss approval" in p
+                                for p in fcheck.check_plan(path)[0]))
+
+    def test_added_task_passes_once_approved_and_done(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "batal")
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "### Askboss\n- D1 — periode | dikonfirmasi | April | pengguna\n", "- Belum ada.\n"),
+                encoding="utf-8")
+            fcheck.plan_edit(path, add=("Cek kas kecil April", "agent", "tie", "selisih 0"))
+            fcheck.plan_edit(path, approve="3", quote="setuju", today="2026-12-19")
+            self.assertEqual(fcheck.check_plan(path)[0], [])
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "| 3 | Cek kas kecil April | agent | tie | selisih 0 | belum | |",
+                "| 3 | Cek kas kecil April | agent | tie | selisih 0 | selesai | evidence-x.md |"), encoding="utf-8")
+            self.assertEqual(fcheck.check_plan(path)[0], [])
+
     def test_approval_history_still_enforced_if_decision_heading_removed(self):
         with tempfile.TemporaryDirectory() as d:
             path = self.plan(d, "usulan")
