@@ -123,6 +123,12 @@ The largest observed change was in correction proof and review artifacts. The sk
 
 ![Evaluation results from 12 cases with and without fskill.](assets/results.svg)
 
+## What's new in 2.1.0
+
+- **Every job ends with an evidence sheet.** A plain question gets one too. When a fact is still missing, the agent asks for it in the same reply, with the sheet and any correction's preview already prepared. `integrity` notes when checks ran but no sheet was written yet.
+- **Figures come from logged checks.** The method says what to do and why: build the preview in the same reply, take every figure from a check or `calc`, and keep working until the run log, preview, evidence sheet and integrity check are in place. Claude Haiku on two fictional cases: 4 of 4 runs passed; a small sample.
+- **Two new routes, still candidates.** A single-result workflow turns a folder of raw CSV and Excel files into one review workbook with audit and control sheets, and a month-long close route tracks sources and workstreams per entity. Both have local tests only; agent and accountant trials are still to come.
+
 ## What's new in 2.0.0
 
 ![Animated release history: 21 releases from v0.1.0 on 29 November to v2.0.0 on 5 December 2026, with a card per milestone and a growing list of capabilities, ending with the single-result workflow as the next candidate.](assets/demo-versions.gif)
