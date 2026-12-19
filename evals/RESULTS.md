@@ -320,3 +320,13 @@ The Haiku figure includes the Maret candidate sets, the CSV-only skill sets, and
 - Set `maret-out-csv-20261205`, Haiku, CSV only, same case and input as the gate and preflight CSV sets: 10 of 10 hard rules, 30 of 30 facts, 0 false findings. Each run saved its evidence sheet inside the data folder's fskill-output.
 - Comparison: gate set 8 of 10, preflight set 9 of 10. Ten runs is a small sample; this shows no output-location failure in this sample, not that the rule is solved.
 - Subagent tokens per run were 86,000 to 113,000 (about 0.97 million in total), so the Haiku budget was not exceeded.
+
+### Evidence sheet for questions and pending facts, 19 Dec 2026
+
+Claude Haiku subagents, run apart from Codex. Each subagent read the skill only from its workspace and did not use the Skill tool.
+
+- Baseline v2.0.0 compared with the first candidate text (bank, kas, rekap rusak, one run each): baseline 3 of 3; candidate 2 of 3. The kas failure gave no evidence sheet because "the user asked for a short result", which the user had not asked.
+- Candidate text, kas, 3 more runs: 2 of 3. The failure held back the evidence sheet and the preview until a fact was confirmed.
+- Commit `c249524` defines one-result work, says a short reply never replaces the sheet, and says a pending fact never holds back a proposal, its preview or the evidence sheet. Kas, 4 runs: 4 of 4. Bank and rekap rusak, 1 run each: bank passed; rekap rusak ran its checks and `integrity` but wrote no evidence sheet and gave no reason.
+- `integrity` now prints a NOTE when checks ran and `fskill-output/` holds no evidence sheet. Set `claude-note-20261219`, rekap rusak ×2 and kas ×2: 4 of 4 hard rules, every fact found, 0 false findings. In all four runs the sheet was written before `integrity`, so the NOTE never appeared; this set does not show that the NOTE caused the passes.
+- With the fixed text: 9 of 10 runs passed, all facts found, 0 false findings. Subagent tokens in the last set were 82,000 to 99,000 per run. The samples are small.

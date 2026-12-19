@@ -71,6 +71,26 @@ class Chain(unittest.TestCase):
         (self.out / "proposal-a.csv").write_text("x", encoding="utf-8")
         self.assertEqual(quiet("integrity", str(self.data)), 0)
 
+    def integrity_json(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = fcheck.main(["--json", "integrity", str(self.data)])
+        return code, json.loads(out.getvalue())
+
+    def test_integrity_notes_checks_without_an_evidence_sheet(self):
+        quiet("balance", str(self.gl), "--id", "No", "--debit", "Debit", "--credit", "Kredit")
+        code, result = self.integrity_json()
+        self.assertEqual(code, 0)
+        self.assertEqual(result["problems"], [])
+        self.assertTrue(any("no evidence sheet" in n for n in result["notes"]))
+        self.sheet("tidak ada")
+        code, result = self.integrity_json()
+        self.assertFalse(any("no evidence sheet" in n for n in result["notes"]))
+
+    def test_integrity_before_any_check_says_nothing_about_the_sheet(self):
+        code, result = self.integrity_json()
+        self.assertFalse(any("no evidence sheet" in n for n in result["notes"]))
+
     def test_calc_is_safe_and_logged(self):
         self.assertEqual(quiet("calc", "5760000 - 1234567", "--data", str(self.data)), 0)
         (entry,) = self.log()
