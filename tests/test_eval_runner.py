@@ -1,3 +1,4 @@
+import json
 import re
 import sys
 import tempfile
@@ -23,6 +24,51 @@ class IsolatedCommand(unittest.TestCase):
         allowed = cmd[cmd.index("--allowedTools") + 1]
         self.assertNotIn("Bash(*)", allowed)
         self.assertNotIn("Bash ", allowed + " ")
+
+
+class IsolatedCodexCommand(unittest.TestCase):
+    def test_user_config_plugins_and_host_skills_are_off(self):
+        skills = [Path(r"C:\Users\x\.agents\skills\other\SKILL.md"), Path(r"C:\Users\x\.codex\skills\.system\a\SKILL.md")]
+        cmd = run.isolated_codex_command("codex", "gpt-x", "tolong cek", Path("out.md"), "low", skills)
+        joined = " ".join(cmd)
+        for flag in ("--ignore-user-config", "--ignore-rules", "--ephemeral", "--approve-for-me",
+                     "--disable plugins", "--disable apps", "--disable hooks", "--disable multi_agent",
+                     "-o out.md", "model_reasoning_effort=low"):
+            self.assertIn(flag, joined)
+        self.assertNotIn("--dangerously-bypass-approvals-and-sandbox", cmd)
+        self.assertEqual(cmd[-1], "tolong cek")
+        config = next(c for c in cmd if c.startswith("skills.config"))
+        try:
+            import tomllib
+            entries = tomllib.loads(config)["skills"]["config"]
+        except ImportError:  # Python 3.10: read the same inline tables without a TOML parser
+            entries = [{"path": json.loads(p), "enabled": e == "true"}
+                       for p, e in re.findall(r'path = ("(?:[^"\\]|\\.)*"), enabled = (true|false)', config)]
+        self.assertEqual([e["path"] for e in entries], [str(p) for p in skills])
+        self.assertTrue(all(e["enabled"] is False for e in entries))
+
+    def test_host_skills_include_bundled_and_nested_plugin_skills(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            home, codex = Path(tmp) / "home", Path(tmp) / "codex"
+            for p in (home / ".agents/skills/one", codex / "skills/.system/two",
+                      codex / "skills/pack/plugins/pack/skills/three"):
+                p.mkdir(parents=True)
+                (p / "SKILL.md").write_text("---\nname: x\n---\n", encoding="utf-8")
+            with mock.patch.object(run.Path, "home", return_value=home):
+                found = {p.parent.name for p in run.host_skill_files(codex)}
+        self.assertEqual(found, {"one", "two", "three"})
+
+    def test_foreign_skill_reads_ignore_the_workspace_and_failed_loads(self):
+        ws = Path(tempfile.gettempdir()) / "ws-iso"
+        inside = str(ws / ".claude" / "skills" / "fskill" / "SKILL.md")
+        log = "\n".join([
+            f"exec Get-Content -LiteralPath '{inside}'",
+            r"ERROR failed to load skill C:\Users\x\.agents\skills\bad\SKILL.md: missing YAML",
+            r"exec Get-Content -LiteralPath 'C:\\Users\\x\\.codex\\plugins\\cache\\s\\skills\\sheets\\SKILL.md'",
+        ])
+        self.assertEqual(run.foreign_skill_reads(log, ws),
+                         ["c:/users/x/.codex/plugins/cache/s/skills/sheets/skill.md"])
 
 
 class AnswerKeys(unittest.TestCase):
