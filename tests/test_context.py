@@ -22,7 +22,11 @@ import context_size  # noqa: E402
 # update check and mention a newer release in one line.
 # Raised to 23200 for the --out rule: agents wrote outputs into the data folder and failed the output-location
 # check, so the writing commands now name one output folder with a single line (about 260 characters).
-BASELINE_LIMIT = 23200
+# Raised to 23350 on 19 Dec 2026: Haiku runs on the petty-cash case skipped the evidence sheet, once calling the
+# question "one-result work" and once holding the sheet until a fact was confirmed. One sentence defines
+# one-result work, one says a short reply never replaces the sheet, and step 5 says a pending fact never holds
+# back the proposal, its preview or the sheet (about 150 characters).
+BASELINE_LIMIT = 23350
 
 
 class Context(unittest.TestCase):
