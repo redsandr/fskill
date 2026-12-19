@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `plan --edit --add` starts the plan's to-do approval history, so `plan --check` refuses an added task that is worked on or marked done without a recorded approval, also in a plan with no Askboss decision record. Found in a Claude Haiku Askboss run where tasks were done without `--approve`.
+
 ## 2.1.0 (2026-12-19)
 
 - The method keeps the evidence sheet for questions and while a fact is pending. `integrity` notes when checks ran but no evidence sheet is in the output folder yet. Measured with Claude Haiku on three fictional cases: 9 of 10 runs passed, all facts found, 0 false findings; small sample.

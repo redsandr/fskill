@@ -331,12 +331,19 @@ def plan_edit(path, approve=None, drop=None, add=None, reopen=None, quote=None, 
             raise DataError(f"step {n} is not an approved or dropped task to reopen")
         set_status(n, "proposed")
         changed.append(n)
+    heading = "### Persetujuan to-do" if lang == "id" else "### To-do approval"
     if add:
         task, who, check, done = add
         n = max(numbers, default=0) + 1
         at = (max(numbers.values()) if numbers else table[1]) + 1
         lines.insert(at, f"| {n} | {task} | {who} | {check} | {done} | {word['proposed']} | |")
         changed.append(n)
+        # A proposed task starts the approval history, so check_plan refuses work on it until
+        # an approval is recorded, even in a plan with no Askboss decision record.
+        if heading not in lines:
+            while lines and not lines[-1].strip():
+                lines.pop()
+            lines += ["", heading, ""]
     if approve:
         # Status is read from the table as edited above, so a step dropped here cannot come back.
         approved = sorted(n for n in chosen if STATUSES.get(row(n)[5].lower()) == "proposed")
@@ -347,7 +354,6 @@ def plan_edit(path, approve=None, drop=None, add=None, reopen=None, quote=None, 
         for n in approved:
             set_status(n, "todo")
         if approved:
-            heading = "### Persetujuan to-do" if lang == "id" else "### To-do approval"
             label = "tugas" if lang == "id" else "steps"
             approval_scope = "\n".join(lines)
             bindings = ", ".join(f"{n}@{plan_task_fingerprint(row(n), approval_scope)}" for n in approved)
