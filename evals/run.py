@@ -10,6 +10,7 @@ measured. Answer keys, hashes and replies stay in evals/runs/<run-id>/ (git-igno
 import argparse
 import datetime as dt
 import hashlib
+import io
 import json
 import os
 import re
@@ -17,10 +18,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tarfile
 import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+RUNS = Path(os.environ.get("FSKILL_EVALS_RUNS", HERE / "runs")).resolve()
 sys.path.insert(0, str(HERE.parent / "skills" / "fskill" / "checks"))
 import fcheck  # noqa: E402
 ROOT = HERE.parent
@@ -65,9 +68,24 @@ def copy_skill(dest):
             shutil.copy2(src, dest / part)
 
 
+def copy_skill_ref(dest, ref):
+    """Copy the packaged skill from a git ref without changing the checkout."""
+    archive = subprocess.run(["git", "archive", ref, "skills/fskill"], cwd=ROOT,
+                             check=True, capture_output=True).stdout
+    dest.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as tf:
+        for member in tf.getmembers():
+            prefix = "skills/fskill/"
+            if not member.name.startswith(prefix):
+                continue
+            member.name = member.name[len(prefix):]
+            if member.name:
+                tf.extract(member, dest)
+
+
 def prepare(a):
     run_id = a.run or dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-    private = HERE / "runs" / run_id
+    private = RUNS / run_id
     out = Path(a.out) if a.out else Path(tempfile.gettempdir()) / "fin-work" / run_id
     if private.exists() or out.exists():
         sys.exit(f"Run {run_id} already exists")
@@ -91,7 +109,10 @@ def prepare(a):
                 prompt = f"File datanya ada di folder {data}. {case['request']}"
             else:
                 skill = ws / ".claude" / "skills" / "fskill"
-                copy_skill(skill)
+                if label == "baseline":
+                    copy_skill_ref(skill, "v2.0.0")
+                else:
+                    copy_skill(skill)
                 prompt = (f"Saya memakai skill fskill yang ada di {skill / 'SKILL.md'}. "
                           f"File datanya ada di folder {data}. {case['request']}")
             manifest["workspaces"].append({"label": label, "slug": case["slug"], "path": str(ws),
@@ -214,7 +235,7 @@ def proposal_accounts(path):
 
 
 def grade(a):
-    private = HERE / "runs" / a.run
+    private = RUNS / a.run
     manifest = json.loads((private / "manifest.json").read_text(encoding="utf-8"))
     if a.rekey:
         keys = {c["slug"]: c["key"] for c in (make() for make in case_defs.CASES)}
@@ -272,7 +293,7 @@ DISPUTES = [
 
 def calibrate(a):
     """Blind sheet for a person to score answers the reviewer already scored, then the agreement between them."""
-    runs = HERE / "runs"
+    runs = RUNS
     mapping = json.loads((runs / f"{a.review}-mapping.json").read_text(encoding="utf-8"))
     review = json.loads((runs / f"{a.review}.json").read_text(encoding="utf-8"))["scores"]
     out = runs / f"calibration-{a.review}"
@@ -377,6 +398,13 @@ def find_claude():
     return exe
 
 
+def find_codex():
+    exe = os.environ.get("FSKILL_CODEX") or shutil.which("codex")
+    if not exe:
+        sys.exit("Codex CLI not found. Put it on PATH or set FSKILL_CODEX to its full path.")
+    return exe
+
+
 def isolated_command(exe, model, prompt, budget, effort=None):
     """One fresh, isolated Claude Code process: no user settings, no MCP servers, no web, no subagents."""
     command = [exe, "-p", prompt, "--model", model, "--output-format", "json", "--no-session-persistence",
@@ -385,9 +413,54 @@ def isolated_command(exe, model, prompt, budget, effort=None):
     return command + ["--effort", effort] if effort else command
 
 
+def host_skill_files(codex_home=None):
+    """SKILL.md files Codex finds outside any workspace: the user's ~/.agents/skills and $CODEX_HOME/skills,
+    including Codex's bundled skills in .system and skills nested inside installed plugins."""
+    codex_home = Path(codex_home or os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    found = []
+    for root in (Path.home() / ".agents" / "skills", codex_home / "skills"):
+        if root.is_dir():
+            found += sorted(root.rglob("SKILL.md"))
+    return found
+
+
+def isolated_codex_command(exe, model, prompt, output, effort="medium", host_skills=()):
+    """One fresh Codex process for a blinded workspace.
+
+    The user's config.toml (plugins, MCP servers), execpolicy rules, plugins, apps, hooks and subagents are off,
+    every skill found outside the workspace is switched off by path, and nothing is saved as a session.
+    Commands run in the workspace-write sandbox; approval requests go to Codex's automatic review."""
+    command = [exe, "exec", "-m", model, "--approve-for-me", "--ephemeral", "--skip-git-repo-check",
+               "--ignore-user-config", "--ignore-rules"]
+    for feature in ("plugins", "apps", "hooks", "multi_agent"):
+        command += ["--disable", feature]
+    if host_skills:
+        off = ", ".join(f"{{path = {json.dumps(str(p))}, enabled = false}}" for p in host_skills)
+        command += ["-c", f"skills.config = [{off}]"]
+    return command + ["-c", f"model_reasoning_effort={effort}", "-o", str(output), prompt]
+
+
+SKILL_PATH = re.compile(r"[A-Za-z]:(?:\\\\|\\|/)[^\"'\s]*?SKILL\.md", re.I)
+
+
+def foreign_skill_reads(log_text, workspace):
+    """SKILL.md paths a Codex log names outside the workspace; skills that failed to load are not counted."""
+    def norm(p):
+        return re.sub(r"[\\/]+", "/", p).lower()
+    ws = norm(str(Path(workspace).resolve()))
+    found = set()
+    for line in log_text.splitlines():
+        if "failed to load skill" in line:
+            continue
+        for path in SKILL_PATH.findall(line):
+            if not norm(path).startswith(ws + "/"):
+                found.add(norm(path))
+    return sorted(found)
+
+
 def execute(a):
     """Run every workspace of a run as its own isolated process and save the final replies verbatim."""
-    private = HERE / "runs" / a.run
+    private = RUNS / a.run
     manifest = json.loads((private / "manifest.json").read_text(encoding="utf-8"))
     models = dict(pair.split("=", 1) for pair in a.models.split(","))
     exe = find_claude()
@@ -435,6 +508,47 @@ def execute(a):
     print(f"{done} run(s) finished; grade with: python evals/run.py grade --run {a.run}")
 
 
+def execute_codex(a):
+    """Run every workspace as its own isolated Codex CLI process and record any skill read from outside it."""
+    private = RUNS / a.run
+    manifest = json.loads((private / "manifest.json").read_text(encoding="utf-8"))
+    models = dict(pair.split("=", 1) for pair in a.models.split(","))
+    exe = find_codex()
+    raw = private / "raw-codex"
+    raw.mkdir(exist_ok=True)
+    replies = private / "replies"
+    replies.mkdir(exist_ok=True)
+    host_skills = host_skill_files()
+    todo = [w for w in manifest["workspaces"] if w["label"] in models
+            and (a.redo or not (replies / f"{w['label']}.{w['slug']}.md").exists())]
+    leaks = {}
+    for w in todo:
+        ws = Path(w["path"])
+        name = f"{w['label']}.{w['slug']}"
+        raw_log = raw / f"{name}.jsonl"
+        command = isolated_codex_command(exe, models[w["label"]], w["prompt"], replies / f"{name}.md",
+                                         a.effort, host_skills)
+        print(f"starting {name} on {models[w['label']]}", flush=True)
+        with raw_log.open("w", encoding="utf-8") as log:
+            try:
+                proc = subprocess.run(command, cwd=ws, stdout=log, stderr=subprocess.STDOUT,
+                                      stdin=subprocess.DEVNULL, timeout=a.timeout, check=False)
+                status = f"exit {proc.returncode}"
+            except subprocess.TimeoutExpired:
+                status = "timed out"
+        foreign = foreign_skill_reads(raw_log.read_text(encoding="utf-8", errors="replace"), ws)
+        if foreign:
+            leaks[name] = foreign
+            status += f"; read {len(foreign)} skill(s) outside the workspace"
+        print(f"finished {name}: {status}", flush=True)
+    (private / "isolation.json").write_text(json.dumps({
+        "host_skills_disabled": [str(p) for p in host_skills],
+        "foreign_skill_reads": leaks}, indent=2, ensure_ascii=False), encoding="utf-8")
+    if leaks:
+        print(f"WARNING: {len(leaks)} run(s) read a skill outside the workspace; see {private / 'isolation.json'}")
+    print(f"{len(todo)} run(s) finished; grade with: python evals/run.py grade --run {a.run}")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -460,8 +574,15 @@ def main():
     s.add_argument("--budget", type=float, default=2.0, help="max USD per run")
     s.add_argument("--effort", help="reasoning effort passed to the CLI, e.g. medium")
     s.add_argument("--redo", action="store_true", help="rerun workspaces that already have a reply")
+    s = sub.add_parser("execute-codex", help="run each workspace as an isolated Codex CLI process")
+    s.add_argument("--run", required=True)
+    s.add_argument("--models", required=True, help="label=model pairs, e.g. w1=gpt-6.2-sol,w2=gpt-6.2-sol")
+    s.add_argument("--timeout", type=int, default=1800, help="seconds per run")
+    s.add_argument("--effort", default="medium")
+    s.add_argument("--redo", action="store_true")
     a = p.parse_args()
-    return {"prepare": prepare, "grade": grade, "execute": execute, "calibrate": calibrate}[a.cmd](a)
+    return {"prepare": prepare, "grade": grade, "execute": execute, "execute-codex": execute_codex,
+            "calibrate": calibrate}[a.cmd](a)
 
 
 if __name__ == "__main__":
