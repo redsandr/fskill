@@ -22,7 +22,15 @@ import context_size  # noqa: E402
 # update check and mention a newer release in one line.
 # Raised to 23200 for the --out rule: agents wrote outputs into the data folder and failed the output-location
 # check, so the writing commands now name one output folder with a single line (about 260 characters).
-BASELINE_LIMIT = 23200
+# Raised to 23350 on 19 Dec 2026: Haiku runs on the petty-cash case skipped the evidence sheet, once calling the
+# question "one-result work" and once holding the sheet until a fact was confirmed. One sentence defines
+# one-result work, one says a short reply never replaces the sheet, and step 5 says a pending fact never holds
+# back the proposal, its preview or the sheet (about 150 characters).
+# Raised to 23950 on 19 Dec 2026: Haiku runs skipped every check (no run log) and held the preview back.
+# Following Anthropic's skill and Haiku 5.5 prompting guides, the
+# rules now say what to do and why (build the preview in the same reply; get figures from logged checks), and
+# step 7 lists what must hold before replying, with fix-and-rerun (about 590 characters).
+BASELINE_LIMIT = 23950
 
 
 class Context(unittest.TestCase):
@@ -36,14 +44,15 @@ class Context(unittest.TestCase):
     def test_full_workflow_instructions_are_conditional_and_bounded(self):
         regular = "\n".join(context_size.tree_text(n) for n in context_size.CORE)
         workflow = "\n".join(context_size.tree_text(n) for n in context_size.ROUTES["single result workflow"])
-        self.assertLessEqual(len(workflow), 26000)
+        # Both routes load core.md; raised with BASELINE_LIMIT on 19 Dec 2026 (about 590 characters).
+        self.assertLessEqual(len(workflow), 26600)
         self.assertNotIn("workflow-finish", regular)
 
     def test_monthly_instructions_are_conditional_and_bounded(self):
         regular = "\n".join(context_size.tree_text(n) for n in context_size.CORE)
         monthly = "\n".join(context_size.tree_text(n) for n in context_size.ROUTES["month-long close"])
         self.assertNotIn("month-start", regular)
-        self.assertLessEqual(len(monthly), 29000)
+        self.assertLessEqual(len(monthly), 29600)
 
     def test_step_five_stays_whole_in_core(self):
         core = context_size.tree_text("modules/core.md")
