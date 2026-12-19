@@ -447,13 +447,14 @@ def foreign_skill_reads(log_text, workspace):
     """SKILL.md paths a Codex log names outside the workspace; skills that failed to load are not counted."""
     def norm(p):
         return re.sub(r"[\\/]+", "/", p).lower()
-    ws = norm(str(Path(workspace).resolve()))
+    # A log may name the workspace as given or fully resolved (Windows short 8.3 names expand on resolve).
+    spaces = {norm(str(Path(workspace))) + "/", norm(str(Path(workspace).resolve())) + "/"}
     found = set()
     for line in log_text.splitlines():
         if "failed to load skill" in line:
             continue
         for path in SKILL_PATH.findall(line):
-            if not norm(path).startswith(ws + "/"):
+            if not norm(path).startswith(tuple(spaces)):
                 found.add(norm(path))
     return sorted(found)
 

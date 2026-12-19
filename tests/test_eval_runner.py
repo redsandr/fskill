@@ -1,3 +1,4 @@
+import json
 import re
 import sys
 import tempfile
@@ -27,7 +28,6 @@ class IsolatedCommand(unittest.TestCase):
 
 class IsolatedCodexCommand(unittest.TestCase):
     def test_user_config_plugins_and_host_skills_are_off(self):
-        import tomllib
         skills = [Path(r"C:\Users\x\.agents\skills\other\SKILL.md"), Path(r"C:\Users\x\.codex\skills\.system\a\SKILL.md")]
         cmd = run.isolated_codex_command("codex", "gpt-x", "tolong cek", Path("out.md"), "low", skills)
         joined = " ".join(cmd)
@@ -38,7 +38,12 @@ class IsolatedCodexCommand(unittest.TestCase):
         self.assertNotIn("--dangerously-bypass-approvals-and-sandbox", cmd)
         self.assertEqual(cmd[-1], "tolong cek")
         config = next(c for c in cmd if c.startswith("skills.config"))
-        entries = tomllib.loads(config)["skills"]["config"]
+        try:
+            import tomllib
+            entries = tomllib.loads(config)["skills"]["config"]
+        except ImportError:  # Python 3.10: read the same inline tables without a TOML parser
+            entries = [{"path": json.loads(p), "enabled": e == "true"}
+                       for p, e in re.findall(r'path = ("(?:[^"\\]|\\.)*"), enabled = (true|false)', config)]
         self.assertEqual([e["path"] for e in entries], [str(p) for p in skills])
         self.assertTrue(all(e["enabled"] is False for e in entries))
 
