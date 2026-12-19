@@ -25,7 +25,7 @@ For a folder of raw files and a requested deliverable, a new workflow helps the 
 - **Every figure has a source.** The answer names the file, sheet and row, or the check that produced it. A figure it cannot trace is reported as unknown.
 - **Corrections are tested before you see them.** The agent proposes a new, dated journal, runs it against the ledger and shows the balances before and after. It does not edit posted entries.
 - **You stay in control.** Nothing is applied until you approve the preview, and the original file is backed up first. For broad jobs, **Askboss** gives you a to-do list to change and approve before any work starts.
-- **Someone else can review it.** The evidence sheet lists the files, the checks, the findings and the open questions.
+- **Someone else can review it.** The evidence sheet lists the files, the checks, the findings and the open questions. Every job ends with one, a plain question included. When a fact is still missing, the agent asks for it in the same reply, with the evidence sheet and any correction's preview already prepared.
 
 ## See it work
 

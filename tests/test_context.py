@@ -26,8 +26,8 @@ import context_size  # noqa: E402
 # question "one-result work" and once holding the sheet until a fact was confirmed. One sentence defines
 # one-result work, one says a short reply never replaces the sheet, and step 5 says a pending fact never holds
 # back the proposal, its preview or the sheet (about 150 characters).
-# Raised to 23950 on 19 Dec 2026: Haiku runs skipped every check (no run log) and held the preview back, and a
-# run on a large workbook wrote its own scripts. Following Anthropic's skill and Haiku 5.5 prompting guides, the
+# Raised to 23950 on 19 Dec 2026: Haiku runs skipped every check (no run log) and held the preview back.
+# Following Anthropic's skill and Haiku 5.5 prompting guides, the
 # rules now say what to do and why (build the preview in the same reply; get figures from logged checks), and
 # step 7 lists what must hold before replying, with fix-and-rerun (about 590 characters).
 BASELINE_LIMIT = 23950
