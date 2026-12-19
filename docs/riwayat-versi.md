@@ -19,7 +19,7 @@ fskill berkembang dari versi pertama untuk penguji sampai 2.0.0 dalam tujuh hari
 | **1.3** | 3 – 5 Des | Persetujuan terikat ke kata, pemilik, dan target tiap tugas; balasan lebih singkat dengan satu pertanyaan; pemberitahuan rilis baru dalam satu baris. | [Grafik](grafik.md#kasus-yang-diulang) |
 | **1.4** | 5 Des | `evidence --check` menolak usulan tanpa pratinjau dan kodenya; `--out` mengirim semua hasil ke satu folder. Haiku: 10 dari 10 run lulus semua aturan keras. | [Kasus yang diulang](grafik.md#kasus-yang-diulang) |
 | **2.0** | 5 Des | Operator menerapkan koreksi dari terminal terpisah dengan lock, backup terverifikasi, dan tanda terima; cek Excel hanya membaca sheet yang diminta; mesin cek modular. | [Demo utama](../assets/demo-hero.gif) · [Pembaca](grafik.md#pembaca-excel) |
-| **Berikutnya** | kandidat | Alur satu hasil: dari folder file mentah ke satu workbook review dengan sheet audit dan kontrol. | [Panduan](alur-satu-hasil.md) · [Status](workflow-rollout.md) |
+| **2.1** | 19 Des | Setiap pekerjaan, termasuk pertanyaan biasa, diakhiri lembar bukti, dan fakta yang belum pasti menjadi pertanyaan di balasan yang sama dengan pratinjau sudah siap; `integrity` memberi catatan bila cek berjalan tanpa lembar bukti. Menambah alur satu hasil (file mentah ke satu workbook tinjauan) dan alur closing sepanjang bulan, keduanya masih perlu diuji dengan agent dan akuntan. | [Panduan](alur-satu-hasil.md) · [Status](workflow-rollout.md) |
 
 ## Bagaimana demo mengikuti versi
 

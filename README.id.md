@@ -123,6 +123,12 @@ Perubahan terbesar terlihat pada bukti koreksi dan artefak review. Perlakuan den
 
 ![Hasil evaluasi 12 kasus dengan dan tanpa fskill.](assets/results.svg)
 
+## Yang baru di 2.1.0
+
+- **Setiap pekerjaan diakhiri lembar bukti.** Pertanyaan biasa juga mendapatkannya. Bila ada fakta yang belum pasti, agent menanyakannya di balasan yang sama, dengan lembar bukti dan pratinjau koreksi sudah disiapkan. `integrity` memberi catatan bila cek sudah berjalan tetapi lembar bukti belum ditulis.
+- **Angka diambil dari cek yang tercatat.** Metode menyebut apa yang harus dilakukan dan alasannya: pratinjau dibuat di balasan yang sama, setiap angka diambil dari cek atau `calc`, dan agent terus bekerja sampai run log, pratinjau, lembar bukti, dan cek integritas lengkap. Claude Haiku pada dua kasus fiksi: 4 dari 4 run lulus; sampel kecil.
+- **Dua alur baru, masih kandidat.** Alur satu hasil mengubah folder berisi file CSV dan Excel mentah menjadi satu workbook tinjauan dengan sheet audit dan kontrol, dan alur closing sepanjang bulan melacak sumber dan pekerjaan per entitas. Keduanya baru diuji lokal; uji dengan agent dan akuntan masih menyusul.
+
 ## Yang baru di 2.0.0
 
 ![Animasi riwayat rilis: 21 rilis dari v0.1.0 pada 29 November sampai v2.0.0 pada 5 Desember 2026, dengan kartu untuk setiap tonggak dan daftar kemampuan yang terus bertambah, diakhiri alur satu hasil sebagai kandidat berikutnya.](assets/demo-versions.gif)
