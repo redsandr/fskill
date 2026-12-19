@@ -1083,6 +1083,10 @@ def cmd_integrity(a):
     problems = [f"source file changed since it was first read: {k}" for k in changed]
     problems += [f"source file missing since it was first read: {k}" for k in missing]
     notes += [f"new file not seen before: {k}" for k in unseen]
+    checks = [e for e in read_log(out) if e.get("cmd") not in NOT_TRACING]
+    if checks and not any(out.glob("evidence-*.md")):
+        notes.append(f"no evidence sheet in {out} yet, though {len(checks)} check(s) ran; "
+                     f"the figures they found belong in one")
     if a.json:
         print(json.dumps({"files": len(current), "problems": problems, "notes": notes}, indent=2, ensure_ascii=False))
     else:

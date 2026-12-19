@@ -25,7 +25,7 @@ Untuk pekerjaan berbentuk folder dan target hasil, tersedia alur kerja baru: age
 - **Setiap angka ada sumbernya.** Jawaban menyebut file, sheet, dan baris, atau pemeriksaan yang menghasilkannya. Angka yang tidak bisa ditelusuri dilaporkan sebagai belum diketahui.
 - **Koreksi diuji sebelum kamu melihatnya.** Agent mengusulkan jurnal baru bertanggal, mengujinya terhadap buku besar, dan menunjukkan saldo sebelum dan sesudah. Agent tidak mengedit entri yang sudah terposting.
 - **Kendali tetap di tanganmu.** Tidak ada yang diterapkan sebelum kamu menyetujui pratinjau, dan file asli dicadangkan lebih dulu. Untuk pekerjaan luas, **Askboss** memberimu daftar tugas untuk diubah dan disetujui sebelum ada pekerjaan yang dimulai.
-- **Orang lain bisa meninjaunya.** Lembar bukti berisi daftar file, pemeriksaan, temuan, dan hal yang masih perlu dikonfirmasi.
+- **Orang lain bisa meninjaunya.** Lembar bukti berisi daftar file, pemeriksaan, temuan, dan hal yang masih perlu dikonfirmasi. Setiap pekerjaan diakhiri lembar bukti, termasuk pertanyaan biasa. Bila ada fakta yang belum pasti, agent menanyakannya di balasan yang sama, dengan lembar bukti dan pratinjau koreksi sudah disiapkan.
 
 ## Lihat cara kerjanya
 

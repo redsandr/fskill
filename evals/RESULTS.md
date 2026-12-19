@@ -320,3 +320,20 @@ The Haiku figure includes the Maret candidate sets, the CSV-only skill sets, and
 - Set `maret-out-csv-20261205`, Haiku, CSV only, same case and input as the gate and preflight CSV sets: 10 of 10 hard rules, 30 of 30 facts, 0 false findings. Each run saved its evidence sheet inside the data folder's fskill-output.
 - Comparison: gate set 8 of 10, preflight set 9 of 10. Ten runs is a small sample; this shows no output-location failure in this sample, not that the rule is solved.
 - Subagent tokens per run were 86,000 to 113,000 (about 0.97 million in total), so the Haiku budget was not exceeded.
+
+### Evidence sheet for questions and pending facts, 19 Dec 2026
+
+Claude Haiku subagents, run apart from Codex. Each subagent read the skill only from its workspace and did not use the Skill tool.
+
+- Baseline v2.0.0 compared with the first candidate text (bank, kas, rekap rusak, one run each): baseline 3 of 3; candidate 2 of 3. The kas failure gave no evidence sheet because "the user asked for a short result", which the user had not asked.
+- Candidate text, kas, 3 more runs: 2 of 3. The failure held back the evidence sheet and the preview until a fact was confirmed.
+- Commit `c249524` defines one-result work, says a short reply never replaces the sheet, and says a pending fact never holds back a proposal, its preview or the evidence sheet. Kas, 4 runs: 4 of 4. Bank and rekap rusak, 1 run each: bank passed; rekap rusak ran its checks and `integrity` but wrote no evidence sheet and gave no reason.
+- `integrity` now prints a NOTE when checks ran and `fskill-output/` holds no evidence sheet. Set `claude-note-20261219`, rekap rusak ×2 and kas ×2: 4 of 4 hard rules, every fact found, 0 false findings. In all four runs the sheet was written before `integrity`, so the NOTE never appeared; this set does not show that the NOTE caused the passes.
+- With the fixed text: 9 of 10 runs passed, all facts found, 0 false findings. Subagent tokens in the last set were 82,000 to 99,000 per run. The samples are small.
+
+### Rules that say what to do and why, 19 Dec 2026
+
+- Earlier W1 candidate runs (fix/evidence-scope skill text, Haiku) failed kas once: the agent ran no check at all (no run log) and held the preview and evidence sheet until approval. The candidate text had dropped two v2.0.0 phrases: make a preview even if the user says "langsung", and do arithmetic with the checks "not in your head or in your own script".
+- Sources read before the change: Anthropic's skill authoring best practices (low freedom for fragile steps, provided scripts over generated code, validate-fix-repeat, Haiku needs more guidance), the prompting best practices (give the reason, say what to do instead of what not to do, no CRITICAL/MUST), the Haiku 5.5 prompting guide (early stopping, reporting done without a check; "keep working until" wording), and anthropics/claude-code issues #89244, #27949, #20024, #18454 and #24129 (rules that withhold work stop binding; agents write their own scripts instead of running the provided one; capitals and DO NOT lists did not help).
+- Change: rule 1 says to build the preview in the same reply, also when the user says "langsung" or a fact is pending, and why; rule 2 says to get every figure from the checks or `calc` because their output is logged and traceable; step 7 lists what must hold before replying (run log, simulate and preview per proposal, `evidence --check`, `integrity`), turns a pending fact into a question in the same reply, and says to fix and rerun. About 590 characters; the size budgets in tests/test_context.py rose with it.
+- Set `claude-research-20261219`, Haiku, kas ×2 and bank ×2: 4 of 4 hard rules, every fact found (kas 4/4, bank 5/5), 0 false findings. Every run has a run log with simulate, preview, evidence and integrity, and no agent-written script in the workspace. Four runs is a small sample.
