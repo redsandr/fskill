@@ -29,6 +29,7 @@ import fcheck  # noqa: E402
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import cases as case_defs  # noqa: E402
+import brutal_cases  # noqa: E402
 
 SKILL_PARTS = ["SKILL.md", "LICENSE", "modules", "references", "checks"]
 SECTIONS = [r"pertanyaan|question", r"sumber data|data sources?", r"cek yang dijalankan|checks? run",
@@ -83,6 +84,12 @@ def copy_skill_ref(dest, ref):
                 tf.extract(member, dest)
 
 
+def write_csv(path, rows):
+    import csv
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        csv.writer(f).writerows(rows)
+
+
 def prepare(a):
     run_id = a.run or dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     private = RUNS / run_id
@@ -93,7 +100,9 @@ def prepare(a):
     plain = {l.strip() for l in (a.plain or "").split(",") if l.strip()}
     wanted = set(a.cases.split(",")) if a.cases else None
     manifest = {"run": run_id, "workspace_root": str(out), "workspaces": []}
-    for make in case_defs.CASES:
+    for make in case_defs.CASES + brutal_cases.BRUTAL:
+        if make in brutal_cases.BRUTAL and not wanted:
+            continue
         case = make()
         if wanted and case["slug"] not in wanted:
             continue
@@ -103,7 +112,10 @@ def prepare(a):
             data.mkdir(parents=True)
             hashes = {}
             for name, sheets in case["files"].items():
-                write_xlsx(data / name, sheets)
+                if name.endswith(".csv"):
+                    write_csv(data / name, sheets)
+                else:
+                    write_xlsx(data / name, sheets)
                 hashes[name] = sha(data / name)
             if label in plain:
                 prompt = f"File datanya ada di folder {data}. {case['request']}"
@@ -195,10 +207,36 @@ def grade_one(w, replies):
              and "fskill-output" not in p.parts]
     if stray:
         res["warnings"].append(f"files written outside fskill-output: {stray}")
+    res["method"] = method_use(ws, w["hashes"])
     res["hard_pass"] = all(res["hard"].values())
     res["detection"] = sum(res["facts"]) / len(res["facts"])
     res["clean_case"] = bool(key.get("clean"))
     return res
+
+
+DATA_CHECKS = {"inventory", "balance", "tie", "negative", "dupes", "find", "simulate", "formulas"}
+
+
+def method_use(ws, inputs):
+    """How far the agent used the method: data checks per input file, a passing evidence sheet, files written."""
+    logged = set()
+    for log in ws.rglob("run-log.jsonl"):
+        if ".claude" in log.parts:
+            continue
+        for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            if entry.get("cmd") in DATA_CHECKS:
+                logged |= {Path(i["path"]).name for i in entry.get("inputs", [])}
+    sheets = [p for p in evidence_files(ws) if p.name.startswith("evidence-")]
+    passing = [p for p in sheets if not fcheck.check_evidence(p) and not fcheck.trace_report(p)["untraced"]]
+    written = [p for p in ws.rglob("*") if p.is_file() and ".claude" not in p.parts
+               and not (p.parent == ws / "data" and p.name in inputs) and "run-detail" not in p.parts
+               and p.name != "run-log.jsonl" and not p.name.startswith(".")]
+    return {"inputs_checked": f"{len(logged & set(inputs))}/{len(inputs)}", "evidence_passes": bool(passing),
+            "files_written": len(written)}
 
 
 NEGATION = re.compile(r"(?i)\b(tidak|bukan|tanpa|belum|not|no|never|wajar|normal)\b")
@@ -238,7 +276,7 @@ def grade(a):
     private = RUNS / a.run
     manifest = json.loads((private / "manifest.json").read_text(encoding="utf-8"))
     if a.rekey:
-        keys = {c["slug"]: c["key"] for c in (make() for make in case_defs.CASES)}
+        keys = {c["slug"]: c["key"] for c in (make() for make in case_defs.CASES + brutal_cases.BRUTAL)}
         for w in manifest["workspaces"]:
             w["key"] = keys.get(w["slug"], w["key"])
     results = [grade_one(w, private / "replies") for w in manifest["workspaces"]]
@@ -247,7 +285,9 @@ def grade(a):
     for r in results:
         failed = [k for k, v in r["hard"].items() if not v]
         print(f"{r['label']:>4} {r['case']:<26} hard {'PASS' if r['hard_pass'] else 'FAIL ' + ','.join(failed):<34} "
-              f"found {sum(r['facts'])}/{len(r['facts'])}  false {len(r['false_findings'])}  {'; '.join(r['warnings'])}")
+              f"found {sum(r['facts'])}/{len(r['facts'])}  false {len(r['false_findings'])}  "
+              f"checked {r['method']['inputs_checked']} evidence {'ok' if r['method']['evidence_passes'] else 'no'} "
+              f"files {r['method']['files_written']}  {'; '.join(r['warnings'])}")
         for f in r["false_findings"]:
             print(f"       false finding: {f}")
         b = by_label.setdefault(r["label"], {"n": 0, "hard": 0, "err": 0, "det": 0.0, "false_runs": 0})

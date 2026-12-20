@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The method says what must hold before the reply (every figure from a check or `calc`, an evidence sheet that passes `evidence --check`, `integrity` clean, nothing else written to the data folder) and names the checks for two exports of the same transactions and for several files of one kind. Claude Haiku, three larger fictional cases, 9 runs: all inputs checked in 7 of 9 (5 of 9 before; migration 0 of 3 to 3 of 3), evidence sheets passing 3 of 9 (2 of 9 before), 26 of 27 planted errors found, 0 false findings; small sample.
+- Three larger evaluation cases (December close, five branch journals, a 50,000-row migration) and grader measures for inputs checked, passing evidence sheets and files written. Results in `evals/RESULTS.md`.
+
 ## 2.2.0 (2026-12-20)
 
 - `plan --edit --add` starts the plan's to-do approval history, so `plan --check` refuses an added task that is worked on or marked done without a recorded approval, also in a plan with no Askboss decision record. Found in a Claude Haiku Askboss run where tasks were done without `--approve`.

@@ -30,7 +30,10 @@ import context_size  # noqa: E402
 # Following Anthropic's skill and Haiku 5.5 prompting guides, the
 # rules now say what to do and why (build the preview in the same reply; get figures from logged checks), and
 # step 7 lists what must hold before replying, with fix-and-rerun (about 590 characters).
-BASELINE_LIMIT = 23950
+# Raised to 24250 on 20 Dec 2026: in the brutal Haiku test the skill arm read the method, then answered from its own
+# scripts (0 of 3 migration runs ran a check; 2 of 9 runs had a passing evidence sheet). A short "Before you reply"
+# gate in SKILL.md and two routing rows in step 4 replace the step 7 list; net about 260 characters.
+BASELINE_LIMIT = 24250
 
 
 class Context(unittest.TestCase):
@@ -45,14 +48,14 @@ class Context(unittest.TestCase):
         regular = "\n".join(context_size.tree_text(n) for n in context_size.CORE)
         workflow = "\n".join(context_size.tree_text(n) for n in context_size.ROUTES["single result workflow"])
         # Both routes load core.md; raised with BASELINE_LIMIT on 19 Dec 2026 (about 590 characters).
-        self.assertLessEqual(len(workflow), 26600)
+        self.assertLessEqual(len(workflow), 26900)
         self.assertNotIn("workflow-finish", regular)
 
     def test_monthly_instructions_are_conditional_and_bounded(self):
         regular = "\n".join(context_size.tree_text(n) for n in context_size.CORE)
         monthly = "\n".join(context_size.tree_text(n) for n in context_size.ROUTES["month-long close"])
         self.assertNotIn("month-start", regular)
-        self.assertLessEqual(len(monthly), 29600)
+        self.assertLessEqual(len(monthly), 29950)
 
     def test_step_five_stays_whole_in_core(self):
         core = context_size.tree_text("modules/core.md")
