@@ -25,7 +25,8 @@ from zipfile import BadZipFile, ZipFile
 
 from plans import (PLAN_HEADINGS, PLAN_HINTS, PLAN_TABLE, STATUS_ORDER, check_plan, plan_approval_entries,
                    plan_approval_ids, plan_edit, plan_status, plan_steps, plan_task_fingerprint, plan_todo)
-from readers import DataError, load_rows, sheets_of
+from readers import DataError, csv_stream, load_rows, sheets_of
+from itertools import chain, islice
 from workbook_inspection import _ovba_decompress, cmd_formulas, cmd_vba
 from workflow import (cmd_start as cmd_workflow_start, cmd_match as cmd_workflow_match,
                       cmd_status as cmd_workflow_status, cmd_finish as cmd_workflow_finish)
@@ -60,12 +61,20 @@ def _col_letter_index(s):
 
 
 class Table:
-    def __init__(self, path, sheet=None, header_row=None, need=()):
+    def __init__(self, path, sheet=None, header_row=None, need=(), *, stream=None):
         self.path = path
-        self.sheet, rows = load_rows(path, sheet)
+        if stream is None:
+            self.sheet, rows = load_rows(path, sheet)
+        else:
+            self.sheet, rows = Path(path).stem, list(islice(stream, 40))
         self.header_idx = self._find_header(rows, header_row, need)
         self.headers = [("" if h is None else str(h).strip()) for h in rows[self.header_idx]]
         self._width = len(self.headers)
+        if stream is not None:
+            body = chain(rows[self.header_idx + 1:], stream)
+            self.rows = ((i, r) for i, r in enumerate(body, self.header_idx + 2)
+                         if any(c not in (None, "") for c in r))
+            return
         self.rows = []
         for i, r in enumerate(rows[self.header_idx + 1:], start=self.header_idx + 2):
             if any(c not in (None, "") for c in r):
@@ -209,6 +218,9 @@ def parse_date(v):
         return dt.date(1899, 12, 30) + dt.timedelta(days=int(v))
     if isinstance(v, str):
         s = v.strip()
+        # Every DATE_FORMATS entry requires two identical date separators.
+        if s.count("-") < 2 and s.count("/") < 2 and s.count(".") < 2:
+            return None
         for fmt in DATE_FORMATS:
             try:
                 return dt.datetime.strptime(s, fmt).date()
@@ -287,12 +299,14 @@ def cmd_inventory(a):
         print(json.dumps({"sheets": report, "suspicious_text": flagged}, indent=2, ensure_ascii=False))
     else:
         for e in report:
-            if a.brief:
+            if a.brief or a.fields:
                 dates = [c for c in e["columns"] if c["type"] == "date"]
                 nums = [c for c in e["columns"] if c["type"] == "number"]
                 span = f", {dates[0]['from']} to {dates[0]['to']}" if dates else ""
                 print(f"{e['file']} :: {e['sheet']}: {e.get('data_rows', 0)} rows, {len(e['columns'])} columns, "
                       f"{len(nums)} numeric{span}")
+                if a.fields:
+                    print("  Columns: " + ", ".join(c["name"] for c in e["columns"]))
                 continue
             print(f"\n{e['file']} :: {e['sheet']}  ({e['rows']} non-empty rows, header row {e.get('header_row', '-')})")
             for c in e["columns"]:
@@ -964,12 +978,14 @@ def _inputs_of(a):
     return [a.file] if getattr(a, "file", None) else []
 
 
-def write_log(a, argv, code, output, result=None):
-    """Append one line per command to fskill-output/run-log.jsonl beside the data. Never fails the command."""
+def write_log(a, argv, code, output, result=None, *, expected=None):
+    """Append the check and its source hashes. Batches require an intact input and log."""
     if a.cmd == "mask":
         return
     inputs = [p for p in _inputs_of(a) if p]
     if not inputs or not Path(inputs[0]).exists():
+        if expected is not None:
+            raise DataError("missing batch input")
         return
     try:
         out_dir = output_dir_for(inputs[0])
@@ -979,6 +995,8 @@ def write_log(a, argv, code, output, result=None):
             q = Path(p)
             if q.is_file():
                 files.append({"path": str(q.resolve()), "sha256": _sha256(q)})
+        if expected is not None and tuple(f["sha256"] for f in files) != expected:
+            raise DataError("input changed during check, discard this batch")
         now = dt.datetime.now()
         entry = {"time": now.isoformat(timespec="seconds"), "cmd": a.cmd, "argv": argv,
                  "inputs": files, "exit": code, "output": output[:LOG_INLINE_CAP],
@@ -995,6 +1013,8 @@ def write_log(a, argv, code, output, result=None):
                 saved.write_bytes(data)
                 entry.update(output_file=f"{DETAIL_DIR}/{saved.name}", output_sha256=digest, output_chars=len(output))
             except OSError as e:
+                if expected is not None:
+                    raise
                 saved = None
                 print(f"WARNING: could not save the full output: {e}", file=sys.stderr)
         if result is not None:
@@ -1003,6 +1023,8 @@ def write_log(a, argv, code, output, result=None):
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
         return saved
     except OSError as e:
+        if expected is not None:
+            raise
         print(f"WARNING: could not write the run log: {e}", file=sys.stderr)
 
 
@@ -1368,15 +1390,29 @@ def cmd_find(a):
     """Report matching source rows and keep only the requested number of hits."""
     if a.limit < 0:
         raise DataError("limit must be nonnegative")
-    t = Table(a.file, a.sheet, a.header_row, ())
+    if Path(a.file).suffix.lower() in (".csv", ".txt", ".tsv") and a.header_row is None:
+        with csv_stream(a.file, a.sheet) as stream:
+            t = Table(a.file, stream=stream)
+            names = (a.cols or "").split(",") + [f.partition("=")[0] for f in a.where or []]
+            # A positional letter may refer to a field beyond a ragged header.
+            if all(not re.fullmatch("[A-Z]{1,3}", n.strip()) or
+                   _norm(n) in map(_norm, t.headers) or _col_letter_index(n.strip()) < t._width
+                   for n in names):
+                return _find_rows(a, t)
+    return _find_rows(a, Table(a.file, a.sheet, a.header_row))
+
+
+def _find_rows(a, t):
     cols = [c.strip() for c in a.cols.split(",")] if a.cols else [h for h in t.headers if h]
     idx = [t.col(c) for c in cols]
-    lo = hi = None
+    ranges = []
     if a.rows:
-        m = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+))?\s*", a.rows)
-        if not m:
-            raise DataError("--rows takes a row or a range, e.g. 445 or 440-450")
-        lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
+        for part in a.rows.split(","):
+            m = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+))?\s*", part)
+            if not m:
+                raise DataError("--rows takes rows or ranges, e.g. 3,445,450-455")
+            ranges.append((int(m[1]), int(m[2] or m[1])))
+        ranges.sort(reverse=True)
     want = parse_amount(a.amount, a.decimal) if a.amount else None
     if a.amount and want is None:
         raise DataError(f"Not an amount: {a.amount}")
@@ -1384,8 +1420,11 @@ def cmd_find(a):
         raise DataError("give at least one of --text, --amount, --rows or --where")
     matches, shown = 0, []
     for rownum, r in t.where(a.where):
-        if lo is not None and not lo <= rownum <= hi:
-            continue
+        if a.rows:
+            while ranges and rownum > ranges[-1][1]:
+                ranges.pop()
+            if not ranges or rownum < ranges[-1][0]:
+                continue
         if a.text and not any(a.text.lower() in _norm(v) for v in r):
             continue
         if want is not None:
@@ -1801,7 +1840,7 @@ def cmd_update_check(a):
     return updates.main(quiet=a.quiet)
 
 
-def main(argv=None):
+def parse_args(argv):
     p = argparse.ArgumentParser(prog="fcheck", description="Read-only finance checks for fskill.")
     p.add_argument("--json", action="store_true", help="machine-readable output")
     p.add_argument("--out", metavar="DIR", help="write every output into DIR instead of <data folder>/fskill-output")
@@ -1820,6 +1859,7 @@ def main(argv=None):
     s = sub.add_parser("inventory", help="list sheets, columns, periods and totals")
     s.add_argument("files", nargs="+")
     s.add_argument("--brief", action="store_true", help="one line per sheet; use find or a check for detail")
+    s.add_argument("--fields", action="store_true", help="brief inventory plus column names")
     common(s, header=False)
 
     s = sub.add_parser("balance", help="journal entries whose debits and credits differ")
@@ -1946,7 +1986,7 @@ def main(argv=None):
     s.add_argument("file")
     s.add_argument("--text", help="rows containing this text in any cell (case-insensitive)")
     s.add_argument("--amount", help="rows with this amount in any cell, e.g. 250000 or 250.000")
-    s.add_argument("--rows", help="a range of sheet rows, e.g. 440-450")
+    s.add_argument("--rows", help="sheet rows or ranges in one read, e.g. 3,445,450-455")
     s.add_argument("--cols", help="comma list of columns to show; default all")
     s.add_argument("--limit", type=int, default=30, help="most rows to print (default 30)")
     common(s)
@@ -2030,13 +2070,17 @@ def main(argv=None):
     s.add_argument("--run", required=True)
 
     a = p.parse_args(argv)
-    global OUT_ROOT
-    OUT_ROOT = a.out
     for name in ("json", "decimal"):
         if not hasattr(a, name):
             setattr(a, name, p.get_default(name))
     if a.cmd in ("balance", "negative") and not a.amount and not (a.debit and a.credit):
         p.error("give --debit and --credit, or --amount")
+    return a
+
+
+def execute(a):
+    global OUT_ROOT
+    OUT_ROOT = a.out
     handler = {"inventory": cmd_inventory, "balance": cmd_balance, "tie": cmd_tie,
                "negative": cmd_negative, "dupes": cmd_dupes, "mask": cmd_mask, "evidence": cmd_evidence,
                "scale": cmd_scale, "simulate": cmd_simulate, "calc": cmd_calc, "integrity": cmd_integrity,
@@ -2065,9 +2109,14 @@ def main(argv=None):
     except DataError as e:
         print(f"ERROR: {e}", file=sys.stderr)
         code = 2
+    return code, tee.text() + ("\n".join(_DETAIL) + "\n" if _DETAIL else "")
+
+
+def main(argv=None):
+    a = parse_args(argv)
+    code, log_text = execute(a)
     if a.cmd.startswith(("workflow-", "month-")):
         return code  # work record is private; no extra file in the handoff folder
-    log_text = tee.text() + ("\n".join(_DETAIL) + "\n" if _DETAIL else "")
     saved = write_log(a, list(argv if argv is not None else sys.argv[1:]), code, log_text, getattr(a, "_result", None))
     if saved:
         print(f"NOTE: the full output ({len(log_text)} characters) is kept in {saved}", file=sys.stderr)

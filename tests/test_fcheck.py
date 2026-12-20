@@ -69,9 +69,11 @@ class ParseAmount(unittest.TestCase):
 
 class ParseDate(unittest.TestCase):
     def test_formats(self):
-        for raw in ("2026-03-05", "05/03/2026", "05-03-2026", 46086, dt.datetime(2026, 3, 5, 10, 0)):
+        for raw in ("2026-03-05", "05/03/2026", "05-03-2026", "2026-03-05 10:00:00",
+                    "5/3/26", " 05.03.2026 ", "2026/3/5", 46086, dt.datetime(2026, 3, 5, 10, 0)):
             self.assertEqual(fcheck.parse_date(raw), dt.date(2026, 3, 5), raw)
-        self.assertIsNone(fcheck.parse_date("next week"))
+        for raw in ("next week", "INV-123", "1.000", "2026-03/05", "2026-02-29"):
+            self.assertIsNone(fcheck.parse_date(raw), raw)
 
 
 class Checks(unittest.TestCase):
@@ -93,6 +95,28 @@ class Checks(unittest.TestCase):
             ["J3", "2026-03-03", "1102", "0", "400.000", "Rent paid from wrong bank"],
             ["J3", "2026-03-03", "6100", "400.000", "0", "Rent paid from wrong bank"],
         ]
+
+    def test_find_batch_excel(self):
+        path = write_xlsx(self.d / "book.xlsx", {"GL": self.ledger_rows()})
+        code, result = run("find", path, "--rows", "7,3-5,5,4", "--limit", "3", "--cols", "ID")
+        self.assertEqual((code, result["matches"]), (0, 4))
+        self.assertEqual([r["row"] for r in result["rows"]], [3, 4, 5])
+        self.assertEqual(run("find", path, "--rows", "3,,4")[0], 2)
+
+    def test_find_stream_csv(self):
+        path = self.d / "ledger.csv"
+        text = "Export;;\r\nID;Name;Type\r\n" + "1;test;a\r\n" * 9000 + ";;\r\n2;Café;b\r\n"
+        path.write_bytes(text.encode("cp1252"))
+        with mock.patch.object(fcheck, "load_rows", side_effect=AssertionError):
+            code, result = run("find", str(path), "--rows", "3,9003-9004", "--where", "Type=b",
+                               "--cols", "ID,Name")
+        self.assertEqual(code, 0)
+        self.assertEqual(result["rows"], [{"row": 9004, "ID": "2", "Name": "Café"}])
+
+    def test_find_ragged_positional_column(self):
+        path = write_csv(self.d / "odd.csv", [["Ref", "Note"]] + [["1", "x"]] * 50 + [["2", "y", "end"]])
+        code, result = run("find", path, "--cols", "C", "--where", "C=end")
+        self.assertEqual((code, result["rows"]), (0, [{"row": 52, "C": "end"}]))
 
     def test_balance_finds_unbalanced_entry_csv_semicolon(self):
         f = write_csv(self.d / "gl.csv", self.ledger_rows(), ";")
