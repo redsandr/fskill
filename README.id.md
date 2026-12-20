@@ -123,6 +123,13 @@ Perubahan terbesar terlihat pada bukti koreksi dan artefak review. Perlakuan den
 
 ![Hasil evaluasi 12 kasus dengan dan tanpa fskill.](assets/results.svg)
 
+## Yang baru di 2.2.0
+
+- **Membaca file besar lebih cepat.** Teks yang tidak mungkin tanggal tidak lagi dicoba diurai sebagai tanggal, `find` pada CSV membaca baris demi baris tanpa memuat seluruh file, dan `--rows 3,445,450-455` membaca beberapa baris dan rentang sekali jalan. Pada data fiksi: inventaris 2 × 5.000 baris 4,7 → 2,0 detik; tiga pencarian CSV 500.000 baris memakai sekitar 29 MiB, bukan 282 MiB.
+- **Ringkasan lebih pendek dan cek berkelompok.** `inventory --fields` menampilkan sheet beserta nama kolomnya dalam beberapa baris. `checks/batch.py` menjalankan sampai 32 cek baca-saja yang saling lepas dalam satu proses dan mencatat setiap cek unik sekali.
+- **Rencana lebih ketat.** Tugas yang ditambah lewat `plan --edit --add` perlu persetujuan tercatat sebelum dikerjakan, dan `plan --check` hanya menulis "Plan complete." bila semua langkah aktif sudah selesai.
+- Claude Haiku pada dua kasus fiksi tetap memenuhi semua aturan wajib dan fakta dengan perubahan ini; pemakaian token dan waktu bergerak berlawanan arah antar kasus, jadi tidak ada klaim penghematan.
+
 ## Yang baru di 2.1.0
 
 - **Setiap pekerjaan diakhiri lembar bukti.** Pertanyaan biasa juga mendapatkannya. Bila ada fakta yang belum pasti, agent menanyakannya di balasan yang sama, dengan lembar bukti dan pratinjau koreksi sudah disiapkan. `integrity` memberi catatan bila cek sudah berjalan tetapi lembar bukti belum ditulis.

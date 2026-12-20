@@ -123,6 +123,13 @@ The largest observed change was in correction proof and review artifacts. The sk
 
 ![Evaluation results from 12 cases with and without fskill.](assets/results.svg)
 
+## What's new in 2.2.0
+
+- **Faster reads on large files.** Text that cannot be a date skips the date parser, `find` on a CSV streams rows instead of loading the file, and `--rows 3,445,450-455` reads several rows and ranges in one pass. On fictional data: inventory of 2 × 5,000 rows 4.7 → 2.0 s; three CSV searches on 500,000 rows used about 29 MiB instead of 282 MiB.
+- **Shorter summaries and batched checks.** `inventory --fields` lists sheets with their column names in a few lines. `checks/batch.py` runs up to 32 independent read-only checks in one process and logs each unique check once.
+- **Stricter plans.** A task added with `plan --edit --add` needs a recorded approval before it is worked on, and `plan --check` says "Plan complete." only when every active step is done.
+- Claude Haiku on two fictional cases kept every hard rule and fact with these changes; token use and time moved in opposite directions between the cases, so no saving is claimed.
+
 ## What's new in 2.1.0
 
 - **Every job ends with an evidence sheet.** A plain question gets one too. When a fact is still missing, the agent asks for it in the same reply, with the sheet and any correction's preview already prepared. `integrity` notes when checks ran but no sheet was written yet.

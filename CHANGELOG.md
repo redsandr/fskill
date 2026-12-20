@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.2.0 (2026-12-20)
+
 - `plan --edit --add` starts the plan's to-do approval history, so `plan --check` refuses an added task that is worked on or marked done without a recorded approval, also in a plan with no Askboss decision record. Found in a Claude Haiku Askboss run where tasks were done without `--approve`.
 - Faster reads for large files: text that cannot be a date skips date parsing, `find` on a CSV with a detected header streams rows instead of loading the file, `--rows 3,445,450-455` reads several rows and ranges in one pass, and `inventory --fields` gives a short summary with column names. `checks/batch.py` runs up to 32 independent read-only checks in one process, with one log line per unique check. Measured on fictional data only; with Claude Haiku on two small cases the quality held and the cost moved in opposite directions, so no saving is claimed.
 - `plan --check` says "Plan complete." only when every active step is done. While steps are still proposed, approved or in progress it prints "No problems found; N step(s) not done yet."

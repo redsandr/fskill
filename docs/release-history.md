@@ -20,6 +20,7 @@ fskill went from its first tester build to 2.0.0 in seven days: 21 tagged releas
 | **1.4** | 5 Dec | `evidence --check` refuses a proposal without its preview and code; `--out` sends every output to one folder. Haiku: 10 of 10 runs kept every hard rule. | [Repeated case](charts.md#repeated-case) |
 | **2.0** | 5 Dec | The operator applies corrections from a separate terminal with a lock, a verified backup and a receipt; Excel checks read only the requested sheet; modular check engine. | [Hero demo](../assets/demo-hero.gif) · [Readers](charts.md#readers) |
 | **2.1** | 19 Dec | Every job, a plain question included, ends with an evidence sheet, and a pending fact becomes a question in the same reply with the preview ready; `integrity` notes checks that ran without a sheet. Adds a single-result workflow (raw files to one review workbook) and a month-long close route, both still to be trialled with agents and accountants. | [Guide](single-result-workflow.md) · [Status](workflow-rollout.md) |
+| **2.2** | 20 Dec | Faster reads on large files (date filter, streamed CSV search, several row ranges in one pass), `inventory --fields`, batched read-only checks, and stricter plan approval and completion messages. | [Changelog](../CHANGELOG.md) |
 
 ## How the demos follow the versions
 
