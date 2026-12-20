@@ -1,7 +1,7 @@
 """Read source tables while preserving worksheet names and physical row positions."""
 
 import csv
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 from zipfile import BadZipFile
 
@@ -21,19 +21,35 @@ def _open_workbook(path):
         raise DataError(f"Cannot read {path.name} as an Excel workbook. Get a fresh export or use CSV.") from exc
 
 
-def _csv_rows(path):
-    raw = path.read_bytes()
-    for encoding in ("utf-8-sig", "cp1252", "latin-1"):
-        try:
-            text = raw.decode(encoding)
-            break
-        except UnicodeDecodeError:
-            continue
+def _dialect(sample):
     try:
-        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|")
+        return csv.Sniffer().sniff(sample, delimiters=",;\t|")
     except csv.Error:
-        dialect = csv.excel
-    return list(csv.reader(text.splitlines(), dialect))
+        return csv.excel
+
+
+@contextmanager
+def csv_stream(path, sheet):
+    path, _ = _source(path)
+    _select_sheet(path, [path.stem], sheet)
+    for encoding in ("utf-8-sig", "cp1252", "latin-1"):
+        with path.open(encoding=encoding, newline="") as stream:
+            # A late decoding error must trigger fallback before any row is emitted.
+            try:
+                sample = stream.read(4096)
+                while stream.read(65536):
+                    pass
+            except UnicodeDecodeError:
+                continue
+            stream.seek(0)
+            lines = (part for line in stream for part in line.splitlines())
+            yield csv.reader(lines, _dialect(sample))
+            return
+
+
+def _csv_rows(path):
+    with csv_stream(path, None) as rows:
+        return list(rows)
 
 
 def _source(path):

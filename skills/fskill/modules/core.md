@@ -62,15 +62,15 @@ python <skill>/checks/fcheck.py preflight <data folder>
 Fix or report every PROBLEM before going on, and pass each NOTE to the user in plain words (for example a file still open in Excel). It also records how the source files look now. Then run the inventory check on every file the user gave you:
 
 ```
-python <skill>/checks/fcheck.py inventory <file> [<file> ...]
+python <skill>/checks/fcheck.py inventory --fields <file> [<file> ...]
 ```
 
 Its output names each sheet's columns exactly as the other commands need them. Then write a short table: file, sheet, what it holds, period covered, row count, gaps. Name what is missing for the question (for example "no bank statement, only the balance typed in the worksheet"). Say what that limits.
 
-Read through inventory, checks and `find`; search exact rows instead of printing whole sheets:
+Use `find` with only needed columns. Combine known rows on the same sheet within the display limit.
 
 ```
-python <skill>/checks/fcheck.py find <file> --sheet <sheet> --text "<words>" | --amount <amount> | --rows <from>-<to> [--cols <column>,<column>]
+python <skill>/checks/fcheck.py find <file> --sheet <sheet> --text "<words>" | --amount <amount> | --rows 3,445,450-455 [--cols <column>,<column>]
 ```
 
 ### 3. Tie the base figures
@@ -169,9 +169,9 @@ If the problem could happen again, propose one concrete check that would have ca
 
 ## Work economy
 
-Every line read into the conversation and every line written back costs time and money. Work in layers, and keep the rest in files.
+For independent reads, pipe JSON argv lists to `checks/batch.py --out <data folder>/fskill-output` (see checks/README.md).
 
-1. **Read in layers.** Start with `inventory --brief` (one line per sheet), then `find` for the rows that matter, `formulas` for the formulas of a sheet, and `macros` for a workbook that carries code. Open exact rows or one procedure only after the layer above shows where to look. Never print a whole sheet, log or module.
+1. **Read in layers.** Use `inventory --fields` once for names and coverage. Use full inventory for column totals, `find` for rows, `formulas` for formula questions and `macros` for code. Run only relevant checks. Never print a whole sheet, log or module.
 2. **Let the checks summarise.** Checks print totals and problems; long lists such as the keys that agree go to the run log, where `verify-report` still finds them. Ask for detail with an option (`--show-matched`, `--json`) only when you need it.
 3. **Reply short.** Lead with the answer or the decision the user must make, in a few lines and at most one small table. The evidence sheet and plan, or the single review workbook, hold the detail; name the file instead of copying it into the reply. Do not repeat what the user already said or what an earlier reply already showed.
 4. **Resume from the plan.** For work that spans sessions, start with `plan --status <plan>` (or `plan --todo <plan>` for an Askboss to-do list) instead of rereading earlier messages, and update the plan after every step so the next session can do the same.
