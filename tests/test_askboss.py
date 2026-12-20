@@ -347,6 +347,27 @@ class TodoPlan(unittest.TestCase):
             + approval, encoding="utf-8")
         return path
 
+    def test_check_calls_a_plan_complete_only_when_every_active_step_is_done(self):
+        def check(path):
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = fcheck.main(["plan", "--check", str(path)])
+            return code, out.getvalue()
+        with tempfile.TemporaryDirectory() as d:
+            path = self.plan(d, "usulan")
+            code, text = check(path)
+            self.assertEqual(code, 0)
+            self.assertNotIn("Plan complete", text)
+            self.assertIn("No problems found; 1 step(s) not done yet.", text)
+            fcheck.plan_edit(path, approve="1", quote="setuju", today="2026-11-29")
+            code, text = check(path)
+            self.assertNotIn("Plan complete", text)
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "| seimbang | belum |  |", "| seimbang | selesai | balance exit 0 |"), encoding="utf-8")
+            code, text = check(path)
+            self.assertEqual(code, 0, text)
+            self.assertIn("Plan complete.", text)
+
     def test_draft_and_approved_states(self):
         with tempfile.TemporaryDirectory() as d:
             draft = self.plan(d, "usulan")
