@@ -1806,7 +1806,13 @@ def cmd_plan(a):
                                                     or k in ("done", "doing", "todo", "blocked")))
         if counts.get("proposed"):
             print(f"DRAFT: {counts['proposed']} step(s) proposed; work on them only after the user approves them.")
-        print("Plan complete." if not problems else f"{len(problems)} problem(s).")
+        open_steps = total - counts.get("done", 0) - counts.get("dropped", 0)
+        if problems:
+            print(f"{len(problems)} problem(s).")
+        elif open_steps or not counts.get("done"):
+            print(f"No problems found; {open_steps} step(s) not done yet.")
+        else:
+            print("Plan complete.")
         return 1 if problems else 0
     if not a.data_folder or not a.target:
         raise DataError("give a data folder and --target, --check <plan>, or --status <plan>")
