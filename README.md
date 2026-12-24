@@ -10,9 +10,9 @@ For a folder of raw files and a requested deliverable, a new workflow helps the 
 
 [Try the interactive showcase](https://fskill-umber.vercel.app/) · [See it work](#see-it-work) · [Try it in 5 minutes](#try-it-in-5-minutes) · [Evidence](#evidence) · [Release history](docs/release-history.md) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
 
-![fskill 2.0 in one run: the agent finds a bank transfer recorded twice and an unbooked bank fee, proves two journals bring the difference from Rp2,655,000 to zero in a preview, and stops. In a separate operator terminal the code is confirmed, the ledger is locked and backed up, and the correction is applied.](assets/demo-hero.gif)
+![The bank shows Rp182,345,000 and the ledger Rp185,000,000. fskill finds a transfer recorded twice and a missing bank fee, tests the fix on a copy until the difference is zero, and waits. The ledger changes only after a person approves and applies it.](assets/demo-hero.gif)
 
-*In 2.0 the agent traces and proves; the operator applies. The bank balance difference goes from Rp2,655,000 to zero in the preview first, and the original ledger changes only after the operator confirms the code in a separate terminal.*
+*The AI finds the rows and tests the fix on a copy. A person applies it to the real ledger, from a separate terminal.*
 
 ## Who it is for
 
@@ -30,37 +30,37 @@ For a folder of raw files and a requested deliverable, a new workflow helps the 
 
 ## See it work
 
-Each demo follows one kind of finance problem from the question to the approval, and carries the version it shows in its corner. The screen text is in Indonesian, with English summaries below. Render them again with `python tools/demos/render_all.py`.
+Each demo takes one finance problem from the question to the result, in about 20 seconds.
 
 ### Get an answer before a meeting
 
 “Please sort out these Excel files. I have a meeting soon.” The demo sets the general advice of an ordinary AI chat beside fskill, which matches the ledger to the cashier report and points to the 14 May sale recorded twice, with both journals. The proposed reversal waits for approval.
 
-![The spreadsheet highlights two identical sales rows. An ordinary AI chat gives general advice, while the fskill terminal names journals JU-0302 and JU-0303 for Rp5,760,000 and waits for approval.](assets/demo-meeting.gif)
+![The same question gets general advice from an ordinary AI chat. fskill answers that May sales are Rp5,760,000 too high and shows journals JU-0302 and JU-0303.](assets/demo-meeting.gif)
 
 ### Askboss: a to-do list before any work
 
-“Help me prepare the November close.” Without Askboss, every AI recommendation gets an OK, the file grows to 14 sheets and 2,300 formulas, and its owner no longer understands it. With Askboss, the agent reads the files first and hands over a draft to-do list; nothing is worked on yet. The user removes one task, adds a petty cash check and leaves tax for the consultant, then approves. Only the approved tasks run, one at a time, and the Excel file stays unchanged. [How Askboss works](docs/how-it-works.md#askboss-a-to-do-list-to-approve-first).
+“Help me prepare the November close.” A broad request can grow into work nobody asked for. With Askboss, the agent hands over a draft to-do list and starts nothing. You drop the dashboard, add a petty cash check and approve. Only the approved tasks run, and the Excel file stays unchanged. [How Askboss works](docs/how-it-works.md#askboss-a-to-do-list-to-approve-first).
 
-![Two acts: without Askboss the workbook becomes dense and confusing; with Askboss the agent hands over a to-do list, the user edits and approves it, and only approved tasks run while the file stays unchanged.](assets/demo-askboss.gif)
+![A request becomes a draft to-do list. The user drops one task, adds another and approves; only the approved tasks are ticked off.](assets/demo-askboss.gif)
 
 ### Find a missing petty cash receipt
 
 Receipt KK-017 for Rp250,000 appears on row 18 of the petty cash log and is missing from the ledger. Watch fskill trace the gap, test a proposed journal and stop for approval.
 
-![The agent traces a missing petty cash receipt, tests a correcting journal, and waits for approval.](assets/demo.gif)
+![Each receipt is matched to the ledger. KK-017 is not there, so fskill drafts the missing entry, tests it on a copy and waits for approval.](assets/demo.gif)
 
 ### Switch to a new Excel file
 
 “The old workbook is slow. Can the team switch without changing the reported figures?” fskill proposes a finish line and breaks the work into tasks. After staff approve the plan, the agent finds a missing 14 February sale worth Rp4,330,500. The corrected preview matches all six month and branch totals. Staff then record their decision to switch in this example.
 
-![In one terminal, the plan advances from approval through investigation and retesting to the staff decision to switch.](assets/demo-terminal-migration.gif)
+![Six monthly totals are compared between the old and new workbooks. Five match. fskill finds the missing sale on row 90, all six match on a copy, and the team decides to switch.](assets/demo-terminal-migration.gif)
 
 ### Keep the chat short and the evidence complete
 
 Since 1.2.0, `tie` shows the first 20 differences and keeps the rest in the run log. Measured on 400 differing keys, the text that reaches the chat fell from **24,165 to 1,438 characters (-94%)**, while all 400 difference markers stayed in the log. These are character counts of the check output, not end-to-end agent tokens.
 
-![Left: a grid of 400 differing keys. Before 1.2.0 every difference was printed into the chat, 24,165 characters. After 1.2.0 the chat gets a summary with the first 20 and the run log keeps all 400, 1,438 characters, a 94% reduction.](assets/demo-context.gif)
+![Before 1.2.0, 400 differences put 24,165 characters in the chat. Now a summary takes 1,438, and all 400 stay in the log.](assets/demo-context.gif)
 
 [Try the same workbooks yourself](#try-it-in-5-minutes).
 
@@ -155,7 +155,7 @@ It did not meet our own layout target: some replies still print a folder path or
 
 ## What's new in 2.0.0
 
-![Animated release history: 21 releases from v0.1.0 on 29 November to v2.0.0 on 5 December 2026, with a card per milestone and a growing list of capabilities, ending with the single-result workflow as the next candidate.](assets/demo-versions.gif)
+![What each group of releases added, from 0.1 on 29 November to 2.2.1 on 25 December 2026.](assets/demo-versions.gif)
 
 - **Corrections move to the operator.** The agent builds the proposal. The operator uses a trusted installation, regenerates the proof and preview privately, and confirms the explicitly selected ledger in an interactive terminal. Set up separate filesystem permissions before applying to live books.
 - **Excel checks read only the requested sheet.** Full-workbook checks process sheets in turn. In the eight-sheet comparison, selecting one sheet took 0.891 s instead of 2.127 s and used 2.67 MiB of peak Python allocations instead of 15.93 MiB.

@@ -2,7 +2,7 @@
 
 fskill berkembang dari versi pertama untuk penguji sampai 2.0.0 dalam tujuh hari: 21 rilis bertag antara 29 November dan 5 Desember 2026. Halaman ini mengelompokkannya per tonggak. Detail lengkap ada di [catatan perubahan](../CHANGELOG.md); [English](release-history.md).
 
-![Animasi riwayat rilis: 21 rilis dari v0.1.0 sampai v2.0.0, kartu untuk setiap tonggak dan daftar kemampuan yang terus bertambah.](../assets/demo-versions.gif)
+![Yang ditambahkan tiap kelompok rilis, dari 0.1 pada 29 November sampai 2.2.1 pada 25 Desember 2026.](../assets/demo-versions.gif)
 
 ![Grafik tangga jumlah rilis. Lima belas tag pada 29 dan 30 November membangun metode, Askboss, dan daftar tugas; 1.2.0 sampai 2.0.0 menyusul antara 2 dan 5 Desember.](../assets/charts/releases.svg)
 

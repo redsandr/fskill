@@ -9,6 +9,7 @@
 - Equal date and amount are no longer enough to suspect a duplicate: the method asks for a second sign, and `dupes` prints rows that each carry their own voucher or invoice number as ALIKE instead of POSSIBLE DUPLICATE. Reports and combined figures have their own reply layout.
 - `evidence --check` prints the reply layout in the language of the sheet. A trial `calc` with untraced figures no longer fails the sheet when the sheet does not use its result; before, it could never be cleared because the run log is not editable.
 - The method says what must hold before the reply (every figure from a check or `calc`, an evidence sheet that passes `evidence --check`, `integrity` clean, nothing else written to the data folder) and names the checks for two exports of the same transactions and for several files of one kind. Claude Haiku, three larger fictional cases, 9 runs: all inputs checked in 7 of 9 (5 of 9 before; migration 0 of 3 to 3 of 3), evidence sheets passing 3 of 9 (2 of 9 before), 26 of 27 planted errors found, 0 false findings; small sample.
+- All 11 demo animations are redrawn in English with larger text and one sentence per scene: the question, what fskill finds, the result.
 - Three larger evaluation cases (December close, five branch journals, a 50,000-row migration) and grader measures for inputs checked, passing evidence sheets and files written. Results in `evals/RESULTS.md`.
 
 ## 2.2.0 (2026-12-20)

@@ -12,7 +12,7 @@ fskill 2.0 investigates accounting discrepancies in Excel and CSV files. Its evi
 
 ## See them work together
 
-Each animation follows one job through two tools and ends with what the team keeps. The other tools are drawn as plain panels, not copies of their interfaces, and only with capabilities their documentation describes. The cases and amounts are the ones used by the other demos. Text in the animations is in Bahasa Indonesia; render them with `python tools/demos/alternatif.py`, or `python tools/demos/alternatif.py en <folder>` for English.
+Each animation follows one job through two tools and ends with what the team keeps. The other tools are drawn as plain panels, not copies of their interfaces, and only with capabilities their documentation describes. The cases and amounts are the ones used by the other demos. Render them again with `python tools/demos/alternatif.py`.
 
 **Claude for Excel explains the workbook. fskill checks the numbers against other files.**
 

@@ -2,7 +2,7 @@
 
 fskill went from its first tester build to 2.0.0 in seven days: 21 tagged releases between 29 November and 5 December 2026. This page groups them into milestones. The [changelog](../CHANGELOG.md) has every detail; [Bahasa Indonesia](riwayat-versi.md).
 
-![Animated release history: 21 releases from v0.1.0 to v2.0.0, a card per milestone and a growing list of capabilities.](../assets/demo-versions.gif)
+![What each group of releases added, from 0.1 on 29 November to 2.2.1 on 25 December 2026.](../assets/demo-versions.gif)
 
 ![Step chart of cumulative releases. Fifteen tags on 29 and 30 November build the method, Askboss and the to-do list; 1.2.0 to 2.0.0 follow between 2 and 5 December.](../assets/charts/releases.svg)
 
