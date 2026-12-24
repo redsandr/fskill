@@ -9,3 +9,7 @@ Ganti pemanggilan `apply` otomatis dengan serah terima ke operator. Operator men
 Uji pada ledger salinan sebelum memakai data produksi. Pastikan agent bisa membaca tetapi filesystem menolak penggantian dan penghapusan oleh agent. Pastikan operator bisa menerapkan koreksi, membaca cadangan dan tanda terima, dan menuntaskan pemeriksaan integritas. Jika proses terputus, ikuti [prosedur pemulihan](../SECURITY.md#separate-operator-workflow) sebelum mencoba lagi.
 
 Untuk workbook besar, pilih sheet yang diperiksa. Siapkan ruang memori untuk sheet terbesar dan untuk salinan workbook saat membuat pratinjau atau menerapkan koreksi. [Hasil benchmark](benchmarks.md)
+
+## Batas yang diketahui: buku besar yang diakhiri baris jumlah
+
+Terjadi di 2.2.0 dan 2.2.1, belum diperbaiki. Kalau sheet buku besar diakhiri baris jumlah (`Jumlah`, `Total`), `simulate` ikut menjumlahkan baris itu sehingga totalnya tampil dua kali lipat. Kalau jumlahnya berupa rumus, `preview` juga berhenti dengan pesan "the preview does not total what simulate proved" dan tidak menyimpan apa pun. Sementara ini, jalankan simulasi dan pratinjau pada salinan buku besar tanpa baris jumlah, lalu cocokkan total yang ditampilkan `simulate` dengan total di sheet.
