@@ -58,6 +58,8 @@ User question or target
    │                   also for a plain question and while a fact is pending
    │                   reply only when the run log, preview, evidence --check
    │                   and integrity are all in place; fix and rerun otherwise
+   │                   reply in one layout: answer and what is unproven,
+   │                   evidence with rows, numbered steps, notes
    │
    ▼
 8. Prevent repeats  ── propose one check that would catch it next time

@@ -214,6 +214,25 @@ class Checks(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(out["groups"][0]["rows"], [2, 3])
 
+    def test_dupes_tells_alike_rows_with_their_own_document_number_from_a_repeated_one(self):
+        f = write_csv(self.d / "kas.csv", [
+            ["Tanggal", "No Kuitansi", "Uraian", "Jumlah"],
+            ["2026-07-08", "KW-311", "Ongkos kirim", "85.000"], ["2026-07-08", "KW-312", "Ongkos kirim", "85.000"],
+            ["2026-07-09", "KW-313", "Servis pompa", "640.000"], ["2026-07-09", "KW-313", "Servis pompa", "640.000"],
+            ["2026-07-10", "", "Air galon", "60.000"], ["2026-07-10", "KW-315", "Air galon", "60.000"]])
+        code, out = run("dupes", f, "--cols", "Tanggal,Uraian,Jumlah")
+        self.assertEqual(code, 1)
+        self.assertEqual([g.get("document_numbers") for g in out["groups"]],
+                         [{"No Kuitansi": ["KW-311", "KW-312"]}, None, None])
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            fcheck.main(["dupes", str(f), "--cols", "Tanggal,Uraian,Jumlah"])
+        alike, repeated, blank = [l for l in buf.getvalue().splitlines() if "rows [" in l]
+        self.assertIn("ALIKE rows [2, 3]", alike)
+        self.assertIn("not a duplicate without a second sign", alike)
+        self.assertIn("POSSIBLE DUPLICATE rows [4, 5]", repeated)
+        self.assertIn("POSSIBLE DUPLICATE rows [6, 7]", blank)
+
     def test_inventory_reports_period(self):
         f = write_xlsx(self.d / "book.xlsx", {"GL": self.ledger_rows(), "Notes": [["a", "b"], ["x", "y"]]})
         code, out = run("inventory", f)
@@ -298,6 +317,23 @@ class Checks(unittest.TestCase):
         self.assertEqual(fcheck.check_evidence(first), [])
         first.write_text(filled.replace("## Catatan pajak\n\nisi", "## Catatan pajak\n\n"), encoding="utf-8")
         self.assertTrue(any("Catatan pajak" in p for p in fcheck.check_evidence(first)))
+
+    def test_the_sheet_check_prints_the_reply_form_in_its_language(self):
+        for lang, title, expected in (("id", "# Lembar bukti: x", "Yang perlu dilakukan"), ("en", "# Evidence sheet: x", "What to do")):
+            sheet = self.d / f"evidence-{lang}.md"
+            sheet.write_text(title + "\n\n" + "".join(f"## {h}\n\nisi\n\n" for h in fcheck.EVIDENCE_HEADINGS[lang]), encoding="utf-8")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                self.assertEqual(fcheck.main(["evidence", "--check", str(sheet)]), 0)
+            self.assertIn(expected, buf.getvalue())
+            self.assertIn(f"{sheet.name}.", buf.getvalue(), "the closing note is ready to copy, by file name only")
+            self.assertNotIn(str(self.d), buf.getvalue())
+            sheet.write_text(title + "\n", encoding="utf-8")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                self.assertEqual(fcheck.main(["evidence", "--check", str(sheet)]), 1)
+            out = buf.getvalue()
+            self.assertLess(out.index("Fix these before you reply."), out.index(expected))
 
     def simulate(self, ledger, proposal_rows, *extra):
         prop = write_csv(self.d / "proposal.csv", [["Jurnal", "Tanggal", "Akun", "Cabang", "Debit", "Kredit"]]

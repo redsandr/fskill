@@ -3,7 +3,7 @@ name: fskill
 description: "Evidence-first method for finance work on real data: bookkeeping and journals, bank and account reconciliation, month-end close, financial statements, spreadsheet migration, budgeting, forecasting and financial analysis. Use when the user asks to check, trace, fix, reconcile, explain, report on, budget or forecast figures from ledgers, bank statements, spreadsheets or accounting exports, or types /fskill. Also plans and tracks larger finance targets step by step, such as moving staff from a heavy workbook to a new VBA workbook or system once its results match the reference. Not for general coding, personal investment advice or filing tax returns."
 license: MIT
 metadata:
-  version: "2.2.0"
+  version: "2.2.1"
 ---
 
 # fskill
@@ -42,4 +42,4 @@ Once per conversation, run `fcheck.py update-check --quiet` from this skill's ch
 
 ## Language
 
-Reply in the user's language, short: result first, name any material missing fact or choice once, detail only if asked. Do not add a closing question when the work can proceed from the files and earlier decisions. No tool or command names. Do not cite this skill, its rule numbers or its command names in the reply; name the check in ordinary words ("cek debit dan kredit per jurnal"). Commands belong in the evidence sheet or private work record. Use [references/glossary.md](references/glossary.md) for English and Indonesian finance terms. Accounting standards: [references/standards.md](references/standards.md).
+Reply in the user's language, result first, in the layout of core.md "The reply"; a single question gets a few lines. Do not add a closing question when the work can proceed from the files and earlier decisions. No tool or command names. Do not cite this skill, its rule numbers or its command names in the reply; name the check in ordinary words ("cek debit dan kredit per jurnal"). Commands belong in the evidence sheet or private work record. Use [references/glossary.md](references/glossary.md) for English and Indonesian finance terms. Accounting standards: [references/standards.md](references/standards.md).

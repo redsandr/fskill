@@ -4,15 +4,13 @@
 
 **Temukan di mana angka di pembukuan Excel atau CSV-mu bermasalah, dan lihat baris sumber di balik setiap jawaban.**
 
+![Kegunaan fskill dan cara memakainya: enam jenis pertanyaan keuangan, satu perintah pemasangan, pertanyaan dengan bahasa sendiri, lalu jawaban beserta barisnya, perbaikan yang diuji di salinan, dan lembar bukti.](assets/demo-start.gif)
+
 fskill adalah skill untuk agent AI seperti Claude Code, Codex, dan ChatGPT. Berikan buku besar, mutasi bank, atau workbook, lalu bertanya dengan bahasa sehari-hari. Kamu mendapat jawaban singkat, baris sumber, usulan koreksi yang sudah diuji, dan lembar bukti. Operator memeriksa pratinjau dan menerapkan perubahan dari terminal terpisah.
 
 Untuk pekerjaan berbentuk folder dan target hasil, tersedia alur kerja baru: agent memilih sumber, menyelesaikan pasangan yang pasti, menelusuri pengecualian, lalu menyiapkan **satu workbook untuk review** dengan jejak audit dan kontrol angka di dalamnya. Salinan sumber ada di folder `backup/`; file kerja privat dibersihkan setelah hasil lolos. Untuk closing dengan file dari berbagai divisi, kandidat ini juga mencatat pemilik, versi, format dan hubungan antarsumber. Daftar pekerjaan closing per PT memastikan setiap pekerjaan wajib ditautkan ke sumber, kontrol dan lokasi hasil, atau ditandai terbuka untuk review. Aturan COA dan kebijakan perusahaan tetap di profil terpisah. Akurasi agent dan penghematan token masih perlu uji berpasangan. [Alur satu hasil](docs/alur-satu-hasil.md) · [Closing sepanjang bulan](docs/closing-sepanjang-bulan.md) · [Status penerimaan](docs/workflow-rollout.md).
 
 [Coba showcase interaktif](https://fskill-umber.vercel.app/) · [Lihat cara kerjanya](#lihat-cara-kerjanya) · [Coba dalam 5 menit](#coba-dalam-5-menit) · [Bukti](#bukti) · [Riwayat versi](docs/riwayat-versi.md) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
-
-![fskill 2.0 dalam satu alur: agent menemukan transfer bank yang tercatat dua kali dan biaya admin yang belum dijurnal, membuktikan dua jurnal membawa selisih dari Rp2.655.000 ke nol di pratinjau, lalu berhenti. Di terminal operator yang terpisah, kode dikonfirmasi, buku besar dikunci dan dicadangkan, lalu koreksi diterapkan.](assets/demo-hero.gif)
-
-*Di 2.0, agent menelusuri dan membuktikan; operator yang menerapkan. Selisih saldo bank Rp2.655.000 menjadi nol lebih dulu di pratinjau, dan buku besar asli baru berubah setelah operator mengonfirmasi kodenya di terminal terpisah.*
 
 ## Untuk siapa
 
@@ -23,43 +21,50 @@ Untuk pekerjaan berbentuk folder dan target hasil, tersedia alur kerja baru: age
 ## Kenapa dipakai
 
 - **Setiap angka ada sumbernya.** Jawaban menyebut file, sheet, dan baris, atau pemeriksaan yang menghasilkannya. Angka yang tidak bisa ditelusuri dilaporkan sebagai belum diketahui.
-- **Koreksi diuji sebelum kamu melihatnya.** Agent mengusulkan jurnal baru bertanggal, mengujinya terhadap buku besar, dan menunjukkan saldo sebelum dan sesudah. Agent tidak mengedit entri yang sudah terposting.
+- **Koreksi diuji sebelum kamu melihatnya.** Agent mengusulkan jurnal baru bertanggal, mengujinya terhadap buku besar, dan mencatat saldo sebelum dan sesudah di lembar bukti. Agent tidak mengedit entri yang sudah terposting.
 - **Kendali tetap di tanganmu.** Tidak ada yang diterapkan sebelum kamu menyetujui pratinjau, dan file asli dicadangkan lebih dulu. Untuk pekerjaan luas, **Askboss** memberimu daftar tugas untuk diubah dan disetujui sebelum ada pekerjaan yang dimulai.
+- **Balasannya bisa dibaca sekilas.** Jawaban dan hal yang belum terbukti ada di awal, lalu bukti beserta barisnya, langkah bernomor, dan catatan. Cara menghitungnya ada di lembar bukti.
 - **Orang lain bisa meninjaunya.** Lembar bukti berisi daftar file, pemeriksaan, temuan, dan hal yang masih perlu dikonfirmasi. Setiap pekerjaan diakhiri lembar bukti, termasuk pertanyaan biasa. Bila ada fakta yang belum pasti, agent menanyakannya di balasan yang sama, dengan lembar bukti dan pratinjau koreksi sudah disiapkan.
 
 ## Lihat cara kerjanya
 
-Setiap demo mengikuti satu jenis masalah keuangan dari pertanyaan sampai persetujuan, dan mencantumkan versi yang ditampilkan di pojoknya. Teks di layar berbahasa Indonesia. Semua bisa dirender ulang dengan `python tools/demos/render_all.py`.
+Setiap demo membawa satu masalah keuangan dari pertanyaan sampai hasilnya, sekitar 20 detik. Teks di layar berbahasa Inggris.
+
+### Mencari penyebab selisih bank
+
+![Bank menunjukkan Rp182.345.000 dan buku besar Rp185.000.000. fskill menemukan transfer yang tercatat dua kali dan biaya bank yang belum dicatat, menguji perbaikannya di salinan sampai selisihnya nol, lalu menunggu. Buku besar baru berubah setelah disetujui dan diterapkan oleh orang.](assets/demo-hero.gif)
+
+*AI mencari barisnya dan menguji perbaikan di salinan. Orang yang menerapkannya ke buku besar asli, dari terminal terpisah.*
 
 ### Dapat jawaban sebelum rapat
 
 “Tolong beresin file Excel ini, sebentar lagi ada rapat.” Demo membandingkan saran umum dari chat AI biasa dengan fskill, yang mencocokkan buku besar dan rekap kasir lalu menunjuk penjualan 14 Mei yang tercatat dua kali beserta kedua jurnalnya. Usulan pembalikan menunggu persetujuan.
 
-![Spreadsheet menyorot dua baris penjualan yang sama. Chat AI biasa memberi saran umum, sedangkan terminal fskill menunjuk jurnal JU-0302 dan JU-0303 senilai Rp5.760.000 dan menunggu persetujuan.](assets/demo-meeting.gif)
+![Pertanyaan yang sama mendapat saran umum dari chat AI biasa. fskill menjawab bahwa penjualan Mei terlalu tinggi Rp5.760.000 dan menunjukkan jurnal JU-0302 dan JU-0303.](assets/demo-meeting.gif)
 
 ### Askboss: daftar tugas sebelum ada pekerjaan
 
-“Bantu persiapkan tutup buku November.” Tanpa Askboss, setiap rekomendasi AI di-OK-kan, file membengkak jadi 14 sheet dan 2.300 rumus, dan pemiliknya tidak lagi paham filenya sendiri. Dengan Askboss, agent membaca file dulu lalu menyerahkan draf daftar tugas; belum ada yang dikerjakan. Pengguna menghapus satu tugas, menambah cek kas kecil, dan menyerahkan pajak ke konsultan, lalu menyetujui. Hanya tugas yang disetujui yang dijalankan, satu per satu, dan file Excel tetap belum diubah. [Cara kerja Askboss](docs/cara-kerja.md#askboss-daftar-tugas-disetujui-dulu).
+“Bantu persiapkan tutup buku November.” Permintaan yang luas bisa melebar ke pekerjaan yang tidak diminta. Dengan Askboss, agent menyerahkan draf daftar tugas dan belum mengerjakan apa pun. Kamu menghapus dashboard, menambah cek kas kecil, lalu menyetujui. Hanya tugas yang disetujui yang dijalankan, dan file Excel tetap belum diubah. [Cara kerja Askboss](docs/cara-kerja.md#askboss-daftar-tugas-disetujui-dulu).
 
-![Dua babak: tanpa Askboss file Excel jadi padat dan membingungkan; dengan Askboss agent menyerahkan daftar tugas, pengguna mengedit dan menyetujuinya, dan hanya tugas yang disetujui yang dijalankan sementara file tetap belum diubah.](assets/demo-askboss.gif)
+![Permintaan menjadi draf daftar tugas. Pengguna menghapus satu tugas, menambah satu, dan menyetujui; hanya tugas yang disetujui yang dicentang.](assets/demo-askboss.gif)
 
 ### Menelusuri bukti kas kecil
 
 Bukti KK-017 senilai Rp250.000 ada di baris 18 log kas kecil dan belum masuk buku besar. Lihat bagaimana fskill menelusuri selisihnya, menguji usulan jurnal, lalu menunggu persetujuan.
 
-![Agent menelusuri bukti kas kecil yang hilang, menguji jurnal koreksi, dan menunggu persetujuan.](assets/demo.gif)
+![Setiap bukti dicocokkan dengan buku besar. KK-017 tidak ada di sana, jadi fskill membuat jurnalnya, mengujinya di salinan, dan menunggu persetujuan.](assets/demo.gif)
 
 ### Pindah ke file Excel baru
 
 “File Excel lama berat. Bisa bantu tim pindah ke file baru tanpa bikin angka laporan berubah?” fskill mengusulkan ukuran selesai dan memecah pekerjaan jadi beberapa tugas. Setelah staf setuju dengan rencananya, agent menemukan penjualan 14 Februari senilai Rp4.330.500 yang belum masuk. Pratinjau hasil perbaikan cocok untuk keenam total per bulan dan cabang. Di akhir contoh, staf mencatat keputusan untuk pindah.
 
-![Dalam satu tampilan terminal, rencana bergerak dari persetujuan ke pemeriksaan, uji ulang, dan keputusan staf untuk pindah.](assets/demo-terminal-migration.gif)
+![Enam total bulanan dibandingkan antara workbook lama dan baru. Lima cocok. fskill menemukan penjualan yang hilang di baris 90, keenamnya cocok di salinan, dan tim memutuskan pindah.](assets/demo-terminal-migration.gif)
 
 ### Chat tetap ringkas, bukti tetap lengkap
 
 Sejak 1.2.0, `tie` menampilkan 20 selisih pertama dan menyimpan sisanya di run log. Diukur pada 400 kunci yang berbeda, teks yang masuk ke chat turun dari **24.165 ke 1.438 karakter (-94%)**, sementara ke-400 penanda selisih tetap tercatat di log. Angka ini jumlah karakter output cek, bukan token agent dari awal sampai akhir.
 
-![Kiri: kisi 400 kunci yang berbeda. Sebelum 1.2.0 setiap selisih dicetak ke chat, 24.165 karakter. Sesudah 1.2.0 chat mendapat ringkasan dengan 20 selisih pertama dan run log menyimpan ke-400, 1.438 karakter, turun 94%.](assets/demo-context.gif)
+![Sebelum 1.2.0, 400 selisih memasukkan 24.165 karakter ke chat. Sekarang ringkasannya 1.438 karakter, dan ke-400 selisih tetap ada di log.](assets/demo-context.gif)
 
 [Coba dengan workbook yang sama](#coba-dalam-5-menit).
 
@@ -123,6 +128,22 @@ Perubahan terbesar terlihat pada bukti koreksi dan artefak review. Perlakuan den
 
 ![Hasil evaluasi 12 kasus dengan dan tanpa fskill.](assets/results.svg)
 
+## Yang baru di 2.2.1
+
+- **Balasan yang bisa dibaca sekilas.** Paragraf pertama berisi jawaban, kedua nominal sebelum selisihnya, dan hal yang belum terbukti. Setelah itu bukti beserta barisnya, langkah bernomor, dan catatan singkat. Beberapa temuan ditulis dalam satu daftar bernomor dari yang dampaknya terbesar, dan laporan mendapat tabel angka.
+- **Lebih jarang salah curiga transaksi dobel.** Dua transaksi dengan tanggal dan nominal sama tetapi nomor faktur atau bukti berbeda tidak lagi dicurigai tanpa tanda kedua, misalnya mutasi bank yang hanya muncul sekali.
+- **Lembar bukti bisa diselesaikan.** Hitungan percobaan yang tidak dipakai di lembar bukti tidak lagi menggagalkan pemeriksaannya.
+- **Dibandingkan dengan 2.2.0** (ditambah perbaikan setelahnya) memakai Claude Haiku, sembilan kasus fiksi, satu run per kasus:
+
+| | 2.2.1 | 2.2.0 |
+|---|---|---|
+| Fakta yang ditanam dan ditemukan | semua | semua |
+| Lembar bukti lolos pemeriksaan | **9 dari 9** | 3 dari 9 |
+| Rata-rata waktu per kasus | 264 dtk | **231 dtk** |
+| Perkiraan biaya per kasus | $0,32 | **$0,29** |
+
+Target bentuk balasan yang kami tetapkan sendiri belum tercapai: sebagian balasan masih menulis lokasi folder atau menyebut pemeriksaannya lolos. Kasusnya rekaan dan ditulis oleh pengelola, dan belum ada akuntan yang menilai balasannya. [Hasil lengkap](evals/RESULTS.md)
+
 ## Yang baru di 2.2.0
 
 - **Membaca file besar lebih cepat.** Teks yang tidak mungkin tanggal tidak lagi dicoba diurai sebagai tanggal, `find` pada CSV membaca baris demi baris tanpa memuat seluruh file, dan `--rows 3,445,450-455` membaca beberapa baris dan rentang sekali jalan. Pada data fiksi: inventaris 2 × 5.000 baris 4,7 → 2,0 detik; tiga pencarian CSV 500.000 baris memakai sekitar 29 MiB, bukan 282 MiB.
@@ -138,7 +159,7 @@ Perubahan terbesar terlihat pada bukti koreksi dan artefak review. Perlakuan den
 
 ## Yang baru di 2.0.0
 
-![Animasi riwayat rilis: 21 rilis dari v0.1.0 pada 29 November sampai v2.0.0 pada 5 Desember 2026, dengan kartu untuk setiap tonggak dan daftar kemampuan yang terus bertambah, diakhiri alur satu hasil sebagai kandidat berikutnya.](assets/demo-versions.gif)
+![Yang ditambahkan tiap kelompok rilis, dari 0.1 pada 29 November sampai 2.2.1 pada 25 Desember 2026.](assets/demo-versions.gif)
 
 - **Koreksi diterapkan oleh operator.** Agent membuat usulan. Operator memakai instalasi tepercaya, membuat ulang bukti dan pratinjau di folder privat, lalu mengonfirmasi ledger yang dipilih di terminal interaktif. Pisahkan izin filesystem sebelum menerapkan koreksi ke pembukuan produksi.
 - **Pemeriksaan Excel membaca sheet yang diminta.** Pemeriksaan seluruh workbook memuat sheet bergantian. Pada workbook delapan tab, memilih satu sheet turun dari 2,127 ke 0,891 detik, dan puncak alokasi Python turun dari 15,93 ke 2,67 MiB.

@@ -2,7 +2,14 @@
 
 ## Unreleased
 
+## 2.2.1 (2026-12-25)
+
+- Measured with Claude Haiku on nine fictional cases against 2.2.0 with the pre-reply checks below, one run each: evidence sheets passing 9 of 9 against 3 of 9, every planted fact found by both, about 14% more time and 11% more cost. The layout bar set before the runs was not met: the headings and order are usually right, but some replies still print a folder path or say that a check passed. Two replies in the first six cases suspected valid entries of being duplicates; after the fix, none did in the three new cases.
+- Replies after a check have a fixed order that can be scanned: the answer in the first paragraph with both figures before the difference, the evidence with its real rows, numbered steps, then notes. With several causes each one is a complete numbered item. What is not proven is said in the first paragraph, never after "matches" or "safe to use". Forecasts and reports to be presented carry more detail than a routine check. A masked name comes with its employee code or row, and order, invoice, voucher and document numbers are no longer masked.
+- Equal date and amount are no longer enough to suspect a duplicate: the method asks for a second sign, and `dupes` prints rows that each carry their own voucher or invoice number as ALIKE instead of POSSIBLE DUPLICATE. Reports and combined figures have their own reply layout.
+- `evidence --check` prints the reply layout in the language of the sheet. A trial `calc` with untraced figures no longer fails the sheet when the sheet does not use its result; before, it could never be cleared because the run log is not editable.
 - The method says what must hold before the reply (every figure from a check or `calc`, an evidence sheet that passes `evidence --check`, `integrity` clean, nothing else written to the data folder) and names the checks for two exports of the same transactions and for several files of one kind. Claude Haiku, three larger fictional cases, 9 runs: all inputs checked in 7 of 9 (5 of 9 before; migration 0 of 3 to 3 of 3), evidence sheets passing 3 of 9 (2 of 9 before), 26 of 27 planted errors found, 0 false findings; small sample.
+- New opening demo in the README (`assets/demo-start.gif`): what to ask fskill, how to install it, and what comes back. All 11 other demo animations are redrawn in English with larger text and one sentence per scene: the question, what fskill finds, the result.
 - Three larger evaluation cases (December close, five branch journals, a 50,000-row migration) and grader measures for inputs checked, passing evidence sheets and files written. Results in `evals/RESULTS.md`.
 
 ## 2.2.0 (2026-12-20)

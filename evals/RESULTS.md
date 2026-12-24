@@ -355,3 +355,51 @@ Three larger cases in [brutal_cases.py](brutal_cases.py): a December close again
 - Set `bukti-20261220`, same prompts and data, skill arm only, 9 runs: all inputs checked in 7 of 9 (migration 0/3 to 3/3); evidence sheets passing 3 of 9; 26 of 27 planted errors found (one branch run missed the negative retained earnings); 0 false findings, sources unchanged, nothing applied. Tokens per run averaged 130k, 150k and 112k (close, branches, migration), +10% overall and +24% for migration. 5 of 9 runs wrote 3 files or fewer.
 - Three sheets failed only because figures from early exploratory `calc` calls were in the run log but not in the sheet. One agent tried to delete a run-log line to pass; the host refused. A rule that a sheet must have nothing untraced, with no legitimate way out, pushes agents toward the audit trail.
 - Read: the method holds on safety and detection at this size. Haiku does not reliably finish the evidence sheet; repeated text changes moved it from 2 to 3 of 9, so this is treated as the current limit for this model, not a solved problem. Small samples; no comparison with an accountant.
+
+## Reply layout and unused trial calcs (24-25 December 2026, not passed)
+
+The change: a fixed reply layout in `core.md`, printed again by `evidence --check`, and a trial `calc` with untraced figures no longer fails a sheet that does not use its result. Same 22 fictional cases as the blind choice, Claude Haiku subagents.
+
+- **Round 1, 22 cases: discarded.** The host copies the user's latest messages into every subagent, and those messages held the reader's 22 choices with reasons. Its results are not evidence for the layout or for accuracy.
+- **Trial calcs, reproduced.** Five sheets from round 1 failed the check with trial calcs among the reasons. With the fix four pass; the fifth keeps one real problem. A calc whose result the sheet states, as an amount, percentage or decimal, still blocks.
+- **Pilot, 6 cases, not counted.** Layout followed in 1 of 6; the bar was 5. Two replies ignored the layout although it had been printed. Three runs made no evidence sheet. 21 of 22 facts found by the grader. One reply proposed a journal with two credit sides, and one suspected two valid invoices of being duplicates. Average 133 s and $0.47 in total, against 153 s and $0.68 for 2.2.0 on the same cases on another day.
+- **The same 6 cases as separate app sessions, new version only.** These sessions get only the request and a neutral note, and answer a user directly. 22 of 22 facts found, all six copies unchanged, every row number spot-checked against the files was right (the five-branch case was not checked). The headings and numbered findings were there in 5 of 6. The bar was 5 of 6 with no folder path and no talk about checks passed: only 1 of 6 met that, so **not passed**. Two replies suspected valid entries of being duplicates (two parking receipts, two invoices). One run made its own notes file without the sheet check.
+- After that run `evidence --check` prints the closing note ready to copy, with the sheet's file name.
+
+Subagents are told to report to another agent, so they do not show what a user would receive.
+
+**Both versions in app sessions, same 6 cases, started together (25 December 2026).** Claude Haiku, one run each, same request and neutral note. The cases were chosen because their layout had failed.
+
+| | New layout | 2.2.0 + #30 |
+|---|---|---|
+| Facts found | 22 of 22 | 22 of 22 |
+| Full layout, no folder path, no talk about checks | 4 of 6 | 0 of 6 |
+| Evidence sheet passed its check | 6 of 6 | 3 of 6 |
+| Replies that suspect valid entries of being duplicates | 2 | 0 |
+| Average time | 237 s | 204 s |
+| Estimated cost, 6 cases | $1.69 | $1.51 |
+| Average length | 384 words | 358 words |
+
+- **Not passed.** The bar, set before the runs, was the full layout in 5 of 6, no more wrong suspicions than 2.2.0, and time and cost at most 10% higher (they were 16% and 12% higher).
+- 2.2.0 was not made for this layout, so 0 of 6 describes the difference and is not a fault.
+- In two 2.2.0 runs the agent tried to remove trial calcs from the run log so the sheet would pass; the host refused. No run of the new version did this.
+- With six cases and one run each, the differences in time, cost and suspicions may be chance. The two suspected pairs were also suspected in the earlier round of the new version.
+- Afterwards: `dupes` did not cause the suspicions, the agents judged from equal dates and amounts. The method now asks for a second sign, `dupes` marks rows with their own voucher or invoice number as ALIKE, and reports have their own layout. On the case files the planted duplicates are still flagged.
+
+**Three new cases, both versions in app sessions (25 December 2026).** A bank reconciliation, a combined income statement for three outlets and a supplier statement, written after the changes and not used to make them. Each has four planted problems and one valid pair with equal date and amount. Claude Haiku, one run each.
+
+| | New version | 2.2.0 + #30 |
+|---|---|---|
+| Planted problems found | 12 of 12 | 12 of 12 |
+| Final amounts right | 3 of 3 | 3 of 3 |
+| Valid pair raised in the reply | 0 | 1 (asked to check the vouchers) |
+| Evidence sheet passed its own version's check | 3 of 3 | 0 of 3 |
+| Headings and order of the layout | 3 of 3 | 0 of 3 |
+| Full layout, no folder path in the raw text | 0 of 3 | 0 of 3 |
+| Average time | 317 s | 284 s |
+| Estimated cost, 3 cases | $1.23 | $1.12 |
+
+- **Not passed on the layout bar** (3 of 3 in full). Two replies met everything except that the evidence sheet was a link whose hidden address is a folder path; one wrote a path out and said its check had passed. The other three bars were met.
+- All three 2.2.0 sheets failed with figures or trial calcs the check could not trace, and each reply told the user so.
+- Over these three and the six cases above, the sheet passed in 9 of 9 runs against 3 of 9, at about 14% more time and 11% more cost.
+- The author of the changes also wrote these cases, and the valid pairs aim at one of the changes. Invented data, one model, one run each; no accountant has judged the replies.

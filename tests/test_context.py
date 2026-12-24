@@ -33,7 +33,12 @@ import context_size  # noqa: E402
 # Raised to 24250 on 20 Dec 2026: in the brutal Haiku test the skill arm read the method, then answered from its own
 # scripts (0 of 3 migration runs ran a check; 2 of 9 runs had a passing evidence sheet). A short "Before you reply"
 # gate in SKILL.md and two routing rows in step 4 replace the step 7 list; net about 260 characters.
-BASELINE_LIMIT = 24250
+# Raised to 26000 on 24 Dec 2026: in a blind choice over 22 cases the reader scanned the replies and picked on the answer
+# first, both amounts before the difference, headings and numbered steps. They also picked the one reply that called an
+# unproven file safe, so the doubt now belongs in the first paragraph. "The reply" in step 7 replaces "Reply short".
+# Raised to 26500 on 25 Dec 2026: in 2 of 6 app sessions the agent suspected valid entries (two parking receipts, two
+# invoices) because date and amount were equal, and the five-branch report had no layout of its own.
+BASELINE_LIMIT = 26500
 
 
 class Context(unittest.TestCase):
@@ -48,14 +53,31 @@ class Context(unittest.TestCase):
         regular = "\n".join(context_size.tree_text(n) for n in context_size.CORE)
         workflow = "\n".join(context_size.tree_text(n) for n in context_size.ROUTES["single result workflow"])
         # Both routes load core.md; raised with BASELINE_LIMIT on 19 Dec 2026 (about 590 characters).
-        self.assertLessEqual(len(workflow), 26900)
+        self.assertLessEqual(len(workflow), 29100)
         self.assertNotIn("workflow-finish", regular)
 
     def test_monthly_instructions_are_conditional_and_bounded(self):
         regular = "\n".join(context_size.tree_text(n) for n in context_size.CORE)
         monthly = "\n".join(context_size.tree_text(n) for n in context_size.ROUTES["month-long close"])
         self.assertNotIn("month-start", regular)
-        self.assertLessEqual(len(monthly), 29950)
+        self.assertLessEqual(len(monthly), 32200)
+
+    def test_the_reply_keeps_each_finding_whole(self):
+        core = context_size.tree_text("modules/core.md")
+        reply = core[core.index("#### The reply"):core.index("### 8. Prevent")]
+        for phrase in ("Most readers scan first", "both amounts with their sources first", "what is not proven yet", "real row number",
+                       "**What to do**", "one step per possibility", "the total now and after corrections", "not checked",
+                       'Never write "matches"', "Source files unchanged", "Do not describe your own work", "A report or combined figures", "A forecast also"):
+            self.assertIn(phrase, reply)
+        self.assertIn("Order, invoice, voucher and document numbers are never masked", core)
+
+    def test_equal_amounts_alone_are_not_called_a_duplicate(self):
+        core = context_size.tree_text("modules/core.md")
+        step4 = core[core.index("### 4. Trace"):core.index("### 5. Propose")]
+        for phrase in ("do not make a duplicate", "second sign", "has it only once", "not a finding"):
+            self.assertIn(phrase, step4)
+        reply = core[core.index("#### The reply"):core.index("### 8. Prevent")]
+        self.assertIn("**Figures**", reply)
 
     def test_step_five_stays_whole_in_core(self):
         core = context_size.tree_text("modules/core.md")

@@ -102,16 +102,6 @@ def wrap(text, fnt, width):
     return lines
 
 
-def typed(text, t, start, cps=34):
-    """The part of text typed by time t, and whether typing has finished."""
-    n = int(max(0.0, t - start) * cps)
-    return text[:n], n >= len(text)
-
-
-def typing_time(text, cps=34):
-    return len(text) / cps
-
-
 def _shared_palette(draw_frame, seconds, size, colors):
     """One palette for the whole GIF, learnt from frames sampled across it, so frames can store only what changed."""
     samples = []
@@ -152,88 +142,3 @@ def render(draw_frame, seconds, path, fps=20, size=(1120, 630), colors=200):
     frames[0].save(path, save_all=True, append_images=frames[1:], duration=durations, loop=0, optimize=True,
                    disposal=1)
     return path, len(frames)
-
-
-class Chat:
-    """A chat log whose lines enter with a soft slide and fade, and which scrolls smoothly as it grows."""
-
-    def __init__(self, box, line_gap=8, size=19):
-        self.box = box  # x0, y0, x1, y1
-        self.items = []  # (start, kind, text, extra)
-        self.gap = line_gap
-        self.size = size
-
-    def add(self, start, kind, text, **extra):
-        self.items.append((start, kind, text, extra))
-        return self
-
-    def _style(self, kind, theme):
-        dark = theme == "dark"
-        base = CREAM if dark else INK
-        s = self.size
-        styles = {
-            "user": (font("mono", s), LIME if dark else OLIVE),
-            "ai": (font("mono", s), base),
-            "note": (font("mono", s), MUTED if dark else DIM),
-            "warn": (font("mono", s), TERRA),
-            "q": (font("mono_bold", s), base),
-            "rec": (font("mono", s - 1), MUTED if dark else DIM),
-            "ok": (font("mono_bold", s), OLIVE if not dark else LIME),
-        }
-        return styles[kind]
-
-    def _layout(self, theme):
-        x0, _, x1, _ = self.box
-        out, y = [], 0
-        for start, kind, text, extra in sorted(self.items, key=lambda i: i[0]):
-            fnt, colour = self._style(kind, theme)
-            colour = extra.get("colour", colour)
-            prefix = extra.get("prefix", "› " if kind == "user" else "")
-            lines = wrap(prefix + text, fnt, x1 - x0)
-            h = len(lines) * (fnt.size + 7) + self.gap + extra.get("space", 0)
-            out.append((start, kind, lines, fnt, colour, y + extra.get("space", 0), h, extra))
-            y += h
-        return out
-
-    def draw(self, t, draw, bg, theme="dark"):
-        x0, y0, x1, y1 = self.box
-        layout = self._layout(theme)
-        shown = [item for item in layout if t >= item[0]]
-        targets = [(item[0], max(0, item[5] + item[6] - (y1 - y0))) for item in layout]
-        started = [(s, tg) for s, tg in targets if t >= s]
-        scroll = 0.0
-        if started:
-            prev = started[-2][1] if len(started) > 1 else 0.0
-            scroll = lerp(prev, started[-1][1], progress(t, started[-1][0], 0.7, ease_in_out))
-        for start, kind, lines, fnt, colour, top, h, extra in shown:
-            if kind == "user":
-                text, done = typed(" ".join(lines), t, start, extra.get("cps", 30))
-                lines = wrap(text, fnt, x1 - x0) if text else []
-                k = 1.0
-                dy = 0
-            else:
-                k = progress(t, start, 0.45)
-                dy = (1 - k) * 10
-            colour_now = mix(bg, colour, k)
-            y = y0 + top - scroll + dy
-            if extra.get("bar"):
-                bh = len(lines) * (fnt.size + 7)
-                draw.rectangle((x0 - 10, y - 5, x1 + 6, y + bh - 3), fill=mix(bg, extra["bar"], k))
-                colour_now = mix(mix(bg, extra["bar"], k), colour, k)
-            for line in lines:
-                if y0 - fnt.size <= y <= y1:
-                    draw.text((x0, y), line, font=fnt, fill=colour_now)
-                y += fnt.size + 7
-            if kind == "user" and lines and not done:
-                cx = x0 + fnt.getlength(lines[-1]) + 3
-                draw.rectangle((cx, y - fnt.size - 4, cx + 9, y - 6), fill=colour_now)
-
-
-def chip(draw, box, label, fill, outline, text_colour, fnt):
-    draw.rounded_rectangle(box, radius=6, fill=fill, outline=outline, width=2)
-    x0, y0, _, y1 = box
-    draw.text((x0 + 14, (y0 + y1) / 2), label, font=fnt, fill=text_colour, anchor="lm")
-
-
-def cursor_on(t, period=1.0):
-    return (t % period) < period * 0.55

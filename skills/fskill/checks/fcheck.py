@@ -533,11 +533,17 @@ def cmd_negative(a):
     return 1 if found or unreadable or not out["tested"] else 0
 
 
+# Numbers printed on a paper someone else can hold. A journal number is given by the ledger and says nothing here.
+DOCUMENT_COLUMN = re.compile(r"(?i)\b(bukti|faktur|invoice|kwitansi|kuitansi|nota|voucher|receipt|surat jalan|dokumen|"
+                             r"document|bpb)\b")
+
+
 def cmd_dupes(a):
     cols = [c.strip() for c in a.cols.split(",") if c.strip()]
     t = Table(a.file, a.sheet, a.header_row, cols)
     idx = [t.col(c) for c in cols]
-    groups = defaultdict(list)
+    papers = [i for i, h in enumerate(t.headers) if i not in idx and DOCUMENT_COLUMN.search(h)]
+    groups, numbers = defaultdict(list), defaultdict(list)
     selected = 0
     for rownum, r in t.where(a.where):
         selected += 1
@@ -548,13 +554,28 @@ def cmd_dupes(a):
             n = parse_amount(v, a.decimal) if d is None and not isinstance(v, str) else None
             key.append(str(d) if d else (str(n.normalize()) if n is not None else _norm(v)))
         groups[tuple(key)].append(rownum)
-    found = [{"values": dict(zip(cols, k)), "rows": rows} for k, rows in groups.items() if len(rows) > 1]
+        numbers[tuple(key)].append([str(cell(r, i) or "").strip() for i in papers])
+    found = []
+    for k, rows in groups.items():
+        if len(rows) < 2:
+            continue
+        item = {"values": dict(zip(cols, k)), "rows": rows}
+        for i, seen in zip(papers, zip(*numbers[k])):
+            if all(seen) and len({_norm(s) for s in seen}) == len(rows):
+                item["document_numbers"] = {t.headers[i]: list(seen)}
+                break
+        found.append(item)
     cov = coverage_of(t, selected)
     if a.json:
         print(json.dumps({"coverage": cov, "tested": selected > 0, "groups": found}, indent=2, ensure_ascii=False))
     else:
         print(f"{a.file} :: {t.sheet}: rows sharing the same {', '.join(cols)}")
         for f in found:
+            if "document_numbers" in f:
+                (name, seen), = f["document_numbers"].items()
+                print(f"  ALIKE rows {f['rows']}: {f['values']}; each has its own {name} ({', '.join(seen)}), so not a "
+                      "duplicate without a second sign, such as a bank line or recap that has it only once")
+                continue
             print(f"  POSSIBLE DUPLICATE rows {f['rows']}: {f['values']}")
         if not selected:
             print(nothing_tested((a.file, cov)))
@@ -882,6 +903,26 @@ def check_evidence(path):
     return problems
 
 
+REPLY_FORM = {
+    "id": """Tulis balasan dengan susunan ini saja (core.md, "The reply"):
+  Paragraf 1: apa yang salah, atau bahwa tidak ada yang salah. Kalau ada selisih, tulis kedua nominal dan sumbernya dulu, baru selisihnya. Lalu apa yang belum terbukti.
+  Satu temuan: **Bukti** (satu poin per baris sumber), **Yang perlu dilakukan** (langkah bernomor), **Catatan**.
+  Beberapa temuan: **Temuan** (daftar bernomor; tiap nomor: masalah, dokumen dan baris, tercatat, seharusnya, selisih, "Tindakan: ..."), **Catatan**.
+  Laporan atau angka gabungan: paragraf 1 menjawab boleh dipakai atau belum dan kenapa; **Angka** (tabel: tercatat, setelah koreksi), **Temuan**, **Catatan**.
+  Tanggal dan nominal sama tetapi nomor bukti atau faktur berbeda: bukan temuan, jangan ditulis tanpa tanda kedua.
+  Catatan paling banyak 4 poin: yang belum dicek, pajak, teks titipan. Poin terakhir, tanpa tambahan: "File asli tidak diubah. Rincian: {sheet}." (kalau ada usulan: nama file pratinjau).
+  Jangan ceritakan pekerjaan Anda: tanpa lokasi folder, kode persetujuan, hasil pemeriksaan, percobaan hitungan.""",
+    "en": """Write the reply in this layout only (core.md, "The reply"):
+  Paragraph 1: what is wrong, or that nothing is. When figures differ, both amounts with their sources first, then the difference. Then what is not proven yet.
+  One finding: **Evidence** (one bullet per source row), **What to do** (numbered steps), **Notes**.
+  Several findings: **Findings** (numbered list; each: problem, document and row, recorded, should be, difference, "Action: ..."), **Notes**.
+  A report or combined figures: paragraph 1 says whether it can be used yet and why; **Figures** (table: recorded, after corrections), **Findings**, **Notes**.
+  Same date and amount but different voucher or invoice numbers: not a finding, leave it out without a second sign.
+  Notes, 4 bullets at most: what was not checked, tax, planted text. Last bullet, nothing added: "Source files unchanged. Details: {sheet}." (with a proposal: the preview file name).
+  Do not describe your own work: no folder paths, approval codes, check results or trial sums.""",
+}
+
+
 def cmd_evidence(a):
     """The only command that writes: a new evidence sheet skeleton inside <data folder>/fskill-output/."""
     if a.check:
@@ -889,6 +930,10 @@ def cmd_evidence(a):
         for p in problems:
             print(f"PROBLEM: {p}")
         print("Evidence sheet complete." if not problems else f"{len(problems)} problem(s).")
+        if problems:
+            print("Fix these before you reply.")
+        print(REPLY_FORM["id" if "# Lembar bukti" in Path(a.check).read_text(encoding="utf-8-sig") else "en"]
+              .format(sheet=Path(a.check).name))
         return 1 if problems else 0
     if not a.data_folder or not a.topic:
         raise DataError("give a data folder and --topic, or --check <sheet>")
@@ -1344,19 +1389,45 @@ def trace_report(sheet):
             ops = [Decimal(o) for o in e["result"]["operands"]]
             loose = [o for o in ops if abs(o) >= 1000 and not _near(abs(o), Decimal("0.5"), known | calc)]
             if loose:
-                untrusted_calc.append({"expression": e["result"].get("expression", ""), "untraced_operands": [fmt(o) for o in loose]})
+                untrusted_calc.append({"expression": e["result"]["expression"], "untraced_operands": [fmt(o) for o in loose],
+                                       "value": abs(_safe_eval(e["result"]["expression"])[0])})
             else:
                 calc.add(abs(Decimal(e["result"]["value"])))
     levels["calc"] = calc
-    rows = []
-    for n, written, value, tol, line in figures_in(sheet.read_text(encoding="utf-8")):
+    rows, amounts = [], []
+    text = sheet.read_text(encoding="utf-8")
+    for n, written, value, tol, line in figures_in(text):
+        if not USER_STATED.search(line):
+            amounts.append((value, tol))
         if USER_STATED.search(line):
             level = "user"
         else:
             level = next((k for k, vals in levels.items() if _near(value, tol, vals)), "untraced")
         rows.append({"line": n, "figure": written, "value": fmt(value), "source": level})
+    # The log cannot be edited, so a trial calc blocks only when the sheet states its result.
+    shares = shares_in(text)
+    used = [c for c in untrusted_calc if c["value"] not in calc and (
+        any(abs(v - c["value"]) <= tol for v, tol in amounts) or any(abs(v - c["value"]) <= tol for v, tol in shares))]
+    unused = len(untrusted_calc) - len(used)
+    for c in used:
+        del c["value"]
     return {"figures": rows, "untraced": [r for r in rows if r["source"] == "untraced"],
-            "calc_with_untraced_operands": untrusted_calc, "log_entries": len(log)}
+            "calc_with_untraced_operands": used, "calc_unused": unused, "log_entries": len(log)}
+
+
+def shares_in(text):
+    """Percentages and decimals below 1,000 as ratios with their rounding: '62,3%' -> (0.623, 0.0005)."""
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    found = []
+    for line in text.splitlines():
+        if USER_STATED.search(line):
+            continue
+        for m in re.finditer(r"(?i)(?<![\w.,])(\d{1,3})(?:[.,](\d+))?(?![\w.,]*\d)\s?(%|persen\b|percent\b)?", line):
+            if not m.group(2) and not m.group(3):
+                continue
+            v, tol = Decimal(m.group(1) + "." + (m.group(2) or "0")), Decimal(5).scaleb(-len(m.group(2) or "") - 1)
+            found.append((v / 100, tol / 100) if m.group(3) else (v, tol))
+    return found
 
 
 def _near(value, tol, values):
@@ -1381,6 +1452,8 @@ def cmd_verify_report(a):
             print(f"  UNTRACED line {r['line']}: {r['figure']}")
         for c in rep["calc_with_untraced_operands"]:
             print(f"  CALC with untraced operands: {c['expression']} ({', '.join(c['untraced_operands'])})")
+        if rep["calc_unused"]:
+            print(f"  NOTE: {rep['calc_unused']} trial calc(s) without traced operands; the sheet does not use them.")
     return 1 if rep["untraced"] else 0
 
 

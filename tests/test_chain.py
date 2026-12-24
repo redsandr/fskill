@@ -123,6 +123,20 @@ class Chain(unittest.TestCase):
         self.assertEqual(rep["untraced"][0]["figure"], "Rp9.999.001")
         self.assertTrue(rep["calc_with_untraced_operands"])
 
+    def test_an_unused_trial_calc_does_not_block_the_sheet(self):
+        quiet("calc", "9999000 + 1", "--data", str(self.data))
+        sheet = self.sheet("1. Penjualan Rp5.760.000 (terukur).")
+        self.assertEqual(fcheck.check_evidence(sheet), [])
+        self.assertEqual(fcheck.trace_report(sheet)["calc_unused"], 1)
+
+    def test_a_used_trial_calc_still_blocks_as_amount_percent_or_decimal(self):
+        quiet("calc", "9999000 + 1", "--data", str(self.data))
+        quiet("calc", "31170000 / 50000000", "--data", str(self.data))
+        for written, blocked in (("Rp9.999.001", True), ("10,0 juta", True), ("62,34%", True), ("62,3 persen", True),
+                                 ("0,6234", True), ("61%", False), ("62 baris", False)):
+            sheet = self.sheet(f"1. Nilai {written} (terukur).")
+            self.assertEqual(any(p.startswith("calc ") for p in fcheck.check_evidence(sheet)), blocked, written)
+
     def test_user_stated_figures_are_labelled_not_traced(self):
         sheet = self.sheet("1. Anggaran gaji Rp50.000.000 (dari pengguna).")
         self.assertEqual(fcheck.trace_report(sheet)["figures"][0]["source"], "user")
