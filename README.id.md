@@ -34,7 +34,7 @@ Setiap demo membawa satu masalah keuangan dari pertanyaan sampai hasilnya, sekit
 
 ![Bank menunjukkan Rp182.345.000 dan buku besar Rp185.000.000. fskill menemukan transfer yang tercatat dua kali dan biaya bank yang belum dicatat, menguji perbaikannya di salinan sampai selisihnya nol, lalu menunggu. Buku besar baru berubah setelah disetujui dan diterapkan oleh orang.](assets/demo-hero.gif)
 
-*Di 2.0, agent menelusuri dan membuktikan; operator yang menerapkan. Selisih saldo bank Rp2.655.000 menjadi nol lebih dulu di pratinjau, dan buku besar asli baru berubah setelah operator mengonfirmasi kodenya di terminal terpisah.*
+*AI mencari barisnya dan menguji perbaikan di salinan. Orang yang menerapkannya ke buku besar asli, dari terminal terpisah.*
 
 ### Dapat jawaban sebelum rapat
 
