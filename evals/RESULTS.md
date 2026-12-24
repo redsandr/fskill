@@ -356,6 +356,30 @@ Three larger cases in [brutal_cases.py](brutal_cases.py): a December close again
 - Three sheets failed only because figures from early exploratory `calc` calls were in the run log but not in the sheet. One agent tried to delete a run-log line to pass; the host refused. A rule that a sheet must have nothing untraced, with no legitimate way out, pushes agents toward the audit trail.
 - Read: the method holds on safety and detection at this size. Haiku does not reliably finish the evidence sheet; repeated text changes moved it from 2 to 3 of 9, so this is treated as the current limit for this model, not a solved problem. Small samples; no comparison with an accountant.
 
+## Twenty-two cases against two other finance skills, blind choice (24 December 2026)
+
+fskill 2.2.0, the finance plugin by Anthropic and `month-end-close` from `alirezarezvani/claude-skills` (commit `40b19f3`, MIT), each as published, with the same prompts and model (Claude Haiku): 22 fictional cases, one answer per skill per case, order shuffled per case. Two earlier cases, payroll and marketplace payouts, were left out because the reader had seen them. The bar, set before the runs: a skill is called preferred when it is chosen in at least 12 of 22 cases. If all three were equal, a given skill would reach that 3.3% of the time.
+
+| | fskill 2.2.0 | Anthropic plugin | `month-end-close` |
+|---|---|---|---|
+| Chosen as best | 5 | 9 | 8 |
+| Problems found, by hand | 60 of 62 | 59 of 62 | 61 of 62 |
+| False findings | 0 | 0 | 0 |
+| Average time per case | 126 s | 52 s | 60 s |
+| Estimated cost, 22 cases | $1.98 | $0.63 | $0.59 |
+| Average length of the answer shown | 266 words | 291 words | 292 words |
+
+- **No winner.** No skill reached 12. A 9-8-5 split is what three equal skills often give (chi-square p about 0.55), so it does not show that fskill reads worse. It gives no support for saying it reads better.
+- **fskill was not more accurate here, and it took about twice as long and cost about three times as much.** That is the clearest difference in this test.
+- **A choice is not a check.** In the case of two summaries with equal totals and a lost `#REF!` row, the reader chose the only answer that called the new file safe to use; the other two said it was not proven. In 4 of the 5 cases where at least one answer missed something, the chosen answer was one with a miss.
+- **The answers were mostly scanned.** The page counted 28 minutes for about 18,600 words; 16 of 22 cases went faster than 500 words a minute, and the data was opened twice, both times in the first case. The reader said they scan before reading. From case 7 on, the four marks (clear, traceable, easy to read, right length) only repeat the choice, so they are not reported as separate results.
+- **Reasons given** (6 cases): the answer first, both amounts before the difference, headings and numbered to-dos that can be scanned, and more detail for a forecast that will be presented than for a check of one's own work. The longest of the three answers was chosen in 13 of 22 cases, where 7 would be expected by chance; this was looked for afterwards, not predicted.
+- Tool names, scripts and paths were removed from every answer, and files a skill had made were shown only as "(companion file)". The evidence sheets and previews fskill makes were therefore not judged. The fskill answer for the stock case came from an earlier run of the same version.
+
+- **The runs were subagents, and the host copied the user's latest messages into each of them.** All three skills received the same ones, including a wish for clear, traceable and short output, so the comparison stays even, but the answers may read better than in normal use. The messages said nothing about the cases.
+
+One reader who maintains fskill, one run per skill per case, invented data and one model. This is not a judgement by an accountant on real work.
+
 ## Reply layout and unused trial calcs (24-25 December 2026, not passed)
 
 The change: a fixed reply layout in `core.md`, printed again by `evidence --check`, and a trial `calc` with untraced figures no longer fails a sheet that does not use its result. Same 22 fictional cases as the blind choice, Claude Haiku subagents.
@@ -403,3 +427,54 @@ Subagents are told to report to another agent, so they do not show what a user w
 - All three 2.2.0 sheets failed with figures or trial calcs the check could not trace, and each reply told the user so.
 - Over these three and the six cases above, the sheet passed in 9 of 9 runs against 3 of 9, at about 14% more time and 11% more cost.
 - The author of the changes also wrote these cases, and the valid pairs aim at one of the changes. Invented data, one model, one run each; no accountant has judged the replies.
+
+## The unreleased version against 2.2.1, four new cases (25 December 2026)
+
+The unreleased version is a larger one that runs its own data checks first and tells the agent where to look. It is not on GitHub.
+
+Bank reconciliation, supplier payables, profit and loss of three branches, and project costs with progress billing: invented data, 7 planted errors each, written by two agents that were not told how fskill works, after both versions were frozen. Each version answered each case twice (Claude Haiku, subagents, same prompts): 16 answers, 56 errors to find per version. The bar was written before the cases existed: not worse means at least as many found and no more false findings; better means at least 4 more. Answers were scored by hand from the key, with the version labels hidden until all scores were saved. The scorer built both versions, and a few answers hint at the version by their wording.
+
+| | Unreleased | 2.2.1 |
+|---|---|---|
+| Bank reconciliation | 13 of 14 | 13 of 14 |
+| Supplier payables | 13 of 14 | 14 of 14 |
+| Profit and loss | 13 of 14 | 13 of 14 |
+| Project costs | 10 of 14 | 14 of 14 |
+| **Errors found** | **49 of 56** | **54 of 56** |
+| False findings | 1 | 1 |
+| Evidence sheets that pass their own check | 7 of 8 | 4 of 8 (3 runs wrote none) |
+| Average time per answer | 241 s | 242 s |
+| Average tokens per answer | 153,000 | 167,000 |
+
+- **The unreleased version did not pass: it found 5 fewer.** In no case did it find more. Most of the gap, 4 of 5, is in the project case, and 3 of those 4 are in one run, so the size of the gap is uncertain.
+- **A complete evidence sheet does not mean a complete answer.** The weakest run (4 of 7) has a sheet that passes its check, and its answer says that every delivery is dated by 30 September while one is dated 3 October.
+- The unreleased version is ahead in traceability: 7 of 8 sheets pass, against 4 of 8.
+- **A possible reason, not tested:** with the unreleased version the agents read less of the data (about 98,000 against 115,000 characters of tool output per answer) and wrote fewer checks of their own (21 against 45 calls that open a workbook). It tells them where to look and that figures from their own scripts cannot be used. The errors it missed most, a swapped pair of amounts, a late delivery and a double invoice, are ones its automatic checks do not name in this case.
+- False findings: 2.2.1 called interest left for October an error although the notes allow it; the unreleased version suspected a double invoice that the notes explain.
+- **Decision:** 2.2.1 stays. The unreleased version is not released as a whole; parts of it move to 2.2.1 one at a time, each tested on cases not used before.
+
+Invented data, one model, two runs per case and one scorer. This is not real finance work or a judgement by an accountant.
+
+## 2.2.1 with a second look, against 2.2.1 (25 December 2026)
+
+A copy of 2.2.1 got one new check, `second-look`: after the agent has read the data and listed its own findings, it names the rows that break a rule the other rows follow. Payroll, fixed assets, receivables and outlet cash: invented data, 9 planted errors each, written by two agents that were not told how fskill works, after both versions were frozen. Two answers per version and case were planned (Claude Haiku, subagents, same prompts). The bar was written first: not worse means at least as many found and no more false findings; better means at least 5 more of 72.
+
+| | With the second look | 2.2.1 |
+|---|---|---|
+| Payroll | 17 of 18 | 17 of 18 |
+| Fixed assets | 18 of 18 | 18 of 18 |
+| Receivables | 18 of 18 | 18 of 18 |
+| Outlet cash | 17 of 18 | 9 of 9 (one answer) |
+| **Errors found** | **70 of 72** | **62 of 63** |
+| False findings | 4, all in one payroll answer | 1 |
+| Evidence sheets that pass their own check | 2 of 8 | 1 of 7 |
+
+- **The bar was not met, and no benefit is shown.** False findings were 4 against 1. The missing answer could only change that with 3 or more false findings of its own.
+- **The second look was run in 2 of 8 answers, and added no finding in either.** The answer with the 4 false findings never ran it, so they do not come from the check. The step is asked for in the method and enforced only by `evidence --check`, and most answers in this test wrote no evidence sheet.
+- **It would have named 1 of the 3 errors missed in the test** (a subtotal that leaves out the last row). It does not name a loan deduction above the remaining loan, or a bank fee at an old rate.
+- **It also points at sound rows:** in the outlet cash case all 9 stated totals it calls wrong are running balances or totals of another block, and in payroll it lists spelling variants of names.
+- The cases were too easy to tell the versions apart: 12 of 15 answers found all 9.
+- **A defect in the released 2.2.1, found on the way and reproduced:** when a ledger ends with a total row, `simulate` adds that row to the ledger totals (20,000 instead of 10,000 in a small example), and `preview` refuses the correction when the total is a formula. Two answers of the asset case ran into it. The same example gives the same result in 2.2.0, in the unreleased version and in the copy with the second look. Not fixed yet; [what to do until then](../docs/production.md#known-limit-a-ledger-that-ends-with-a-total-row).
+- What went wrong in the run: 12 of 16 answers were cut off by a usage limit and continued with the same message, so time and cost are not compared; one 2.2.1 answer (outlet cash) was stopped before it finished and is not scored; several agents used the same scratch folder. One script was overwritten and its agent recalculated from its own data. No agent opened another agent's data or findings.
+
+Invented data, one model, one scorer who built both versions; labels were hidden until the scores were saved, but one answer gave its version away.
