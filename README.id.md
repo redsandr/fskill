@@ -4,15 +4,13 @@
 
 **Temukan di mana angka di pembukuan Excel atau CSV-mu bermasalah, dan lihat baris sumber di balik setiap jawaban.**
 
+![Kegunaan fskill dan cara memakainya: enam jenis pertanyaan keuangan, satu perintah pemasangan, pertanyaan dengan bahasa sendiri, lalu jawaban beserta barisnya, perbaikan yang diuji di salinan, dan lembar bukti.](assets/demo-start.gif)
+
 fskill adalah skill untuk agent AI seperti Claude Code, Codex, dan ChatGPT. Berikan buku besar, mutasi bank, atau workbook, lalu bertanya dengan bahasa sehari-hari. Kamu mendapat jawaban singkat, baris sumber, usulan koreksi yang sudah diuji, dan lembar bukti. Operator memeriksa pratinjau dan menerapkan perubahan dari terminal terpisah.
 
 Untuk pekerjaan berbentuk folder dan target hasil, tersedia alur kerja baru: agent memilih sumber, menyelesaikan pasangan yang pasti, menelusuri pengecualian, lalu menyiapkan **satu workbook untuk review** dengan jejak audit dan kontrol angka di dalamnya. Salinan sumber ada di folder `backup/`; file kerja privat dibersihkan setelah hasil lolos. Untuk closing dengan file dari berbagai divisi, kandidat ini juga mencatat pemilik, versi, format dan hubungan antarsumber. Daftar pekerjaan closing per PT memastikan setiap pekerjaan wajib ditautkan ke sumber, kontrol dan lokasi hasil, atau ditandai terbuka untuk review. Aturan COA dan kebijakan perusahaan tetap di profil terpisah. Akurasi agent dan penghematan token masih perlu uji berpasangan. [Alur satu hasil](docs/alur-satu-hasil.md) · [Closing sepanjang bulan](docs/closing-sepanjang-bulan.md) · [Status penerimaan](docs/workflow-rollout.md).
 
 [Coba showcase interaktif](https://fskill-umber.vercel.app/) · [Lihat cara kerjanya](#lihat-cara-kerjanya) · [Coba dalam 5 menit](#coba-dalam-5-menit) · [Bukti](#bukti) · [Riwayat versi](docs/riwayat-versi.md) · [Panduan pemasangan](docs/pemasangan.md) · [English](README.md)
-
-![Bank menunjukkan Rp182.345.000 dan buku besar Rp185.000.000. fskill menemukan transfer yang tercatat dua kali dan biaya bank yang belum dicatat, menguji perbaikannya di salinan sampai selisihnya nol, lalu menunggu. Buku besar baru berubah setelah disetujui dan diterapkan oleh orang.](assets/demo-hero.gif)
-
-*Di 2.0, agent menelusuri dan membuktikan; operator yang menerapkan. Selisih saldo bank Rp2.655.000 menjadi nol lebih dulu di pratinjau, dan buku besar asli baru berubah setelah operator mengonfirmasi kodenya di terminal terpisah.*
 
 ## Untuk siapa
 
@@ -31,6 +29,12 @@ Untuk pekerjaan berbentuk folder dan target hasil, tersedia alur kerja baru: age
 ## Lihat cara kerjanya
 
 Setiap demo membawa satu masalah keuangan dari pertanyaan sampai hasilnya, sekitar 20 detik. Teks di layar berbahasa Inggris.
+
+### Mencari penyebab selisih bank
+
+![Bank menunjukkan Rp182.345.000 dan buku besar Rp185.000.000. fskill menemukan transfer yang tercatat dua kali dan biaya bank yang belum dicatat, menguji perbaikannya di salinan sampai selisihnya nol, lalu menunggu. Buku besar baru berubah setelah disetujui dan diterapkan oleh orang.](assets/demo-hero.gif)
+
+*Di 2.0, agent menelusuri dan membuktikan; operator yang menerapkan. Selisih saldo bank Rp2.655.000 menjadi nol lebih dulu di pratinjau, dan buku besar asli baru berubah setelah operator mengonfirmasi kodenya di terminal terpisah.*
 
 ### Dapat jawaban sebelum rapat
 

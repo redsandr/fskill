@@ -4,15 +4,13 @@
 
 **Find where the numbers in your Excel or CSV books went wrong, and see the source rows behind every answer.**
 
+![What fskill is for and how to use it: six kinds of finance questions, one install command, a question in plain words, then the answer with its rows, a fix tested on a copy and an evidence sheet.](assets/demo-start.gif)
+
 fskill is a skill for AI agents such as Claude Code, Codex and ChatGPT. Give the agent your ledgers, bank statements or workbooks and ask in your own words. You get a short answer, the source rows, a tested correction proposal, and an evidence sheet. An operator reviews the preview and applies any changes from a separate terminal.
 
 For a folder of raw files and a requested deliverable, a new workflow helps the agent identify relevant sheets, settle exact unique matches, investigate exceptions, and hand over **one workbook for review**. Audit decisions and numeric controls live in that workbook; verified source copies stay in `backup/`, and private working files are removed after successful checks. The month-long candidate tracks owners, source versions, changing formats and relationships. A close workstream register now accounts for every required activity by entity: it ties active sources, controls and result cells together, or marks the activity open for review. Company COA and posting policies remain in a separate profile. Agent accuracy and token savings still need paired trials. [Single-result workflow](docs/single-result-workflow.md) · [Month-long closing guide](docs/closing-sepanjang-bulan.md) · [Acceptance status](docs/workflow-rollout.md).
 
 [Try the interactive showcase](https://fskill-umber.vercel.app/) · [See it work](#see-it-work) · [Try it in 5 minutes](#try-it-in-5-minutes) · [Evidence](#evidence) · [Release history](docs/release-history.md) · [Installation by app](docs/installation.md) · [Bahasa Indonesia](README.id.md)
-
-![The bank shows Rp182,345,000 and the ledger Rp185,000,000. fskill finds a transfer recorded twice and a missing bank fee, tests the fix on a copy until the difference is zero, and waits. The ledger changes only after a person approves and applies it.](assets/demo-hero.gif)
-
-*The AI finds the rows and tests the fix on a copy. A person applies it to the real ledger, from a separate terminal.*
 
 ## Who it is for
 
@@ -31,6 +29,12 @@ For a folder of raw files and a requested deliverable, a new workflow helps the 
 ## See it work
 
 Each demo takes one finance problem from the question to the result, in about 20 seconds.
+
+### Find why the bank and the books differ
+
+![The bank shows Rp182,345,000 and the ledger Rp185,000,000. fskill finds a transfer recorded twice and a missing bank fee, tests the fix on a copy until the difference is zero, and waits. The ledger changes only after a person approves and applies it.](assets/demo-hero.gif)
+
+*The AI finds the rows and tests the fix on a copy. A person applies it to the real ledger, from a separate terminal.*
 
 ### Get an answer before a meeting
 
