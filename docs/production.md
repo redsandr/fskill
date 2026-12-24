@@ -32,3 +32,7 @@ Run these from the installed skill directory, or use the full path to the check 
 Before switching to live data, verify that the agent can read the workbook and the operating system prevents it from replacing or deleting the disposable ledger. Verify that an operator-confirmed correction creates a readable backup and receipt and that the last integrity check passes. See [interrupted replacement recovery](../SECURITY.md#separate-operator-workflow) before retrying a failed replacement.
 
 For large workbooks, select a specific sheet for focused checks. Size the workspace for the largest sheet and for a full workbook copy during preview and apply. Review the [measured reader cases](benchmarks.md) when setting limits for your own fixtures.
+
+## Known limit: a ledger that ends with a total row
+
+Seen in 2.2.0 and 2.2.1, not fixed yet. When the ledger sheet ends with a total row (`Jumlah`, `Total`), `simulate` adds that row to the ledger totals, so they show twice the real amount. When the total is a formula, `preview` also stops with "the preview does not total what simulate proved" and keeps nothing. For now, simulate and preview on a copy of the ledger without the total row, and compare the ledger total that `simulate` prints with the one in the sheet.
