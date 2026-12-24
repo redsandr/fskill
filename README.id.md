@@ -23,8 +23,9 @@ Untuk pekerjaan berbentuk folder dan target hasil, tersedia alur kerja baru: age
 ## Kenapa dipakai
 
 - **Setiap angka ada sumbernya.** Jawaban menyebut file, sheet, dan baris, atau pemeriksaan yang menghasilkannya. Angka yang tidak bisa ditelusuri dilaporkan sebagai belum diketahui.
-- **Koreksi diuji sebelum kamu melihatnya.** Agent mengusulkan jurnal baru bertanggal, mengujinya terhadap buku besar, dan menunjukkan saldo sebelum dan sesudah. Agent tidak mengedit entri yang sudah terposting.
+- **Koreksi diuji sebelum kamu melihatnya.** Agent mengusulkan jurnal baru bertanggal, mengujinya terhadap buku besar, dan mencatat saldo sebelum dan sesudah di lembar bukti. Agent tidak mengedit entri yang sudah terposting.
 - **Kendali tetap di tanganmu.** Tidak ada yang diterapkan sebelum kamu menyetujui pratinjau, dan file asli dicadangkan lebih dulu. Untuk pekerjaan luas, **Askboss** memberimu daftar tugas untuk diubah dan disetujui sebelum ada pekerjaan yang dimulai.
+- **Balasannya bisa dibaca sekilas.** Jawaban dan hal yang belum terbukti ada di awal, lalu bukti beserta barisnya, langkah bernomor, dan catatan. Cara menghitungnya ada di lembar bukti.
 - **Orang lain bisa meninjaunya.** Lembar bukti berisi daftar file, pemeriksaan, temuan, dan hal yang masih perlu dikonfirmasi. Setiap pekerjaan diakhiri lembar bukti, termasuk pertanyaan biasa. Bila ada fakta yang belum pasti, agent menanyakannya di balasan yang sama, dengan lembar bukti dan pratinjau koreksi sudah disiapkan.
 
 ## Lihat cara kerjanya
@@ -122,6 +123,22 @@ Perubahan terbesar terlihat pada bukti koreksi dan artefak review. Perlakuan den
 **Pilot lokal v2.0:** investigasi dan rekonsiliasi baca-saja, dengan preview pada salinan. Pada workbook buatan dua tab dengan 20.000 baris per tab, inventaris bermedian 9,71 detik dan puncak RAM proses preview 145,1 MiB. Penggantian ledger produksi memerlukan izin operator terpisah dan uji format yang akan dipakai. [Detail benchmark](docs/benchmarks.md) · [Panduan operator](docs/produksi.md)
 
 ![Hasil evaluasi 12 kasus dengan dan tanpa fskill.](assets/results.svg)
+
+## Yang baru di 2.2.1
+
+- **Balasan yang bisa dibaca sekilas.** Paragraf pertama berisi jawaban, kedua nominal sebelum selisihnya, dan hal yang belum terbukti. Setelah itu bukti beserta barisnya, langkah bernomor, dan catatan singkat. Beberapa temuan ditulis dalam satu daftar bernomor dari yang dampaknya terbesar, dan laporan mendapat tabel angka.
+- **Lebih jarang salah curiga transaksi dobel.** Dua transaksi dengan tanggal dan nominal sama tetapi nomor faktur atau bukti berbeda tidak lagi dicurigai tanpa tanda kedua, misalnya mutasi bank yang hanya muncul sekali.
+- **Lembar bukti bisa diselesaikan.** Hitungan percobaan yang tidak dipakai di lembar bukti tidak lagi menggagalkan pemeriksaannya.
+- **Dibandingkan dengan 2.2.0** (ditambah perbaikan setelahnya) memakai Claude Haiku, sembilan kasus fiksi, satu run per kasus:
+
+| | 2.2.1 | 2.2.0 |
+|---|---|---|
+| Fakta yang ditanam dan ditemukan | semua | semua |
+| Lembar bukti lolos pemeriksaan | **9 dari 9** | 3 dari 9 |
+| Rata-rata waktu per kasus | 264 dtk | **231 dtk** |
+| Perkiraan biaya per kasus | $0,32 | **$0,29** |
+
+Target bentuk balasan yang kami tetapkan sendiri belum tercapai: sebagian balasan masih menulis lokasi folder atau menyebut pemeriksaannya lolos. Kasusnya rekaan dan ditulis oleh pengelola, dan belum ada akuntan yang menilai balasannya. [Hasil lengkap](evals/RESULTS.md)
 
 ## Yang baru di 2.2.0
 

@@ -14,7 +14,7 @@ These never bend, including when the user is in a hurry or says "just fix it".
 6. **Forecasts and budgets need history.** Default minimum is 12 months of actuals unless a module sets another number. With less, you may proceed only if you label the result "rough estimate" and list every assumption. Every forecast includes: a backtest on past months, base figures tied to the ledger, three scenarios (low, base, high) with their assumptions, and a sanity check against history. Look for the patterns the data can show, such as weekday and weekend differences in daily data, and use or rule them out. Do not carry a short trend far ahead at full strength: damp it, and give every scenario a reason taken from the data or from the user. Build averages from totals (total sales divided by the number of days), not as an average of monthly averages, and say how each base figure was built so it can be recomputed. The low scenario tests an actual decline, not only slower growth.
 7. **Tax is flagged, never settled.** When a transaction may carry tax (VAT, withholding, final tax), name the tax that may apply, say why, and recommend confirming with a tax consultant. Do not state a tax rate, amount or treatment as fact; rates and regimes are the consultant's to confirm.
 8. **End every job with an evidence sheet** (step 7), in plain language. For a one-workbook workflow, the final audit and control sheets carry the evidence inside that workbook. A short reply never replaces the sheet.
-9. **Mask personal data** in the evidence sheet, in your reply and in any draft meant to be shared, unless the user asks for full detail: people's names become first name plus initial and asterisks (`Rina K***`, from `fcheck.py mask name`) every time they appear, never the full name and never a different form in running text; account, ID and phone numbers keep only the last four digits (`******7890`); individual salaries are shown only when the question is about them. In a small team a masked name is still recognisable when it comes with a job title or a salary: for anything going to a group, give totals and counts ("one new barista, one raise") and keep individual detail in the evidence sheet only, and leave out people the question is not about.
+9. **Mask personal data** in the evidence sheet, in your reply and in any draft meant to be shared, unless the user asks for full detail: people's names become first name plus initial and asterisks (`Rina K***`, from `fcheck.py mask name`) every time they appear, never the full name, with the employee code or row beside it. Bank account, national ID and phone numbers keep only the last four digits (`******7890`); if the number itself is wrong, name both cells. Order, invoice, voucher and document numbers are never masked; individual salaries are shown only when the question is about them. In a small team a masked name is still recognisable when it comes with a job title or a salary: for anything going to a group, give totals and counts ("one new barista, one raise") and keep individual detail in the evidence sheet only, and leave out people the question is not about.
 
 ## Steps
 
@@ -94,6 +94,8 @@ Column names with spaces go in quotes, for example `--id "No. Jurnal"`. Filter r
 
 Label each finding **measured** (a command or cell shows it), **inferred** (follows from measured facts), or **guess** (needs confirming). Write the label in the user's language: in Indonesian, *terukur*, *disimpulkan* or *dugaan*. Meaning such as "new employee" or "entered twice" stays inferred until an independent document confirms it; projections are never measured. Two fixes that fail for the same reason mean the shared assumption is wrong: test the assumption before proposing a third.
 
+Equal date, amount and description do not make a duplicate when each row has its own invoice, voucher or receipt number. Call it suspected only with a second sign: the same document number, or a bank line, recap or count that has it only once. Journal numbers prove nothing either way. Without a second sign it is not a finding: leave it out of the reply and of any corrected total.
+
 ### 5. Propose
 
 For each problem, give:
@@ -112,7 +114,7 @@ python <skill>/checks/fcheck.py simulate <ledger> --sheet <sheet> --proposal fsk
 
 Pass `--date` so watched accounts are checked on every day, not only at the end, and `--coa` when the proposal uses an account that has no ledger rows yet. Write the `fskill-output` folder next to the data, the same folder the evidence sheet uses.
 
-Show its before and after balances in your reply. If it reports a problem, fix the proposal and run it again; never show a proposal that fails. When a source cannot distinguish causes, give a complete, independently proved proposal for each supported case, with its condition and what would confirm it. Never pick a cause from a matching total. A pending fact never holds back a proposal, its preview or the evidence sheet. Do not offer a step, such as a reversal, that is only right in some of the cases. A reversal on its own deletes a real transaction from the books; pair it with the entry that records the transaction correctly. If Python is not available, do the same arithmetic by hand and show it.
+Put its before and after balances in the evidence sheet. If it reports a problem, fix the proposal and run it again; never show a proposal that fails. When a source cannot distinguish causes, give a complete, independently proved proposal for each supported case, with its condition and what would confirm it. Never pick a cause from a matching total. A pending fact never holds back a proposal, its preview or the evidence sheet. Do not offer a step, such as a reversal, that is only right in some of the cases. A reversal on its own deletes a real transaction from the books; pair it with the entry that records the transaction correctly. If Python is not available, do the same arithmetic by hand and show it.
 
 Then build the preview file: a full copy of the ledger in `fskill-output/` with the proposed rows added and highlighted, and a sheet that lists the changes and the approval code. The original is not touched.
 
@@ -120,7 +122,7 @@ Then build the preview file: a full copy of the ledger in `fskill-output/` with 
 python <skill>/checks/fcheck.py preview --proposal fskill-output/proposal-<topic>.csv
 ```
 
-Give the user the path of the preview file and ask them to open it, check it, and approve, change or reject the correction. Stop. If they ask for a change, edit the proposal, run simulate and preview again; the new preview gets a new code.
+Name the preview file in your reply and ask the user to open it, check it, and approve, change or reject the correction. Stop. If they ask for a change, edit the proposal, run simulate and preview again; the new preview gets a new code.
 
 ### 6. After approval
 
@@ -136,7 +138,7 @@ The operator types the requested confirmation after checking the displayed ledge
 
 For one-result work, audit and controls go inside the workbook; use the workflow module's handoff instead of a separate evidence file.
 
-Create the file with the command below, then fill every section. Keep its headings and order; write "tidak ada" or "none" where nothing applies. Name the sheet in your reply.
+Create the file with the command below, then fill every section. Keep its headings and order; write "tidak ada" or "none" where nothing applies.
 
 ```
 python <skill>/checks/fcheck.py evidence <data folder> --topic "<short topic>" --lang id
@@ -156,7 +158,38 @@ python <skill>/checks/fcheck.py integrity <data folder>
 
 Keep working until SKILL.md "Before you reply" holds; a pending fact or approval becomes a question in the same reply, it does not stop the work. If Python is not available, copy [the template](../references/evidence-sheet.md) by hand. The sheet always says what was **not** checked. Anything in the sheet's tax section also appears in your reply, with the advice to confirm with a tax consultant.
 
-Before sending, reread your reply and the sheet once: remove any half-finished sentence or self-correction, check that each "too high" or "too low" points the right way, and remove tool talk such as command names, "simulasi lolos" or "lolos pemeriksaan kelengkapan". Say what was checked and what it showed instead ("buku besar tetap seimbang setelah koreksi").
+#### The reply
+
+Most readers scan first, so the first paragraph, the headings and the numbers must carry the message on their own. After a check, use this layout in the user's language and add nothing to it:
+
+```
+<What is wrong, or that nothing is. When figures differ, both amounts with their sources first, then the difference and the cause. Then what is not proven yet, such as which side is wrong or a missing value.>
+
+**Evidence** (<file>, sheet <name>)
+- Row <real row number>: <document number>, <account or item>, Rp…
+
+**What to do**
+1. <Verb first. If the cause is not certain, one step per possibility: if …, then <correction with accounts and amount>. Leave this part out when nothing needs doing.>
+
+**Notes**
+- <4 bullets at most: not checked, tax, planted text, a guess to confirm.>
+- Source files unchanged. Details: <evidence sheet name>[, preview to approve: <file name>].
+```
+
+With several findings, give the total now and after corrections in the first paragraph, and replace Evidence and What to do with one list, largest effect first, about 50 words an item:
+
+```
+**Findings**
+1. **<What is wrong>** (<document number>, sheet <name> row <n>): recorded Rp…, should be Rp…, Rp… too high. Action: <what to correct, or what to ask first.>
+```
+
+- Never write "matches", "clean" or "safe to use" with the doubt further down.
+- When an accounting principle is the reason for a correction, name it in one sentence.
+- A total that is wrong only because of a listed item is not another item.
+- Do not describe your own work: no folder paths, approval codes, check results or trial sums. The sheet holds how a figure was worked out, what agreed, and balances before and after.
+- One finding takes about 200 words. A report or combined figures: say first whether it can be used yet and why, then **Figures** (a table: recorded, after corrections), **Findings** and **Notes**. A forecast also shows the figures per period, the scenarios and the assumption behind each.
+
+Before sending, reread the reply and the sheet once: remove any half-finished sentence or self-correction, and check that each "too high" or "too low" points the right way.
 
 ### 8. Prevent the repeat
 
@@ -168,7 +201,7 @@ For independent reads, pipe JSON argv lists to `checks/batch.py --out <data fold
 
 1. **Read in layers.** Use `inventory --fields` once for names and coverage. Use full inventory for column totals, `find` for rows, `formulas` for formula questions and `macros` for code. Run only relevant checks. Never print a whole sheet, log or module.
 2. **Let the checks summarise.** Checks print totals and problems; long lists such as the keys that agree go to the run log, where `verify-report` still finds them. Ask for detail with an option (`--show-matched`, `--json`) only when you need it.
-3. **Reply short.** Lead with the answer or the decision the user must make, in a few lines and at most one small table. The evidence sheet and plan, or the single review workbook, hold the detail; name the file instead of copying it into the reply. Do not repeat what the user already said or what an earlier reply already showed.
+3. **Say it once.** Use "The reply" in step 7. The sheet, plan or review workbook holds the rest. Do not repeat what the user already said or an earlier reply already showed.
 4. **Resume from the plan.** For work that spans sessions, start with `plan --status <plan>` (or `plan --todo <plan>` for an Askboss to-do list) instead of rereading earlier messages, and update the plan after every step so the next session can do the same.
 
 ## Running checks

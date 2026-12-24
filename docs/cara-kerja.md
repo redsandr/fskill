@@ -54,6 +54,8 @@ Pertanyaan pengguna
    │                    juga untuk pertanyaan biasa dan saat fakta belum pasti
    │                    balas hanya bila run log, pratinjau, evidence --check
    │                    dan integrity lengkap; kalau belum, perbaiki dan ulangi
+   │                    balasan satu bentuk: jawaban dan yang belum terbukti,
+   │                    bukti dengan baris, langkah bernomor, catatan
    │
    ▼
 8. Cegah terulang   ── usulkan satu cek yang akan menangkap masalah ini lain kali

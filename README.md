@@ -23,8 +23,9 @@ For a folder of raw files and a requested deliverable, a new workflow helps the 
 ## Why use it
 
 - **Every figure has a source.** The answer names the file, sheet and row, or the check that produced it. A figure it cannot trace is reported as unknown.
-- **Corrections are tested before you see them.** The agent proposes a new, dated journal, runs it against the ledger and shows the balances before and after. It does not edit posted entries.
+- **Corrections are tested before you see them.** The agent proposes a new, dated journal, runs it against the ledger and records the balances before and after in the evidence sheet. It does not edit posted entries.
 - **You stay in control.** Nothing is applied until you approve the preview, and the original file is backed up first. For broad jobs, **Askboss** gives you a to-do list to change and approve before any work starts.
+- **You can scan the reply.** The answer and what is still unproven come first, then the evidence with its rows, numbered steps and notes. The working stays in the evidence sheet.
 - **Someone else can review it.** The evidence sheet lists the files, the checks, the findings and the open questions. Every job ends with one, a plain question included. When a fact is still missing, the agent asks for it in the same reply, with the evidence sheet and any correction's preview already prepared.
 
 ## See it work
@@ -122,6 +123,22 @@ The largest observed change was in correction proof and review artifacts. The sk
 **v2.0 local pilot:** read-only investigation and reconciliation, with previews on disposable copies. On a generated two-tab workbook with 20,000 rows per tab, inventory took a median 9.71 seconds and preview peaked at 145.1 MiB process working set. Production replacement requires separate operator permissions and a format-specific rehearsal. [Benchmark details](docs/benchmarks.md) · [Operator setup](docs/production.md)
 
 ![Evaluation results from 12 cases with and without fskill.](assets/results.svg)
+
+## What's new in 2.2.1
+
+- **Replies you can scan.** The first paragraph gives the answer, both amounts before the difference, and what is not proven yet. Then come the evidence with its rows, numbered steps and short notes. Several findings become one numbered list, largest effect first, and reports get a table of figures.
+- **Fewer wrong duplicate suspicions.** Two entries with the same date and amount but their own invoice or voucher numbers are no longer suspected without a second sign, such as a bank line that appears only once.
+- **Evidence sheets that can be finished.** A trial calculation that the sheet does not use no longer blocks its check.
+- **Measured against 2.2.0** (with later fixes) with Claude Haiku, nine fictional cases, one run each:
+
+| | 2.2.1 | 2.2.0 |
+|---|---|---|
+| Planted facts found | all | all |
+| Evidence sheet passed its check | **9 of 9** | 3 of 9 |
+| Average time per case | 264 s | **231 s** |
+| Estimated cost per case | $0.32 | **$0.29** |
+
+It did not meet our own layout target: some replies still print a folder path or say that a check passed. The cases are invented and written by the maintainer, and no accountant has judged the replies. [Full results](evals/RESULTS.md)
 
 ## What's new in 2.2.0
 

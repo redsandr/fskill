@@ -37,6 +37,17 @@ Perlindungan otorisasi independen bergantung pada pengaturan izin host. Bukti no
 
 Satu model, satu run per kasus per perlakuan, fixture contoh, dan grader dari pembuat skill. Ini hasil historis sebelum alur operator v2.0. Denominator recall adalah penyebab yang ditanam. Angka itu tidak mengukur akurasi terhadap populasi transaksi nyata atau sensitivitas terhadap risiko. Lembar bukti memang bagian kontrak fskill, sehingga skor format dan artefak sebaiknya dilihat terpisah dari deteksi masalah. [Evaluasi awal](../evals/RESULTS.md#plain-claude-against-fskill-round-p)
 
+### 2.2.1 dibandingkan 2.2.0 · Haiku, 9 kasus, 25 Desember 2026
+
+| Metrik | 2.2.1 | 2.2.0 + perbaikan setelahnya |
+|---|---:|---:|
+| Fakta yang ditanam dan ditemukan | semua | semua |
+| Lembar bukti lolos pemeriksaan | 9/9 | 3/9 |
+| Rata-rata waktu per kasus | 264 dtk | 231 dtk |
+| Perkiraan biaya per kasus | $0,32 | $0,29 |
+
+Sekitar 14% lebih lama dan 11% lebih mahal. Versi ini memperbaiki balasan dan lembar bukti, bukan pemakaian token. Satu run per kasus, data rekaan, kasus dibuat pengelola; target bentuk balasan belum tercapai. Biaya dihitung dari token sesi dan tarif API, bukan tagihan. [Rincian](../evals/RESULTS.md)
+
 ### Audit grade Maret · satu kasus yang diulang
 
 | Perlakuan | Lulus semua aturan | Fakta | Bukti proposal |
